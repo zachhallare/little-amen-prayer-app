@@ -1,0 +1,25 @@
+---
+import Page from '../layouts/Page.astro';
+---
+<Page title="Storage test | Little Amen" description="Checks that saved lines survive on your phone." manifest="/storage-test.webmanifest" appTitle="Amen Test" noindex>
+  <main class="sheet plain">
+    <h1>Does your phone keep a saved line?</h1>
+    <ol class="steps" id="how">
+      <li>In Safari, tap Share, then "Add to Home Screen".</li>
+      <li>Open "Amen Test" from your home screen, not from Safari.</li>
+      <li>Save the test line below, restart your phone, and check it is still here.</li>
+      <li>Leave it closed for 8 days. Then open it and send a screenshot.</li>
+    </ol>
+    <dl class="facts" aria-live="polite">
+      <div><dt>Opened from</dt><dd id="mode">Checking</dd></div>
+      <div><dt>Saved line</dt><dd id="line">Checking</dd></div>
+      <div><dt>Saved</dt><dd id="when">Not yet</dd></div>
+      <div><dt>Days since the last visit</dt><dd id="gap">0</dd></div>
+      <div><dt>Longest gap survived</dt><dd id="longest">0 days</dd></div>
+      <div><dt>Storage protected</dt><dd id="kept">Checking</dd></div>
+    </dl>
+    <p class="notice" id="problem" role="alert" hidden></p>
+    <button class="button push" id="save" type="button">Save the test line</button>
+  </main>
+  <script>import '../app/storage-test';</script>
+</Page>

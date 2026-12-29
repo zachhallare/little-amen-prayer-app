@@ -1,0 +1,8 @@
+---
+import Page from '../layouts/Page.astro';
+---
+<Page title="Today | Little Amen" description="Today's page in your prayer journal." noindex>
+  <div id="journal"></div>
+  <noscript><main class="sheet plain"><h1>Little Amen needs JavaScript</h1><p>Turn it on in your browser settings to open your journal.</p></main></noscript>
+  <script>import '../app/main';</script>
+</Page>

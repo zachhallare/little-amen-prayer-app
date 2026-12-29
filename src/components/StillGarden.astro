@@ -1,0 +1,31 @@
+---
+// The same garden as the app, drawn once at build time for pages without scripts.
+import { FLOWER_OF, LEAF, LEAF_VEIN, flower, plantGarden, type Box } from '../lib/garden';
+import type { FeelingId } from '../lib/content';
+interface Props { seed: string; feeling: FeelingId; width?: number; height?: number; box: Box; align?: string }
+const { seed, feeling, width = 390, height = 344, box, align = 'xMidYMax meet' } = Astro.props;
+const roots = Array.from({ length: 7 }, (_, i): [number, number] => [box.x + box.w * (0.1 + i * 0.13), height]);
+const plants = plantGarden(seed, box, roots);
+---
+<svg class="garden" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={align} aria-hidden="true">
+  {plants.map((p) => {
+    return (
+      <g>
+        <path class="stem" d={p.stem} pathLength="1" />
+        {p.leaves.map((l) => (
+          <g transform={`translate(${l.x} ${l.y}) rotate(${l.angle}) scale(${l.size})`}>
+            <g class="leaf" data-on="true"><path d={LEAF} /><path d={LEAF_VEIN} class="vein" /></g>
+          </g>
+        ))}
+      </g>
+    );
+  })}
+  {plants.map((p) => {
+    const kind = p.role === 'line' || p.role === 'glory' ? FLOWER_OF[feeling] : 'rose';
+    return (
+        <g class={`f-${kind}`} transform={`translate(${p.x} ${p.y}) rotate(${p.turn}) scale(${p.r / 50})`}>
+          {flower(kind).map((s) => <path d={s.d} class={s.c} />)}
+        </g>
+    );
+  })}
+</svg>

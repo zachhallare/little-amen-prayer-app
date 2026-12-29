@@ -1,0 +1,25 @@
+---
+import Page from '../layouts/Page.astro';
+import StillGarden from '../components/StillGarden.astro';
+import { FLOWER_OF, flower } from '../lib/garden';
+import { FEELINGS } from '../lib/content';
+---
+<Page title="Little Amen: a one-line prayer journal" description="Write one line about your day, then pray. A private prayer journal for Catholic students, with no account.">
+  <main class="sheet front">
+    <header class="hero">
+      <p class="name">Little Amen</p>
+      <StillGarden seed="little amen" feeling="grateful" height={304} box={{ x: 34, y: 34, w: 322, h: 205 }} />
+      <h1>Write one line about your day. Then pray.</h1>
+    </header>
+    <div class="body">
+      <div class="row" aria-hidden="true">
+        {FEELINGS.map((f) => (
+          <svg class={`flower-icon f-${FLOWER_OF[f.id]}`} viewBox="-54 -54 108 108">{flower(FLOWER_OF[f.id]).map((s) => <path d={s.d} class={s.c} />)}</svg>
+        ))}
+      </div>
+      <p>Pick how you feel, write a line, and pray a traditional prayer that fits. Each feeling has its own flower. Each Hail Mary opens a rose.</p>
+      <p>What you write stays on your device. There is no account, and nobody else can read it.</p>
+      <a class="button push" href="/app/">Start today's page</a>
+    </div>
+  </main>
+</Page>

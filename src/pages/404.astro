@@ -1,0 +1,16 @@
+---
+import Page from '../layouts/Page.astro';
+import StillGarden from '../components/StillGarden.astro';
+---
+<Page title="Page not found | Little Amen" description="This page does not exist." noindex>
+  <main class="sheet short">
+    <header class="hero">
+      <h1>This page is blank.</h1>
+      <StillGarden seed="404" feeling="tired" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body">
+    <p>There is nothing at this address. Your journal is safe where you left it.</p>
+    <a class="button" href="/app/">Open today's page</a>
+    </div>
+  </main>
+</Page>
