@@ -2,16 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { FEELINGS, GLORY_BE, HAIL_MARY, feelingLabel, prayerById, type FeelingId } from '../lib/content';
 import { longDay, shiftDay, toDay } from '../lib/dates';
 import { FLOWER_OF } from '../lib/garden';
-import { LINE_MAX, db, getDays, getEntry, pickPrayer, putEntry, type Entry } from '../lib/db';
+import { LINE_MAX, db, getDays, getEntry, pickPrayer, putDraft, putEntry, type Entry } from '../lib/db';
 import { gardenOn, inARow, type GardenState } from '../lib/streak';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { FlowerIcon, Garden } from './Garden';
+import { DriveCard, DriveReturn } from './DriveCard';
 import { Growing } from './Growing';
 import { Meadow } from './Meadow';
 import { Week } from './Week';
 import { startOffline } from './offline';
+import { useDrive, type Drive } from './useDrive';
 
 type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done';
+
+// Read once at the start, because the address is tidied straight after signing in.
+const backFromGoogle = new URLSearchParams(location.search).has('google');
 
 export function Journal() {
   const [step, setStep] = useState<Step>('loading');
@@ -35,10 +40,19 @@ export function Journal() {
     (async () => {
       const empty = (await db.entries.count()) === 0;
       // On iPhone, the home screen app has its own storage, so installing has to come before writing.
-      if (empty && isIos() && !isStandalone()) setStep('install');
+      const signedIn = backFromGoogle || Boolean(await db.settings.get('google'));
+      if (empty && !signedIn && isIos() && !isStandalone()) setStep('install');
       else await openDay(toDay(new Date()));
     })().catch(() => setStep('blocked'));
   }, [openDay]);
+
+  // Pages from Google Drive join in quietly. Only a page that turns out to be finished already is reopened.
+  const drive = useDrive(() => void (async () => {
+    const now = toDay(new Date());
+    const [found, days] = await Promise.all([getEntry(day), getDays('', now)]);
+    if (step === 'install' || step === 'loading' || (step === 'write' && found?.status === 'saved')) await openDay(step === 'write' ? day : now);
+    else setEntries(days);
+  })().catch(() => setStep('blocked')));
 
   // A page left open overnight moves on to the new day once it is finished.
   useEffect(() => {
@@ -61,6 +75,7 @@ export function Journal() {
     setEntry(e);
     setEntries((all) => [...all.filter((x) => x.id !== e.id), e]);
     setStep('grow');
+    drive.save();
   }
 
   return (
@@ -68,11 +83,11 @@ export function Journal() {
       {step === 'loading' && <main className="sheet plain" aria-busy="true"><p className="small">Opening your journal</p></main>}
       {step === 'blocked' && <Blocked />}
       {step === 'install' && <Install onSkip={() => void openDay(day).catch(() => setStep('blocked'))} />}
-      {step === 'write' && <Write key={day} week={strip} garden={garden} feelings={feelings} onOpen={(d) => void openDay(d)} day={day} entry={entry} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
+      {step === 'write' && <Write key={day} drive={entries.some((e) => e.status === 'saved') ? undefined : drive} week={strip} garden={garden} feelings={feelings} onOpen={(d) => void openDay(d)} day={day} entry={entry} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
       {step === 'pray' && entry && <Pray entry={entry} onBack={() => setStep('write')} onAmen={amen} />}
       {step === 'grow' && entry && before && <Growing entry={entry} before={before} garden={garden} feelings={feelings} onNext={() => setStep('done')} />}
       {step === 'done' && entry && (
-        <Done key={entry.id} week={strip} entry={entry} garden={garden} feelings={feelings}
+        <Done key={entry.id} drive={drive} week={strip} entry={entry} garden={garden} feelings={feelings}
           missedYesterday={!entries.some((e) => e.entry_date === shiftDay(today, -1) && e.status === 'saved')} onOpen={(d) => void openDay(d)} onUpdate={update} />
       )}
     </div>
@@ -113,7 +128,7 @@ function Install({ onSkip }: { onSkip: () => void }) {
 
 type Feelings = Map<string, FeelingId | null>;
 
-function Write({ day, week, garden, feelings, entry, onPray, onOpen }: { day: string; week: ReactNode; garden: GardenState; feelings: Feelings; onOpen: (day: string) => void; entry: Entry | undefined; onPray: (e: Entry) => void }) {
+function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; feelings: Feelings; onOpen: (day: string) => void; entry: Entry | undefined; onPray: (e: Entry) => void }) {
   const [feeling, setFeeling] = useState<FeelingId | null>(entry?.feeling_id ?? null);
   const [line, setLine] = useState(entry?.line_text ?? '');
   const [asked, setAsked] = useState(false);
@@ -127,7 +142,7 @@ function Write({ day, week, garden, feelings, entry, onPray, onOpen }: { day: st
     if (!dirty.current) return;
     dirty.current = false;
     try {
-      await putEntry(day, { feeling_id: latest.current.feeling, line_text: latest.current.line });
+      await putDraft(day, { feeling_id: latest.current.feeling, line_text: latest.current.line });
       setFailed(false);
     } catch { dirty.current = true; setFailed(true); }
   }, [day]);
@@ -200,6 +215,7 @@ function Write({ day, week, garden, feelings, entry, onPray, onOpen }: { day: st
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
         <p id="count" className="small count">{line.length} of {LINE_MAX}</p>
       </div>
+      {drive && <DriveReturn drive={drive} />}
       {failed && (
         <div className="notice stack" role="alert">
           <p>Your line could not be saved on this device. It is still here, so copy it before you leave.</p>
@@ -229,7 +245,7 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
     try {
       const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const [saved] = await Promise.all([
-        putEntry(entry.entry_date, { status: 'saved', prayed: true }),
+        putEntry(entry.entry_date, { feeling_id: entry.feeling_id, line_text: entry.line_text, prayer_id: entry.prayer_id, status: 'saved', prayed: true }),
         new Promise((done) => setTimeout(done, calm ? 0 : 800)),
       ]);
       onAmen(saved);
@@ -260,7 +276,7 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
   );
 }
 
-function Done({ entry, week, garden, feelings, missedYesterday, onOpen, onUpdate }: { entry: Entry; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined }) {
+function Done({ drive, entry, week, garden, feelings, missedYesterday, onOpen, onUpdate }: { drive: Drive; entry: Entry; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined }) {
   const today = toDay(new Date());
   const yesterday = shiftDay(today, -1);
   const prayer = prayerById(entry.prayer_id ?? '');
@@ -287,6 +303,7 @@ function Done({ entry, week, garden, feelings, missedYesterday, onOpen, onUpdate
         {entry.entry_date === today && missedYesterday && <button className="text-button" type="button" onClick={() => onOpen(yesterday)}>Fill in yesterday</button>}
         {onUpdate && <button className="text-button" type="button" onClick={onUpdate}>Update Little Amen to the new version</button>}
       </div>
+      <DriveCard drive={drive} />
       </div>
     </main>
   );

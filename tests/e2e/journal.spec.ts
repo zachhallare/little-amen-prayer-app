@@ -213,7 +213,7 @@ async function fits(page: Page) {
 for (const scheme of ['light', 'dark'] as const) {
   test.describe(`accessible and never scrolls sideways, ${scheme}`, () => {
     test.use({ colorScheme: scheme, contextOptions: { reducedMotion: 'reduce' } });
-    for (const path of ['/', '/talk/', '/storage-test/', '/nowhere']) {
+    for (const path of ['/', '/talk/', '/privacy/', '/storage-test/', '/nowhere']) {
       test(path, async ({ page }) => { await page.goto(path); await noProblems(page); });
     }
     test('writing', async ({ page }) => { await open(page); await noProblems(page); });

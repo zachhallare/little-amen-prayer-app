@@ -1,0 +1,117 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
+interface FakeDrive { file: string | null; writes: number; down: boolean }
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+
+/** Google Drive's part of the conversation, kept in memory so two phones can share it. */
+async function connect(context: BrowserContext, drive: FakeDrive) {
+  await context.route('https://www.googleapis.com/**', async (route) => {
+    const r = route.request(), url = new URL(r.url());
+    if (r.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (drive.down) return route.abort();
+    expect(r.headers()['authorization']).toBe('Bearer pass');
+    const json = (body: string) => route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body });
+    if (r.method() === 'DELETE') { drive.file = null; return route.fulfill({ status: 204, headers: CORS }); }
+    if (r.method() === 'POST') { drive.writes++; drive.file = r.postData()!.split('\r\n\r\n')[2]!.split('\r\n--')[0]!; return json('{"id":"one"}'); }
+    if (r.method() === 'PATCH') { drive.writes++; drive.file = r.postData()!; return json('{"id":"one"}'); }
+    if (url.searchParams.get('alt') === 'media') return json(drive.file!);
+    return json(JSON.stringify({ files: drive.file === null ? [] : [{ id: 'one' }] }));
+  });
+}
+async function open(page: Page) {
+  await page.goto('/app/');
+  const skip = page.getByRole('button', { name: 'Write in the browser anyway' });
+  await expect(skip.or(page.locator('#line, .kept').first())).toBeVisible();
+  if (await skip.isVisible()) await skip.click();
+}
+async function finish(page: Page, line: string) {
+  await page.getByRole('radio', { name: 'Grateful' }).check();
+  await page.locator('#line').fill(line);
+  await page.getByRole('button', { name: 'Pray', exact: true }).click();
+  await page.getByRole('button', { name: 'Go to the Hail Marys' }).click();
+  for (const n of ['First', 'Second', 'Third']) { await expect(page.getByText(`${n} of three.`)).toBeVisible(); await page.getByRole('button', { name: 'I have prayed it' }).click(); }
+  await page.getByRole('button', { name: 'Amen', exact: true }).click();
+  await page.getByRole('button', { name: "See today's page" }).click();
+}
+const signIn = (page: Page) => page.getByRole('button', { name: 'Sign in with Google' }).click();
+
+test('saves to Google Drive and brings the garden back on a new phone', async ({ browser }) => {
+  test.slow(); // Two phones, one after the other.
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  const old = await browser.newContext(), fresh = await browser.newContext();
+  await connect(old, drive); await connect(fresh, drive);
+  const a = await old.newPage();
+  await open(a);
+  await finish(a, 'From the old phone');
+  await signIn(a);
+  await expect(a.getByText('Saved to your Google Drive.')).toBeVisible();
+  expect(new URL(a.url()).search).toBe('');
+  expect(drive.file).toContain('From the old phone');
+  await a.reload();
+  await expect(a.getByText('Saved to your Google Drive.')).toBeVisible();
+  expect(drive.writes).toBe(1);
+
+  const b = await fresh.newPage();
+  await open(b);
+  await b.locator('#line').fill('A draft on the new phone');
+  await signIn(b);
+  await expect(b.getByText('From the old phone')).toBeVisible();
+  expect(await b.evaluate(() => document.cookie)).toBe('');
+  await old.close(); await fresh.close();
+});
+
+test('saves a page finished while signed in, and one finished without a connection', async ({ page, context }) => {
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await signIn(page);
+  await expect(page.getByText('There is no saved garden in this Google account yet')).toBeVisible();
+  expect(drive.writes).toBe(0);
+  drive.down = true;
+  await finish(page, 'Written on a train');
+  await expect(page.getByText('Not in your Google Drive yet.')).toBeVisible();
+  expect(drive.file).toBeNull();
+  drive.down = false;
+  await page.getByRole('button', { name: 'Try now' }).click();
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  expect(drive.file).toContain('Written on a train');
+});
+
+test('never overwrites a copy it cannot read', async ({ page, context }) => {
+  const drive: FakeDrive = { file: '{"app":"little-amen","version":2,"entries":[]}', writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await finish(page, 'Kept here');
+  await signIn(page);
+  await expect(page.getByText('Not in your Google Drive yet.')).toBeVisible();
+  expect(drive.writes).toBe(0);
+  await expect(page.locator('.kept')).toHaveText('Kept here');
+});
+
+test('signs out, and deletes the copy only after asking', async ({ page, context }) => {
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await finish(page, 'Still on this phone');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Sign out of Google' }).click();
+  await expect(page.getByText('You are signed out.')).toBeVisible();
+  expect(drive.file).toContain('Still on this phone');
+  await signIn(page);
+  await page.getByRole('button', { name: 'Delete the Google Drive copy' }).click();
+  expect(drive.file).not.toBeNull();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole('button', { name: 'Yes, delete the copy' }).click();
+  await expect(page.getByText('The copy in Google Drive is deleted')).toBeVisible();
+  expect(drive.file).toBeNull();
+  await expect(page.locator('.kept')).toHaveText('Still on this phone');
+});
+
+test('explains when signing in was cancelled', async ({ page }) => {
+  await open(page);
+  await finish(page, 'Mine');
+  await page.goto('/app/?google=cancelled');
+  await expect(page.getByText('You did not finish signing in.')).toBeVisible();
+});

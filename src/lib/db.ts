@@ -82,6 +82,13 @@ export function putEntry(day: string, change: Change, d = db): Promise<Entry> {
   });
 }
 
+/** Saves a half-written page. If the finished page has arrived from another phone, that one stays as it is. */
+export async function putDraft(day: string, change: Change, d = db): Promise<void> {
+  await d.transaction('rw', d.entries, async () => {
+    if ((await d.entries.where('entry_date').equals(day).first())?.status !== 'saved') await putEntry(day, change, d);
+  });
+}
+
 /** The prayer for this feeling that was shown longest ago. Unseen prayers come first, in list order. */
 export async function pickPrayer(feeling: FeelingId, day: string, d = db): Promise<Prayer> {
   const choices = PRAYERS.filter((p) => p.feeling_id === feeling && !p.retired);

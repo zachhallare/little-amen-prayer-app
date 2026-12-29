@@ -1,0 +1,4 @@
+# Copy to .dev.vars and fill in. Never commit .dev.vars. See docs/google-setup.md
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+COOKIE_KEY=

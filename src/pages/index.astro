@@ -4,7 +4,7 @@ import StillGarden from '../components/StillGarden.astro';
 import { FLOWER_OF, flower } from '../lib/garden';
 import { FEELINGS } from '../lib/content';
 ---
-<Page title="Little Amen: a one-line prayer journal" description="Write one line about your day, then pray. A private prayer journal for Catholic students, with no account.">
+<Page title="Little Amen: a one-line prayer journal" description="Write one line about your day, then pray. A private prayer journal for Catholic students, with no account needed.">
   <main class="sheet front">
     <header class="hero">
       <p class="name">Little Amen</p>
@@ -18,7 +18,8 @@ import { FEELINGS } from '../lib/content';
         ))}
       </div>
       <p>Pick how you feel, write a line, and pray a traditional prayer that fits. Each feeling has its own flower. Each Hail Mary opens a rose.</p>
-      <p>What you write stays on your device. There is no account, and nobody else can read it.</p>
+      <p>What you write stays on your phone. If you like, sign in with Google to keep a copy in your own Drive. We never see it.</p>
+      <p class="small"><a href="/privacy/">Privacy</a></p>
       <a class="button push" href="/app/">Start today's page</a>
     </div>
   </main>

@@ -67,6 +67,11 @@ a { color: inherit; text-decoration-color: var(--rose); text-underline-offset: 0
 @media (hover: hover) { .button:hover:not(:disabled) { background: color-mix(in oklab, var(--action) 86%, var(--paper)); } }
 .notice { border: 1px solid var(--rose); border-radius: 0.75rem; padding: 0.875rem 1rem; font: 400 1rem/1.5 var(--sans); }
 
+.keep { padding-top: 1.5rem; border-top: 1px solid var(--edge); }
+.keep h2 { font-size: 1.5rem; }
+.keep [role='status']:empty { display: none; }
+.google { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.25rem; width: 100%; padding: 0.625rem 1rem; border: 1px solid #747775; border-radius: 1.75rem; background: #ffffff; color: #1f1f1f; font: 500 1rem/1.25 var(--sans); cursor: pointer; }
+
 /* The week, laid across the edge of the garden */
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.375rem; margin: -4.75rem -0.5rem 0; }
 .week button { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.125rem; min-width: 0; height: 5.5rem; padding: 0.5rem 0 0; border: 1px solid var(--edge); border-radius: 0.875rem; background: var(--card); color: var(--ink); font: 500 0.75rem/1.2 var(--sans); cursor: pointer; }

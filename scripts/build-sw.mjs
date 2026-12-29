@@ -8,7 +8,8 @@ const files = readdirSync('dist', { recursive: true, withFileTypes: true })
   .map((f) => relative('dist', join(f.parentPath, f.name)).split(sep).join('/'))
   .filter((f) => !/^(_headers|sw\.js|robots\.txt)$/.test(f) && !/(cyrillic|greek|vietnamese|latin-ext)/.test(f))
   .sort();
-const hash = createHash('sha256');
+// Saved pages keep the security headers they arrived with, so new headers must also count as a new version.
+const hash = createHash('sha256').update(readFileSync('dist/_headers'));
 for (const f of files) hash.update(f).update(readFileSync(join('dist', f)));
 const urls = files.map((f) => '/' + f.replace(/(^|\/)index\.html$/, '$1'));
 
@@ -23,7 +24,7 @@ self.addEventListener('activate', (e) => e.waitUntil(
 self.addEventListener('message', (e) => { if (e.data === 'update') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   const page = e.request.mode === 'navigate';
   const key = page && !url.pathname.endsWith('/') && !url.pathname.endsWith('.html') ? url.pathname + '/' : url.pathname;
   const cached = () => caches.open(CACHE).then((c) => c.match(key));

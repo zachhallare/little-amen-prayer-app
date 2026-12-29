@@ -6,10 +6,17 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   workers: 4,
+  // Signing in loads several pages in a row, which takes a while on a busy computer.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: [
     { name: 'chrome', use: { ...devices['Pixel 7'] } },
     { name: 'webkit', use: { ...devices['iPhone 13'] } },
   ],
-  webServer: { command: 'node scripts/serve.mjs', port: PORT, reuseExistingServer: false },
+  webServer: [
+    { command: 'node tests/fake-google.mjs', port: PORT + 1000, reuseExistingServer: false, env: { PORT: String(PORT + 1000) } },
+    { command: 'node scripts/serve.mjs', port: PORT, reuseExistingServer: false,
+      env: { PORT: String(PORT), FAKE_GOOGLE: `http://localhost:${PORT + 1000}`, GOOGLE_CLIENT_ID: 'test-id', GOOGLE_CLIENT_SECRET: 'test-only', COOKIE_KEY: 'only-for-tests-only-for-tests-only-for-tests' } },
+  ],
 });

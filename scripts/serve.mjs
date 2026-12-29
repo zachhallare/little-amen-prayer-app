@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
+import { GOOGLE, google } from '../server/google.ts';
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' };
 const headers = Object.fromEntries(
@@ -9,7 +10,17 @@ const headers = Object.fromEntries(
     .map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]),
 );
 const port = Number(process.env.PORT ?? 4173);
-createServer((req, res) => {
+// Settings for signing in come from .dev.vars, as with Cloudflare's own tools. FAKE_GOOGLE points sign-in at a stand-in for tests.
+if (existsSync('.dev.vars')) process.loadEnvFile('.dev.vars');
+const fake = process.env.FAKE_GOOGLE;
+const endpoints = fake ? { auth: `${fake}/auth`, token: `${fake}/token`, revoke: `${fake}/revoke` } : GOOGLE;
+createServer(async (req, res) => {
+  if (req.url.startsWith('/api/google/')) {
+    const answer = await google(new Request(`http://localhost:${port}${req.url}`, { method: req.method, headers: Object.entries(req.headers).map(([k, v]) => [k, String(v)]) }), process.env, endpoints);
+    res.writeHead(answer.status, { ...Object.fromEntries(answer.headers), 'Set-Cookie': answer.headers.getSetCookie() });
+    return res.end(await answer.text());
+  }
+
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^([/\\]*\.\.)+/, '');
   let file = join('dist', path);
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
