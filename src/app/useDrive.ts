@@ -6,8 +6,8 @@ export type DriveState = 'hidden' | 'off' | 'saving' | 'saved' | 'waiting' | 'ag
 export interface Drive { state: DriveState; note: string; signIn: () => void; leave: (erase: boolean) => Promise<void>; save: () => void }
 
 const NOTES: Record<string, string> = {
-  cancelled: 'You did not finish signing in. Your pages are still on this phone.',
-  nodrive: 'Google did not get your OK to save here. Sign in again and allow Little Amen to save its own data.',
+  cancelled: 'You did not finish signing in.',
+  nodrive: 'Sign in again and tick the box that lets Little Amen save its own data.',
   failed: 'Signing in did not work. Please try again.',
 };
 const KEY = 'google';

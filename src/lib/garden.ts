@@ -116,6 +116,8 @@ export const SEPAL = 'M0 24C-17 22 -19 4 -13 -8Q-7 6 0 -4Q7 6 13 -8C19 4 17 22 0
 export type Role = 'line' | 0 | 1 | 2 | 'glory';
 export interface Leaf { x: number; y: number; angle: number; size: number; at: number }
 export interface Plant { role: Role; stem: string; x: number; y: number; r: number; turn: number; leaves: Leaf[] }
+/** Where a plant is fixed and where its flower sits, for the breeze. */
+export const swayOf = (p: Plant) => `${p.stem.slice(1, p.stem.indexOf('C'))} ${p.x} ${p.y}`;
 export interface Box { x: number; y: number; w: number; h: number }
 
 // Where each flower sits inside the box, as fractions, with its size.

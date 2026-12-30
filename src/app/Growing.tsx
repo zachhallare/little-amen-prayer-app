@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FeelingId } from '../lib/content';
 import type { Entry } from '../lib/db';
 import { FLOWER_NAME, plantDay } from '../lib/garden';
+import { gust } from '../lib/breeze';
 import { inARow, type GardenState } from '../lib/streak';
 import { Heading } from './Journal';
 import { Meadow } from './Meadow';
@@ -20,11 +21,13 @@ export function Growing({ entry, before, garden, feelings, onNext }: { entry: En
     return () => timers.forEach(clearTimeout);
   }, [calm]);
 
+  useEffect(() => { if (part === 4) gust(); }, [part]);
+
   const day = entry.entry_date, count = garden.days.length;
   const revived = before.health === 'dry' && garden.days.includes(before.days.at(-1)!);
   const replaced = before.health === 'dry' && !revived;
   const words = revived ? `Your garden came back. ${inARow(count)}.`
-    : count === 1 ? 'Your garden has begun. Come back tomorrow to water it.'
+    : count === 1 ? 'Your garden has begun.'
     : `${inARow(count)}. ${FLOWER_NAME[entry.feeling_id!]} joined your garden.`;
 
   return (

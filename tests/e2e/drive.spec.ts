@@ -30,8 +30,8 @@ async function finish(page: Page, line: string) {
   await page.getByRole('radio', { name: 'Grateful' }).check();
   await page.locator('#line').fill(line);
   await page.getByRole('button', { name: 'Pray', exact: true }).click();
-  await page.getByRole('button', { name: 'Go to the Hail Marys' }).click();
-  for (const n of ['First', 'Second', 'Third']) { await expect(page.getByText(`${n} of three.`)).toBeVisible(); await page.getByRole('button', { name: 'I have prayed it' }).click(); }
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  for (const n of [1, 2, 3]) { await expect(page.getByText(`${n} of 3`)).toBeVisible(); await page.getByRole('button', { name: 'Next', exact: true }).click(); }
   await page.getByRole('button', { name: 'Amen', exact: true }).click();
   await page.getByRole('button', { name: "See today's page" }).click();
 }
@@ -67,7 +67,7 @@ test('saves a page finished while signed in, and one finished without a connecti
   await connect(context, drive);
   await open(page);
   await signIn(page);
-  await expect(page.getByText('There is no saved garden in this Google account yet')).toBeVisible();
+  await expect(page.getByText('No saved garden here yet')).toBeVisible();
   expect(drive.writes).toBe(0);
   drive.down = true;
   await finish(page, 'Written on a train');
@@ -96,10 +96,12 @@ test('signs out, and deletes the copy only after asking', async ({ page, context
   await open(page);
   await finish(page, 'Still on this phone');
   await signIn(page);
+  await page.getByText('Manage', { exact: true }).click();
   await page.getByRole('button', { name: 'Sign out of Google' }).click();
   await expect(page.getByText('You are signed out.')).toBeVisible();
   expect(drive.file).toContain('Still on this phone');
   await signIn(page);
+  await page.getByText('Manage', { exact: true }).click();
   await page.getByRole('button', { name: 'Delete the Google Drive copy' }).click();
   expect(drive.file).not.toBeNull();
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);

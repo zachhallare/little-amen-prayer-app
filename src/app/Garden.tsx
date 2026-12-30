@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { BUD, FLOWER_OF, LEAF, LEAF_VEIN, SEPAL, flower, plantGarden, type FlowerKind, type Plant, type Role } from '../lib/garden';
+import { BUD, FLOWER_OF, LEAF, LEAF_VEIN, SEPAL, flower, plantGarden, type FlowerKind, swayOf, type Plant, type Role } from '../lib/garden';
 import type { FeelingId } from '../lib/content';
 
 export const Flower = memo(function Flower({ kind }: { kind: FlowerKind }) {
@@ -30,7 +30,7 @@ export function Head({ plant, kind, bud, open }: { plant: Plant; kind: FlowerKin
   );
 }
 export function FlowerIcon({ kind }: { kind: FlowerKind }) {
-  return <svg className="flower-icon" viewBox="-54 -54 108 108" aria-hidden="true"><Flower kind={kind} /></svg>;
+  return <svg className="flower-icon" viewBox="-54 -54 108 108" aria-hidden="true"><g data-sway="0 0 0 0"><Flower kind={kind} /></g></svg>;
 }
 
 interface Props {
@@ -90,10 +90,10 @@ export function Garden({ seed, feeling, grown, open, label, words }: Props) {
 
   return (
     <svg ref={ref} className="garden" {...(size && { viewBox: `0 0 ${size.w} ${size.h}` })} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
-      {plants.map((p, i) => <g key={i} className={`wait-${i}`}><Stem plant={p} up={up} /></g>)}
+      {plants.map((p, i) => <g key={i} className={`wait-${i}`} data-sway={swayOf(p)}><Stem plant={p} up={up} /></g>)}
       {/* Flowers go last, so no leaf crosses a flower's face. */}
       {plants.map((p, i) => (
-        <g key={`f${i}`} className={`wait-${i}`}>
+        <g key={`f${i}`} className={`wait-${i}`} data-sway={swayOf(p)}>
           <Head plant={p} kind={p.role === 'line' || p.role === 'glory' ? feeling && FLOWER_OF[feeling] : 'rose'} bud={up >= 0.98 && !open(p.role)} open={ready && open(p.role)} />
         </g>
       ))}

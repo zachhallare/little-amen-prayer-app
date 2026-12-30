@@ -13,21 +13,22 @@ async function open(page: Page) {
   await expect(skip.or(page.getByLabel('One line about your day'))).toBeVisible();
   if (await skip.isVisible()) await skip.click();
 }
+const next = (page: Page) => page.getByRole('button', { name: 'Next', exact: true }).click();
 async function write(page: Page, feeling = 'Grateful', line = LINE) {
   await page.getByRole('radio', { name: feeling }).check();
   await page.getByLabel('One line about your day').fill(line);
   await page.getByRole('button', { name: 'Pray' }).click();
 }
 async function prayToEnd(page: Page) {
-  await page.getByRole('button', { name: 'Go to the Hail Marys' }).click();
-  for (const n of ['First', 'Second', 'Third']) {
-    await expect(page.getByText(`${n} of three.`)).toBeVisible();
-    await page.getByRole('button', { name: 'I have prayed it' }).click();
+  await next(page);
+  for (const n of [1, 2, 3]) {
+    await expect(page.getByText(`${n} of 3`)).toBeVisible();
+    await next(page);
   }
   await expect(page.getByRole('heading', { name: 'Glory Be' })).toBeVisible();
   await page.getByRole('button', { name: 'Amen', exact: true }).click();
   await page.getByRole('button', { name: /^(Skip|See today's page)$/ }).click();
-  await expect(page.getByText('This page is kept on your device.')).toBeVisible();
+  await expect(page.locator('.kept')).toBeVisible();
 }
 
 test('goes from a feeling to Amen, and the page is still there after a reload', async ({ page }) => {
@@ -41,11 +42,11 @@ test('goes from a feeling to Amen, and the page is still there after a reload', 
 test('opens one rose for each Hail Mary', async ({ page }) => {
   await open(page);
   await write(page);
-  await page.getByRole('button', { name: 'Go to the Hail Marys' }).click();
+  await next(page);
   for (const n of [0, 1, 2]) {
     await expect(page.getByRole('img', { name: `${n} of 4 prayers said` })).toBeVisible();
     await expect(page.locator('.hero .bloom[data-on="true"] .f-rose')).toHaveCount(n);
-    await page.getByRole('button', { name: 'I have prayed it' }).click();
+    await next(page);
   }
 });
 
@@ -85,8 +86,8 @@ test('after Amen the garden is watered, then the sun comes out, then it grows', 
   await keep(page, 1, 2);
   await expect(page.getByText('2 days in a row.')).toBeVisible();
   await write(page);
-  await page.getByRole('button', { name: 'Go to the Hail Marys' }).click();
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'I have prayed it' }).click();
+  await next(page);
+  for (let i = 0; i < 3; i++) await next(page);
   await page.evaluate(() => {
     const seen: string[] = []; (window as unknown as { seen: string[] }).seen = seen;
     new MutationObserver(() => { const p = document.querySelector('.scene')?.getAttribute('data-part'); if (p && seen.at(-1) !== p) seen.push(p); }).observe(document.body, { subtree: true, childList: true, attributes: true });
@@ -110,11 +111,11 @@ test('a missed day dries the garden, and filling it in brings it back', async ({
 
 test('a longer gap starts a new garden and keeps the old lines', async ({ page }) => {
   await keep(page, 5, 6);
-  await expect(page.getByText('Your garden dried out while you were away.')).toBeVisible();
+  await expect(page.getByText('Pray today to grow a new one.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Fill in yesterday' })).toHaveCount(0);
   await write(page);
   await prayToEnd(page);
-  await expect(page.locator('figcaption')).toHaveText('1 day in your garden');
+  await expect(page.locator('.plot')).toHaveCount(0);
   await page.getByRole('button', { name: /, Sorry$/ }).click();
   await expect(page.getByText('Line 5')).toBeVisible();
 });
@@ -122,7 +123,7 @@ test('a longer gap starts a new garden and keeps the old lines', async ({ page }
 test('says what is missing instead of moving on', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Pray' }).click();
-  await expect(page.getByRole('status')).toHaveText('Pick a feeling and write a line first.');
+  await expect(page.getByRole('status')).toHaveText('Pick a feeling and write a line.');
 });
 
 test('keeps a half-written line', async ({ page }) => {
@@ -158,7 +159,7 @@ test('keeps the line on screen when saving fails', async ({ page }) => {
 test('explains when the browser blocks storage', async ({ page }) => {
   await page.addInitScript(() => { IDBFactory.prototype.open = () => { throw new DOMException('no', 'SecurityError'); }; });
   await page.goto('/app/');
-  await expect(page.getByRole('heading', { name: /not letting the app save/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /cannot save your pages/ })).toBeVisible();
 });
 
 test('never sends the entry anywhere', async ({ page }) => {
@@ -222,8 +223,8 @@ for (const scheme of ['light', 'dark'] as const) {
     test('growing', async ({ page }) => {
       await keep(page, 1, 2, 3);
       await write(page, 'Anxious');
-      await page.getByRole('button', { name: 'Go to the Hail Marys' }).click();
-      for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'I have prayed it' }).click();
+      await next(page);
+      for (let i = 0; i < 3; i++) await next(page);
       await page.getByRole('button', { name: 'Amen', exact: true }).click();
       await expect(page.getByRole('button', { name: "See today's page" })).toBeVisible();
       await noProblems(page);

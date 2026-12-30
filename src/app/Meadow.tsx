@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FeelingId } from '../lib/content';
-import { FLOWER_OF, MEADOW_SIZE, plantDay, type Plot } from '../lib/garden';
+import { FLOWER_OF, MEADOW_SIZE, plantDay, swayOf, type Plot } from '../lib/garden';
 import type { GardenState } from '../lib/streak';
 import { Head, Stem } from './Garden';
 
@@ -62,8 +62,10 @@ const Day = memo(function Day({ day, index, total, plot, feeling, grown, open, f
   const up = fresh && !ready ? 0 : grown;
   return (
     <g className={fresh ? 'day fresh' : `day ${leansLeft ? 'left' : 'right'}`} style={{ transformOrigin: `${plant.root}px ${plot.ground}px` }}>
+      <g data-sway={swayOf(plant)}>
       <Stem plant={plant} up={up} />
       <Head plant={plant} kind={feeling && FLOWER_OF[feeling]} bud={up >= 0.98 && !open} open={open && (ready || !fresh)} />
+      </g>
     </g>
   );
 });

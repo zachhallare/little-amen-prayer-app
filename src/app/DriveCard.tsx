@@ -25,16 +25,21 @@ export function DriveCard({ drive }: { drive: Drive }) {
       {state === 'off' && (
         <>
           <h2>Keep your garden safe</h2>
-          <p>Your pages are only on this phone. Sign in to save them to your own Google Drive, and get them back if you lose it.</p>
+          <p>Save a copy to your own Google Drive.</p>
         </>
       )}
       <p role="status" className="small">
-        {note || (state === 'saving' ? 'Saving to your Google Drive' : state === 'saved' ? 'Saved to your Google Drive.' : state === 'waiting' ? 'Not in your Google Drive yet. Your page is safe on this phone, and saving will try again.' : state === 'again' ? 'Google has signed you out. Sign in again to keep saving.' : '')}
+        {note || (state === 'saving' ? 'Saving to your Google Drive' : state === 'saved' ? 'Saved to your Google Drive.' : state === 'waiting' ? 'Not in your Google Drive yet. It will try again.' : state === 'again' ? 'Google signed you out.' : '')}
       </p>
       {(state === 'off' || state === 'again') && <SignIn onClick={drive.signIn} />}
       {state === 'waiting' && <button className="text-button" type="button" onClick={drive.save}>Try now</button>}
-      {(state === 'saved' || state === 'waiting') && <button className="text-button" type="button" onClick={() => void drive.leave(false)}>Sign out of Google</button>}
-      {(state === 'saved' || state === 'waiting') && !sure && <button className="text-button" type="button" onClick={() => setSure(true)}>Delete the Google Drive copy</button>}
+      {(state === 'saved' || state === 'waiting') && !sure && (
+        <details>
+          <summary className="text-button">Manage</summary>
+          <button className="text-button" type="button" onClick={() => void drive.leave(false)}>Sign out of Google</button>
+          <button className="text-button" type="button" onClick={() => setSure(true)}>Delete the Google Drive copy</button>
+        </details>
+      )}
       {(state === 'saved' || state === 'waiting') && sure && (
         <div className="notice stack">
           <p>Delete the copy in Google Drive and sign out? This cannot be undone. Your pages stay on this phone.</p>
@@ -42,7 +47,7 @@ export function DriveCard({ drive }: { drive: Drive }) {
           <button className="text-button" type="button" onClick={() => setSure(false)}>Keep it</button>
         </div>
       )}
-      {state === 'off' && <a className="small" href="/privacy/">What Google can see</a>}
+      {state === 'off' && <a className="small" href="/privacy/">Privacy</a>}
     </section>
   );
 }
@@ -54,10 +59,10 @@ export function DriveReturn({ drive }: { drive: Drive }) {
   return (
     <section className="keep stack" aria-label="Google Drive">
       {state === 'saving' || state === 'saved' || state === 'waiting' ? (
-        <p role="status">{state === 'saving' ? 'Looking for your garden in Google Drive' : state === 'saved' ? 'You are signed in. There is no saved garden in this Google account yet, so today starts a new one.' : 'Your Google Drive could not be reached. You can still write, and it will try again.'}</p>
+        <p role="status">{state === 'saving' ? 'Looking for your garden' : state === 'saved' ? 'You are signed in. No saved garden here yet.' : 'Google Drive could not be reached. You can still write.'}</p>
       ) : (
         <>
-          <p>Used Little Amen before? Sign in to bring your garden back.</p>
+          <p>Been here before? Bring your garden back.</p>
           {note && <p role="status" className="small">{note}</p>}
           <SignIn onClick={drive.signIn} />
         </>

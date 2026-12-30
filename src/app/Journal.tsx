@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { FEELINGS, GLORY_BE, HAIL_MARY, feelingLabel, prayerById, type FeelingId } from '../lib/content';
+import { FEELINGS, GLORY_BE, HAIL_MARY, prayerById, type FeelingId } from '../lib/content';
 import { longDay, shiftDay, toDay } from '../lib/dates';
 import { FLOWER_OF } from '../lib/garden';
 import { LINE_MAX, db, getDays, getEntry, pickPrayer, putDraft, putEntry, type Entry } from '../lib/db';
+import { gust } from '../lib/breeze';
 import { gardenOn, inARow, type GardenState } from '../lib/streak';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { FlowerIcon, Garden } from './Garden';
@@ -65,6 +66,13 @@ export function Journal() {
     return () => document.removeEventListener('visibilitychange', check);
   }, [step, entry, openDay]);
 
+  // One soft gust once the page has settled, to show that the flowers move.
+  useEffect(() => {
+    if (step !== 'write' && step !== 'done') return;
+    const timer = setTimeout(gust, 1500);
+    return () => clearTimeout(timer);
+  }, [step, day]);
+
   const strip = <Week entries={entries} day={day} onOpen={(d) => void openDay(d).catch(() => setStep('blocked'))} />;
   const today = toDay(new Date());
   const garden = gardenOn(today, entries.filter((e) => e.status === 'saved').map((e) => e.entry_date));
@@ -104,8 +112,8 @@ export function Heading({ children }: { children: string }) {
 function Blocked() {
   return (
     <main className="sheet plain">
-      <Heading>This browser is not letting the app save</Heading>
-      <p>Private windows often block saving, so anything you wrote here would be lost. Open Little Amen in a normal window and try again.</p>
+      <Heading>This browser cannot save your pages</Heading>
+      <p>You may be in a private window. Open Little Amen in a normal one.</p>
       <button className="button push" type="button" onClick={() => location.reload()}>Try again</button>
     </main>
   );
@@ -115,11 +123,11 @@ function Install({ onSkip }: { onSkip: () => void }) {
   return (
     <main className="sheet plain">
       <Heading>First, add Little Amen to your home screen</Heading>
-      <p>On iPhone and iPad, the home screen app keeps its own journal. Lines you write in the browser will not move over, and Safari may clear them if you stay away for a week.</p>
+      <p>Pages you write in Safari will not move over, and Safari may clear them.</p>
       <ol className="steps">
-        <li>Tap the Share button in Safari.</li>
+        <li>Tap Share.</li>
         <li>Choose "Add to Home Screen".</li>
-        <li>Open Little Amen from your home screen.</li>
+        <li>Open it from there.</li>
       </ol>
       <button className="text-button push" type="button" onClick={onSkip}>Write in the browser anyway</button>
     </main>
@@ -162,9 +170,9 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
   // Opening another day must not lose the last few letters.
   useEffect(() => () => void saveDraft(), [saveDraft]);
 
-  const grown = line ? Math.min(1, 0.25 + line.length / 60) : 0.18;
+  const grown = Math.min(1, (feeling ? 0.75 : 0.4) + line.length / 80);
   const text = line.trim();
-  const missing = !feeling && !text ? 'Pick a feeling and write a line first.' : !feeling ? 'Pick a feeling first.' : !text ? 'Write a line first.' : '';
+  const missing = !feeling && !text ? 'Pick a feeling and write a line.' : !feeling ? 'Pick a feeling.' : !text ? 'Write a line.' : '';
 
   async function pray() {
     setAsked(true);
@@ -179,7 +187,7 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
   }
 
   return (
-    <main className="sheet writing">
+    <main className="sheet writing" data-new={garden.health === 'new'}>
       <header className="hero">
         <Heading>{longDay(day).replace(/ (\d+)$/, '\u00a0$1')}</Heading>
         {garden.health === 'alive' && <p className="rubric">{inARow(garden.days.length)}.</p>}
@@ -189,7 +197,7 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
       {week}
       {garden.health === 'dry' && (
         <div className="dry">
-          <p>{garden.canRevive ? 'Your garden missed a day and dried out. Fill in yesterday to bring it back, or pray today and start a new one.' : 'Your garden dried out while you were away. Pray today and a new one starts.'} Every line you wrote is still kept.</p>
+          <p>Your garden dried out. {garden.canRevive ? 'Fill in yesterday to bring it back.' : 'Pray today to grow a new one.'} Your lines are safe.</p>
           {garden.canRevive && day === toDay(new Date()) && <button className="text-button" type="button" onClick={() => onOpen(shiftDay(day, -1))}>Fill in yesterday</button>}
         </div>
       )}
@@ -210,15 +218,15 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
           <label className="label" htmlFor="line">One line about your day</label>
           <Garden seed={day} feeling={feeling} grown={grown} open={() => false} />
         </div>
-        <textarea id="line" className="ruled" maxLength={LINE_MAX} value={line} aria-describedby="count" enterKeyHint="done"
+        <textarea id="line" dir="auto" className="ruled" maxLength={LINE_MAX} value={line} aria-describedby="count" enterKeyHint="done"
           onChange={(e) => { dirty.current = true; setLine(e.target.value.replace(/\n+/g, ' ')); }}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
-        <p id="count" className="small count">{line.length} of {LINE_MAX}</p>
+        <p id="count" className={line.length > LINE_MAX - 50 ? 'small count' : 'visually-hidden'}>{line.length} of {LINE_MAX}</p>
       </div>
       {drive && <DriveReturn drive={drive} />}
       {failed && (
         <div className="notice stack" role="alert">
-          <p>Your line could not be saved on this device. It is still here, so copy it before you leave.</p>
+          <p>Your line could not be saved. Copy it before you leave.</p>
           <button className="text-button" type="button" onClick={() => void navigator.clipboard.writeText(line).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy my line'}</button>
         </div>
       )}
@@ -256,20 +264,20 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
     <main className="sheet praying">
       <header className="hero">
         <Heading>{title}</Heading>
-        <p className="rubric">{said < 0 ? `For when you feel ${feelingLabel(entry.feeling_id!).toLowerCase()}. Read it slowly.` : said < 3 ? `${['First', 'Second', 'Third'][said]} of three.` : 'To finish.'}</p>
+        <p className="rubric">{said < 0 ? 'Read it slowly.' : said < 3 ? `${said + 1} of 3` : 'To finish'}</p>
         <Garden seed={entry.entry_date} feeling={entry.feeling_id} grown={1} label={`${turning ? 4 : Math.max(said, 0)} of 4 prayers said`}
           open={(role) => role === 'line' || (role === 'glory' ? turning : said > role)} />
       </header>
       <div className="body">
-      <div className="prayer" key={title}>{body.map((p) => <p key={p}>{p}</p>)}</div>
+      <div className="prayer" key={said}>{body.map((p) => <p key={p}>{p}</p>)}</div>
       {said < 0 && <p className="small">{prayer.source}</p>}
       {said < 0 && heavy && <p className="small"><a href="/talk/">Need to talk to someone?</a></p>}
       <div className="stack actions">
-        {failed && <p className="notice" role="alert">Your page could not be saved yet. Press Amen to try again.</p>}
+        {failed && <p className="notice" role="alert">Your page could not be saved. Press Amen again.</p>}
         <button className="button" type="button" disabled={turning} onClick={() => (said === 3 ? void amen() : setSaid(said + 1))}>
-          {said < 0 ? 'Go to the Hail Marys' : said === 3 ? 'Amen' : 'I have prayed it'}
+          {said === 3 ? 'Amen' : 'Next'}
         </button>
-        <button className="text-button" type="button" disabled={turning} onClick={() => (said < 0 ? onBack() : setSaid(said - 1))}>{said < 0 ? 'Back to my line' : 'Back'}</button>
+        <button className="text-button" type="button" disabled={turning} onClick={() => (said < 0 ? onBack() : setSaid(said - 1))}>Back</button>
       </div>
       </div>
     </main>
@@ -279,29 +287,26 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
 function Done({ drive, entry, week, garden, feelings, missedYesterday, onOpen, onUpdate }: { drive: Drive; entry: Entry; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined }) {
   const today = toDay(new Date());
   const yesterday = shiftDay(today, -1);
-  const prayer = prayerById(entry.prayer_id ?? '');
   const words = useRef<HTMLParagraphElement>(null);
   return (
     <main className="sheet finished">
       <header className="hero">
         <Heading>{longDay(entry.entry_date)}</Heading>
         <Garden seed={entry.entry_date} feeling={entry.feeling_id} grown={1} open={() => true} words={words} />
-        <p ref={words} className="kept" data-long={entry.line_text.length > 90}>{entry.line_text}</p>
+        <p ref={words} dir="auto" className="kept" data-long={entry.line_text.length > 90}>{entry.line_text}</p>
       </header>
       <div className="body">
       {week}
-      <p className="rubric">{entry.feeling_id && feelingLabel(entry.feeling_id)}. You prayed {prayer?.title}, three Hail Marys and a Glory Be.</p>
-      {entry.entry_date === today && (
+      {entry.entry_date === today && garden.days.length > 1 && (
         <figure className="plot">
           <div><Meadow garden={garden} feelings={feelings} top={[0.24, 0.24]} /></div>
           <figcaption>{inARow(garden.days.length)}</figcaption>
         </figure>
       )}
-      <div className="stack push">
-        <p>This page is kept on your device.{entry.entry_date === today ? ' Come back tomorrow for a new one.' : ''}</p>
+      <div className="stack push next">
         {entry.entry_date !== today && <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>}
         {entry.entry_date === today && missedYesterday && <button className="text-button" type="button" onClick={() => onOpen(yesterday)}>Fill in yesterday</button>}
-        {onUpdate && <button className="text-button" type="button" onClick={onUpdate}>Update Little Amen to the new version</button>}
+        {onUpdate && <button className="text-button" type="button" onClick={onUpdate}>Update Little Amen</button>}
       </div>
       <DriveCard drive={drive} />
       </div>
