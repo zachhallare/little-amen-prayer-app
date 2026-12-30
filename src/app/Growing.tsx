@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FeelingId } from '../lib/content';
 import type { Entry } from '../lib/db';
-import { FLOWER_NAME, plantDay } from '../lib/garden';
+import { FLOWER_NAME, MEADOW_SIZE, plantDay } from '../lib/garden';
 import { gust } from '../lib/breeze';
 import { inARow, type GardenState } from '../lib/streak';
 import { Heading } from './Journal';
@@ -9,7 +9,7 @@ import { Meadow } from './Meadow';
 
 const GROUND = 0.8, TOP: [number, number] = [0.42, 0.42];
 /** When each part starts, in milliseconds: water, then sun, then growth, then the words. */
-const STARTS = [300, 2700, 3700, 5200];
+const STARTS = [300, 3700, 4600, 6100];
 
 /** After Amen: the garden is watered, the sun comes out, and the new flower grows. The page is already saved by now. */
 export function Growing({ entry, before, garden, feelings, onNext }: { entry: Entry; before: GardenState; garden: GardenState; feelings: Map<string, FeelingId | null>; onNext: () => void }) {
@@ -90,32 +90,45 @@ function Sky({ day, garden }: { day: string; garden: GardenState }) {
   );
 }
 
-const DROPS = Array.from({ length: 18 }, (_, i) => ({ x: ((i * 7) % 18) - 9, wait: i }));
+/** The can crosses the garden in this time, after a moment to arrive and tip. It matches `sweep` in the styles. */
+const TIP = 750, CROSS = 2400, DROPS = 96;
+/** Where the can is along its path (0 to 1), so each drop falls from the spout and not from where the can started. */
+const along = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
 function Can({ day, garden }: { day: string; garden: GardenState }) {
   const { ref, box } = useBox();
   return (
     <svg ref={ref} className="garden" aria-hidden="true" {...(box && { viewBox: `0 0 ${box.w} ${box.h}` })}>
       {box && (() => {
-        const { w, h } = box, plant = spot(day, garden, box);
-        // The can is held on whichever side has room for it.
-        const side = plant.root < w / 2 ? -1 : 1, y = h * 0.36, size = Math.min(1.5, Math.max(1, w / 480));
+        const { w, h } = box, y = h * 0.36, size = Math.min(1.5, Math.max(1, w / 480));
+        // From the first plant to the last, and always over the new one.
+        const roots = [day, ...garden.days.slice(-MEADOW_SIZE)].map((d) => spot(d, garden, box).root);
+        const from = Math.max(20, Math.min(...roots) - 110), to = Math.min(w - 24, Math.max(...roots) + 110);
         return (
-          <g transform={`translate(${plant.root} ${y}) scale(${side * size} ${size})`}>
-            <g className="drops" style={{ ['--fall' as string]: `${(h * GROUND - y) / size - 14}px` }}>
-              {DROPS.map((d) => <path key={d.wait} className={`drop drop-${d.wait}`} d={`M${5 + d.x * 0.7} 8q-3.4 7 0 9q3.4 -2 0 -9Z`} />)}
-            </g>
-            <g className="can">
-              <g className="tilt">
-                <path className="can-line" d="M-88 -22C-128 -30 -126 34 -90 26" />
-                <path className="can-line" d="M-84 -28C-82 -62 -46 -62 -44 -28" />
-                <path className="can-dark" d="M-42 26L-4 -22L-13 -32L-42 -4Z" />
-                <path className="can-body" d="M-90 -28H-38L-33 34Q-64 41 -95 34Z" />
-                <path className="can-dark" d="M-92.5 6L-35.5 6L-34.7 15L-93.4 15Z" />
-                <path className="can-body" d="M-14 -36L6 -20Q8 -34 -1 -42Q-9 -44 -14 -36Z" />
+          <>
+            {Array.from({ length: DROPS }, (_, i) => {
+              const t = i / (DROPS - 1), x = from + (to - from) * along(t) + (5 + (((i * 7) % 18) - 9) * 0.9) * size;
+              return (
+                <g key={i} transform={`translate(${x.toFixed(1)} ${(y + 8 * size).toFixed(1)}) scale(${size})`}>
+                  <path className="drop" style={{ animationDelay: `${Math.round(TIP + t * CROSS)}ms`, ['--fall' as string]: `${((h * GROUND - y) / size - 22).toFixed(1)}px` }} d="M0 0q-3.4 7 0 9q3.4 -2 0 -9Z" />
+                </g>
+              );
+            })}
+            <g className="sweep" style={{ ['--from' as string]: `${from.toFixed(1)}px`, ['--to' as string]: `${to.toFixed(1)}px` }}>
+              <g transform={`translate(0 ${y}) scale(${size})`}>
+                <g className="can">
+                  <g className="tilt">
+                    <path className="can-line" d="M-88 -22C-128 -30 -126 34 -90 26" />
+                    <path className="can-line" d="M-84 -28C-82 -62 -46 -62 -44 -28" />
+                    <path className="can-dark" d="M-42 26L-4 -22L-13 -32L-42 -4Z" />
+                    <path className="can-body" d="M-90 -28H-38L-33 34Q-64 41 -95 34Z" />
+                    <path className="can-dark" d="M-92.5 6L-35.5 6L-34.7 15L-93.4 15Z" />
+                    <path className="can-body" d="M-14 -36L6 -20Q8 -34 -1 -42Q-9 -44 -14 -36Z" />
+                  </g>
+                </g>
               </g>
             </g>
-          </g>
+          </>
         );
       })()}
     </svg>

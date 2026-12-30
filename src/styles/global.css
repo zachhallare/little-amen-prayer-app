@@ -183,16 +183,18 @@ details .text-button { display: flex; }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) .rays { transform: none; }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) .old .day { transform: scaleY(0); opacity: 0; }
 .can { transform: translate(-70px, -40px); opacity: 0; transition: transform 700ms var(--out), opacity 350ms; }
-.tilt { transform-origin: -65px 0; transition: transform 600ms cubic-bezier(0.65, 0, 0.35, 1); }
-.can-body { fill: #d98a55; } .can-dark { fill: #b0653a; }
-.can-line { fill: none; stroke: #b0653a; stroke-width: 7; stroke-linecap: round; }
+.tilt { transform-origin: -65px 0; }
+.can-body { fill: #5a8fd8; } .can-dark { fill: #3767ad; }
+.can-line { fill: none; stroke: #3767ad; stroke-width: 7; stroke-linecap: round; }
 .scene[data-part='1'] .can { transform: none; opacity: 1; }
-.scene[data-part='1'] .tilt { transform: rotate(32deg); transition-delay: 450ms; }
+.scene:is([data-part='2'], [data-part='3'], [data-part='4']) .can { transform: translate(30px, -40px); }
+.sweep { transform: translateX(var(--from)); }
+.scene:not([data-part='0']) .sweep { animation: sweep 2400ms 750ms cubic-bezier(0.37, 0, 0.63, 1) both; }
+.scene:not([data-part='0']) .tilt { animation: tip 3400ms ease-in-out both; }
 .drop { fill: #a9d3e6; opacity: 0; }
-.scene[data-part='1'] .drops { animation: pour 2400ms step-end; }
-.scene[data-part='1'] .drop { animation: fall 720ms cubic-bezier(0.5, 0, 0.9, 0.6) infinite; }
-.scene[data-part='1'] .drop-0 { animation-delay: 0ms; } .scene[data-part='1'] .drop-1 { animation-delay: 73ms; } .scene[data-part='1'] .drop-2 { animation-delay: 146ms; } .scene[data-part='1'] .drop-3 { animation-delay: 219ms; } .scene[data-part='1'] .drop-4 { animation-delay: 292ms; } .scene[data-part='1'] .drop-5 { animation-delay: 365ms; } .scene[data-part='1'] .drop-6 { animation-delay: 438ms; } .scene[data-part='1'] .drop-7 { animation-delay: 511ms; } .scene[data-part='1'] .drop-8 { animation-delay: 584ms; } .scene[data-part='1'] .drop-9 { animation-delay: 657ms; } .scene[data-part='1'] .drop-10 { animation-delay: 10ms; } .scene[data-part='1'] .drop-11 { animation-delay: 83ms; } .scene[data-part='1'] .drop-12 { animation-delay: 156ms; } .scene[data-part='1'] .drop-13 { animation-delay: 229ms; } .scene[data-part='1'] .drop-14 { animation-delay: 302ms; } .scene[data-part='1'] .drop-15 { animation-delay: 375ms; } .scene[data-part='1'] .drop-16 { animation-delay: 448ms; } .scene[data-part='1'] .drop-17 { animation-delay: 521ms; } 
-@keyframes pour { 0% { visibility: hidden; } 40% { visibility: visible; } }
+.scene:not([data-part='0']) .drop { animation: fall 720ms cubic-bezier(0.5, 0, 0.9, 0.6); }
+@keyframes sweep { to { transform: translateX(var(--to)); } }
+@keyframes tip { 0%, 8% { transform: none; } 27% { transform: rotate(33deg); } 42% { transform: rotate(25deg); } 57% { transform: rotate(34deg); } 72% { transform: rotate(26deg); } 86% { transform: rotate(32deg); } 100% { transform: none; } }
 @keyframes fall { 0% { opacity: 1; transform: none; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--fall)); } }
 
 /* Front page */
