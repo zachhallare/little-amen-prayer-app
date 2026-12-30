@@ -3,8 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 const LINE = 'I passed the exam & <b>called</b> Mum.';
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => { throw e; });
+  // A Wednesday, because Sundays also show Your week, which has its own tests.
+  await page.clock.setFixedTime(new Date('2026-12-30T10:00:00'));
 });
 
 async function open(page: Page) {

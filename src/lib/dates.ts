@@ -18,3 +18,24 @@ export function shiftDay(day: string, by: number): string {
 export function longDay(day: string): string {
   return fromDay(day).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' });
 }
+
+/** The same with its year, for a day that is not from this year. */
+export function fullDay(day: string, today: string): string {
+  return day.slice(0, 4) === today.slice(0, 4) ? longDay(day) : `${longDay(day)}, ${Number(day.slice(0, 4))}`;
+}
+
+/** Months are plain text too (2026-12), so they sort and compare like days. */
+export const monthOf = (day: string) => day.slice(0, 7);
+export const monthName = (month: string) => fromDay(`${month}-01`).toLocaleDateString('en', { month: 'long' });
+
+export function shiftMonth(month: string, by: number): string {
+  const d = fromDay(`${month}-01`);
+  d.setMonth(d.getMonth() + by);
+  return monthOf(toDay(d));
+}
+
+export function daysIn(month: string): string[] {
+  const days: string[] = [];
+  for (let d = `${month}-01`; monthOf(d) === month; d = shiftDay(d, 1)) days.push(d);
+  return days;
+}

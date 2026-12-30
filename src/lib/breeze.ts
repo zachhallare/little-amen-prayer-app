@@ -81,7 +81,7 @@ function brush(at: Point, speed: (headX: number, x: number) => number) {
 
 /** The small round flowers turn as the pointer arrives. */
 function touchIcon(e: PointerEvent) {
-  const holder = (e.target as Element | null)?.closest?.('.feelings label, .row svg');
+  const holder = (e.target as Element | null)?.closest?.('.feelings label, .row svg, .month li button, .lines button');
   if (!holder || holder.contains(e.relatedTarget as Node | null)) return;
   const flower = holder.querySelector<SVGGElement>('[data-sway]');
   if (flower) push(flower, 62);

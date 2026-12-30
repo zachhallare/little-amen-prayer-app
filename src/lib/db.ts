@@ -36,7 +36,9 @@ export class JournalDB extends Dexie {
   }
 }
 
-export const db = new JournalDB();
+/** In development, /app/?data=worst opens a separate made-up journal. The real one stays closed, and the live app has none of this. */
+export const SAMPLES_ON = import.meta.env.DEV && new URLSearchParams(globalThis.location?.search).has('data');
+export const db = SAMPLES_ON ? new JournalDB('little-amen-samples') : new JournalDB();
 
 const newId = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');

@@ -17,7 +17,7 @@ export function Week({ entries, day, onOpen }: { entries: Entry[]; day: string; 
             <span>{fromDay(d).toLocaleDateString('en', { weekday: 'short' })}</span>{' '}
             <strong>{fromDay(d).getDate()}</strong>
             <span className="visually-hidden">, {entry?.feeling_id ? feelingLabel(entry.feeling_id) : 'nothing kept yet'}</span>
-            {entry?.feeling_id ? <FlowerIcon kind={FLOWER_OF[entry.feeling_id]} /> : <i aria-hidden="true" />}
+            {entry?.feeling_id ? <FlowerIcon kind={FLOWER_OF[entry.feeling_id]} edged /> : <i aria-hidden="true" />}
           </button>
         );
       })}

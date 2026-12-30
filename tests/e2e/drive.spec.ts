@@ -79,6 +79,22 @@ test('saves a page finished while signed in, and one finished without a connecti
   expect(drive.file).toContain('Written on a train');
 });
 
+test('a changed line reaches Google Drive too', async ({ page, context }) => {
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await finish(page, 'First words');
+  await signIn(page);
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Change your line').fill('Better words');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(() => drive.file).toContain('Better words');
+  expect(drive.file).not.toContain('First words');
+  await page.reload();
+  await expect(page.locator('.kept')).toHaveText('Better words');
+});
+
 test('never overwrites a copy it cannot read', async ({ page, context }) => {
   const drive: FakeDrive = { file: '{"app":"little-amen","version":2,"entries":[]}', writes: 0, down: false };
   await connect(context, drive);

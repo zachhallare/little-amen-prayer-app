@@ -12,7 +12,7 @@ const GROUND = 0.8, TOP: [number, number] = [0.42, 0.42];
 const STARTS = [300, 3700, 4200, 5700];
 
 /** After Amen: the garden is watered, the sky brightens, and the new flower grows. The page is already saved by now. */
-export function Growing({ entry, before, garden, feelings, onNext }: { entry: Entry; before: GardenState; garden: GardenState; feelings: Map<string, FeelingId | null>; onNext: () => void }) {
+export function Growing({ entry, before, garden, feelings, next, onNext }: { entry: Entry; before: GardenState; garden: GardenState; feelings: Map<string, FeelingId | null>; next: string; onNext: () => void }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [part, setPart] = useState(calm ? 4 : 0);
   useEffect(() => {
@@ -41,12 +41,12 @@ export function Growing({ entry, before, garden, feelings, onNext }: { entry: En
         <Heading>Amen.</Heading>
         <p role="status">{part >= 4 ? words : ''}</p>
       </div>
-      <button className="button" type="button" onClick={onNext}>{part >= 4 ? "See today's page" : 'Skip'}</button>
+      <button className="button" type="button" onClick={onNext}>{part >= 4 ? next : 'Skip'}</button>
     </main>
   );
 }
 
-function useBox() {
+export function useBox() {
   const ref = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState<{ w: number; h: number }>();
   useLayoutEffect(() => {

@@ -39,18 +39,18 @@ export function Meadow({ garden, feelings, sprout, dry = garden.health === 'dry'
 
   const [left, right] = top;
   const plot = useMemo<Plot | undefined>(() => size && { w: size.w, ground: ground ? size.h * ground : size.h - size.lift, topLeft: size.h * left, topRight: size.h * right }, [size, ground, left, right]);
-  const days = garden.days.filter((d) => d !== sprout?.day);
   // A dry garden is not carried on, unless the page being written is the missing day.
   const joins = garden.health !== 'dry' || garden.days.includes(sprout?.day ?? '');
   const place = garden.days.indexOf(sprout?.day ?? '');
   const sproutAt = place >= 0 ? place : joins ? garden.days.length : 0;
   const total = garden.days.length + (sprout && joins && place < 0 ? 1 : 0);
+  const first = Math.max(0, total - MEADOW_SIZE);
 
   return (
     <svg ref={ref} className={`garden meadow ${className}`} data-dry={dry} aria-hidden="true" {...(size && { viewBox: `0 0 ${size.w} ${size.h}` })}>
-      {plot && days.map((d) => {
-        const i = garden.days.indexOf(d);
-        return i >= total - MEADOW_SIZE && <Day key={d} day={d} index={i} total={total} plot={plot} feeling={feelings.get(d) ?? null} grown={1} open dry={dry} />;
+      {plot && garden.days.slice(first).map((d, k) => {
+        const i = first + k;
+        return d !== sprout?.day && <Day key={d} day={d} index={i} total={total} plot={plot} feeling={feelings.get(d) ?? null} grown={1} open dry={dry} />;
       })}
       {plot && sprout && <Day key={sprout.day} day={sprout.day} index={sproutAt} total={joins ? total : 1} plot={plot} feeling={sprout.feeling} grown={sprout.grown} open={sprout.open ?? false} fresh />}
       {grass && size && plot && <Grass seed="meadow" w={size.w} h={size.h} ground={plot.ground} lawn={!ground} />}

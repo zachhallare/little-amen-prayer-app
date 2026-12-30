@@ -30,8 +30,16 @@ export function Head({ plant, kind, bud, open }: { plant: Plant; kind: FlowerKin
     </g>
   );
 }
-export function FlowerIcon({ kind }: { kind: FlowerKind }) {
-  return <svg className="flower-icon" viewBox="-54 -54 108 108" aria-hidden="true"><g data-sway="0 0 0 0"><Flower kind={kind} /></g></svg>;
+/** `edged` draws a dark line around the whole flower, so a pale one still shows on white. */
+export function FlowerIcon({ kind, edged = false }: { kind: FlowerKind; edged?: boolean }) {
+  return (
+    <svg className="flower-icon" viewBox="-54 -54 108 108" aria-hidden="true">
+      <g data-sway="0 0 0 0">
+        {edged && <g className="edge">{flower(kind).map((s, i) => s.c !== 'l' && <path key={i} d={s.d} />)}</g>}
+        <Flower kind={kind} />
+      </g>
+    </svg>
+  );
 }
 
 /** Short grass along the ground. Without a lawn, the blades stand in whatever is drawn behind them. */
@@ -70,17 +78,20 @@ export function Garden({ seed, feeling, grown, open, label, words }: Props) {
 
   useLayoutEffect(() => {
     const svg = ref.current!, hero = svg.parentElement!;
+    let watched: Element | undefined;
     const measure = () => {
       const box = svg.getBoundingClientRect();
       if (!box.width) return;
+      // The words can grow while the page keeps its height. They are placed after the garden, so they are not there at the very first look.
+      if (words?.current && !watched) watch.observe(watched = words.current);
       const heading = hero.querySelector('h1')?.getBoundingClientRect();
       const text = words?.current;
       const ground = text ? text.getBoundingClientRect().top - box.top + parseFloat(getComputedStyle(text).paddingTop) - 14 : box.height - groundLift(svg);
       setSize({ w: box.width, h: box.height, top: text && heading ? heading.bottom - box.top : 0, ground });
     };
+    const watch = new ResizeObserver(measure);
     measure();
     void document.fonts.ready.then(() => svg.isConnected && measure());
-    const watch = new ResizeObserver(measure);
     watch.observe(hero);
     return () => watch.disconnect();
   }, [words]);

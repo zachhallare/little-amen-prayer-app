@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { FEELINGS, GLORY_BE, HAIL_MARY, prayerById, type FeelingId } from '../lib/content';
-import { longDay, shiftDay, toDay } from '../lib/dates';
+import { fullDay, longDay, monthName, monthOf, shiftDay, toDay } from '../lib/dates';
 import { FLOWER_OF } from '../lib/garden';
 import { LINE_MAX, db, getDays, getEntry, pickPrayer, putDraft, putEntry, type Entry } from '../lib/db';
 import { gust } from '../lib/breeze';
 import { gardenOn, inARow, type GardenState } from '../lib/streak';
+import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { FlowerIcon, Garden } from './Garden';
 import { DriveCard, DriveReturn } from './DriveCard';
 import { Growing } from './Growing';
 import { Meadow } from './Meadow';
+import { Month } from './Month';
 import { Week } from './Week';
+import { YourWeek } from './YourWeek';
 import { startOffline } from './offline';
 import { useDrive, type Drive } from './useDrive';
 
-type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done';
+type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'month' | 'week';
 
 // Read once at the start, because the address is tidied straight after signing in.
 const backFromGoogle = new URLSearchParams(location.search).has('google');
@@ -26,10 +30,14 @@ export function Journal() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [before, setBefore] = useState<GardenState>();
   const [update, setUpdate] = useState<() => void>();
+  const [month, setMonth] = useState(() => monthOf(day));
+  /** The date when this page was opened, and whether someone is changing a line on it. */
+  const openedOn = useRef(day), editing = useRef(false);
 
   const openDay = useCallback(async (next: string) => {
     const today = toDay(new Date());
     const [found, days] = await Promise.all([getEntry(next), getDays('', today)]);
+    openedOn.current = today;
     setDay(next);
     setEntry(found);
     setEntries(days);
@@ -55,34 +63,53 @@ export function Journal() {
     else setEntries(days);
   })().catch(() => setStep('blocked')));
 
-  // A page left open overnight moves on to the new day once it is finished.
+  // A finished page, month or week left open overnight moves on to the new day, but never while a line is being changed.
   useEffect(() => {
     const check = () => {
       const now = toDay(new Date());
-      const finishedOn = entry && toDay(new Date(entry.updated_at));
-      if (document.visibilityState === 'visible' && (step === 'done' || step === 'grow') && finishedOn !== now) void openDay(now);
+      if (document.visibilityState === 'visible' && (step === 'done' || step === 'grow' || step === 'month' || step === 'week') && openedOn.current !== now && !editing.current) void openDay(now);
     };
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
-  }, [step, entry, openDay]);
+  }, [step, openDay]);
 
   // One soft gust once the page has settled, to show that the flowers move.
   useEffect(() => {
-    if (step !== 'write' && step !== 'done') return;
+    if (step !== 'write' && step !== 'done' && step !== 'month' && step !== 'week') return;
     const timer = setTimeout(gust, 1500);
     return () => clearTimeout(timer);
   }, [step, day]);
 
-  const strip = <Week entries={entries} day={day} onOpen={(d) => void openDay(d).catch(() => setStep('blocked'))} />;
   const today = toDay(new Date());
-  const garden = gardenOn(today, entries.filter((e) => e.status === 'saved').map((e) => e.entry_date));
+  const kept = useMemo(() => new Map(entries.filter((e) => e.status === 'saved').map((e) => [e.entry_date, e.feeling_id])), [entries]);
+  const garden = useMemo(() => gardenOn(today, kept.keys()), [today, kept]);
   const feelings = useMemo(() => new Map(entries.map((e) => [e.entry_date, e.feeling_id])), [entries]);
+  const open = (d: string) => void openDay(d).catch(() => setStep('blocked'));
+  const sunday = hasWeek(today, kept), thisWeek = day > shiftDay(today, -7);
+  const strip = (
+    <div className="days">
+      {thisWeek && <Week entries={entries} day={day} onOpen={open} />}
+      <div className="ways">
+        {sunday && thisWeek && <button className="text-button" type="button" onClick={() => { openedOn.current = today; setStep('week'); }}>See your week</button>}
+        {kept.size > 0 && <button className="text-button" type="button" onClick={() => { openedOn.current = today; setMonth(monthOf(day)); setStep('month'); }}>See all of {monthName(monthOf(day))}</button>}
+      </div>
+    </div>
+  );
+  // On a Sunday, the week is shown straight after that day's Amen.
+  const showsWeek = sunday && day === today;
 
   function amen(e: Entry) {
+    openedOn.current = today;
     setBefore(garden);
     setEntry(e);
     setEntries((all) => [...all.filter((x) => x.id !== e.id), e]);
     setStep('grow');
+    drive.save();
+  }
+
+  function changed(e: Entry) {
+    setEntry(e);
+    setEntries((all) => all.map((x) => (x.entry_date === e.entry_date ? e : x)));
     drive.save();
   }
 
@@ -91,13 +118,15 @@ export function Journal() {
       {step === 'loading' && <main className="sheet plain" aria-busy="true"><p className="small">Opening your journal</p></main>}
       {step === 'blocked' && <Blocked />}
       {step === 'install' && <Install onSkip={() => void openDay(day).catch(() => setStep('blocked'))} />}
-      {step === 'write' && <Write key={day} drive={entries.some((e) => e.status === 'saved') ? undefined : drive} week={strip} garden={garden} feelings={feelings} onOpen={(d) => void openDay(d)} day={day} entry={entry} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
+      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} feelings={feelings} onOpen={open} day={day} entry={entry} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
       {step === 'pray' && entry && <Pray entry={entry} onBack={() => setStep('write')} onAmen={amen} />}
-      {step === 'grow' && entry && before && <Growing entry={entry} before={before} garden={garden} feelings={feelings} onNext={() => setStep('done')} />}
+      {step === 'grow' && entry && before && <Growing entry={entry} before={before} garden={garden} feelings={feelings} next={showsWeek ? 'See your week' : "See today's page"} onNext={() => setStep(showsWeek ? 'week' : 'done')} />}
       {step === 'done' && entry && (
         <Done key={entry.id} drive={drive} week={strip} entry={entry} garden={garden} feelings={feelings}
-          missedYesterday={!entries.some((e) => e.entry_date === shiftDay(today, -1) && e.status === 'saved')} onOpen={(d) => void openDay(d)} onUpdate={update} />
+          missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onUpdate={update} onChanged={changed} onEditing={(on) => { editing.current = on; }} />
       )}
+      {step === 'month' && <Month month={month} today={today} feelings={kept} onMonth={setMonth} onOpen={open} />}
+      {step === 'week' && <YourWeek today={today} entries={entries} feelings={kept} onOpen={open} />}
     </div>
   );
 }
@@ -141,7 +170,6 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
   const [line, setLine] = useState(entry?.line_text ?? '');
   const [asked, setAsked] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const latest = useRef({ feeling, line });
   const dirty = useRef(false);
@@ -218,24 +246,68 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
           <label className="label" htmlFor="line">One line about your day</label>
           <Garden seed={day} feeling={feeling} grown={grown} open={() => false} />
         </div>
-        <textarea id="line" dir="auto" className="ruled" maxLength={LINE_MAX} value={line} aria-describedby="count" enterKeyHint="done"
-          onChange={(e) => { dirty.current = true; setLine(e.target.value.replace(/\n+/g, ' ')); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
-        <p id="count" className={line.length > LINE_MAX - 50 ? 'small count' : 'visually-hidden'}>{line.length} of {LINE_MAX}</p>
+        <LineBox line={line} onLine={(next) => { dirty.current = true; setLine(next); }} />
       </div>
       {drive && <DriveReturn drive={drive} />}
-      {failed && (
-        <div className="notice stack" role="alert">
-          <p>Your line could not be saved. Copy it before you leave.</p>
-          <button className="text-button" type="button" onClick={() => void navigator.clipboard.writeText(line).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy my line'}</button>
-        </div>
-      )}
+      {failed && <NotSaved line={line} />}
       <div className="stack actions">
         <p className="rubric" role="status">{asked ? missing : ''}</p>
         <button className="button" type="button" disabled={busy} onClick={() => void pray()}>Pray</button>
       </div>
       </div>
     </main>
+  );
+}
+
+/** The ruled box for one line. It keeps to a single line of text, and Enter only closes the keyboard. */
+function LineBox({ line, onLine, focused = false }: { line: string; onLine: (line: string) => void; focused?: boolean }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { if (focused) { ref.current!.focus(); ref.current!.setSelectionRange(LINE_MAX, LINE_MAX); } }, [focused]);
+  return (
+    <>
+      <textarea ref={ref} id="line" dir="auto" className="ruled" maxLength={LINE_MAX} value={line} aria-describedby="count" enterKeyHint="done"
+        onChange={(e) => onLine(e.target.value.replace(/\n+/g, ' '))}
+        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } }} />
+      <p id="count" className={line.length > LINE_MAX - 50 ? 'small count' : 'visually-hidden'}>{line.length} of {LINE_MAX}</p>
+    </>
+  );
+}
+
+function NotSaved({ line }: { line: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="notice stack" role="alert">
+      <p>Your line could not be saved. Copy it before you leave.</p>
+      <button className="text-button" type="button" onClick={() => void navigator.clipboard.writeText(line).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy my line'}</button>
+    </div>
+  );
+}
+
+/** Changes the words of a finished page. Its flower, its prayer and its place in the garden stay as they were. */
+function EditLine({ entry, onSaved, onClose }: { entry: Entry; onSaved: (e: Entry) => void; onClose: () => void }) {
+  const [line, setLine] = useState(entry.line_text);
+  const [failed, setFailed] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const text = line.trim();
+  async function save() {
+    setAsked(true);
+    if (!text) return;
+    if (text === entry.line_text) return onClose();
+    try { onSaved(await putEntry(entry.entry_date, { line_text: text })); } catch { setFailed(true); }
+  }
+  return (
+    <form className="edit" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <div className="line">
+        <label className="label" htmlFor="line">Change your line</label>
+        <LineBox line={line} onLine={setLine} focused />
+      </div>
+      {failed && <NotSaved line={line} />}
+      <p className="rubric" role="status">{asked && !text ? 'Write a line.' : ''}</p>
+      <div className="pair">
+        <button className="button" type="submit">Save</button>
+        <button className="text-button" type="button" onClick={onClose}>Cancel</button>
+      </div>
+    </form>
   );
 }
 
@@ -284,18 +356,28 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
   );
 }
 
-function Done({ drive, entry, week, garden, feelings, missedYesterday, onOpen, onUpdate }: { drive: Drive; entry: Entry; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined }) {
+function Done({ drive, entry, week, garden, feelings, missedYesterday, onOpen, onUpdate, onChanged, onEditing }: { drive: Drive; entry: Entry; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void }) {
   const today = toDay(new Date());
   const yesterday = shiftDay(today, -1);
-  const words = useRef<HTMLParagraphElement>(null);
+  const words = useRef<HTMLDivElement>(null), edit = useRef<HTMLButtonElement>(null);
+  const [mode, setMode] = useState<'read' | 'edit' | 'saved'>('read');
+  useEffect(() => { onEditing(mode === 'edit'); return () => onEditing(false); }, [mode, onEditing]);
+  const close = (next: 'read' | 'saved') => { flushSync(() => setMode(next)); edit.current?.focus(); };
   return (
-    <main className="sheet finished">
+    <main className="sheet finished" data-old={entry.entry_date <= shiftDay(today, -7)}>
       <header className="hero">
-        <Heading>{longDay(entry.entry_date)}</Heading>
+        <Heading>{fullDay(entry.entry_date, today)}</Heading>
         <Garden seed={entry.entry_date} feeling={entry.feeling_id} grown={1} open={() => true} words={words} />
-        <p ref={words} dir="auto" className="kept" data-long={entry.line_text.length > 90}>{entry.line_text}</p>
+        <div ref={words} className="words">
+          {mode === 'edit' ? <EditLine entry={entry} onSaved={(e) => { onChanged(e); close('saved'); }} onClose={() => close('read')} /> : (
+            <>
+              <p dir="auto" className="kept" data-long={entry.line_text.length > 90}>{entry.line_text}</p>
+              <p className="after"><button ref={edit} className="text-button" type="button" onClick={() => setMode('edit')}>Edit</button><span role="status">{mode === 'saved' ? 'Saved' : ''}</span></p>
+            </>
+          )}
+        </div>
       </header>
-      <div className="body">
+      <div className="body" inert={mode === 'edit'}>
       {week}
       {entry.entry_date === today && garden.days.length > 1 && (
         <figure className="plot">

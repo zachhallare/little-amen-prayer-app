@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { FEELINGS, PRAYERS } from '../../src/lib/content';
-import { shiftDay, toDay } from '../../src/lib/dates';
+import { daysIn, fullDay, shiftDay, shiftMonth, toDay } from '../../src/lib/dates';
 import { JournalDB, getEntry, pickPrayer, putEntry } from '../../src/lib/db';
 
 let db: JournalDB;
@@ -15,6 +15,16 @@ describe('dates', () => {
   it('crosses years and leap days', () => {
     expect(shiftDay('2027-01-01', -1)).toBe('2026-12-31');
     expect(shiftDay('2028-02-28', 1)).toBe('2028-02-29');
+  });
+  it('moves between months across years, and knows leap years', () => {
+    expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(daysIn('2028-02')).toHaveLength(29);
+    expect(daysIn('2026-12').at(-1)).toBe('2026-12-31');
+  });
+  it('says the year only when it is not this one', () => {
+    expect(fullDay('2026-12-29', '2026-12-31')).toBe('Tuesday, December 29');
+    expect(fullDay('2026-12-29', '2027-01-01')).toBe('Tuesday, December 29, 2026');
   });
 });
 
