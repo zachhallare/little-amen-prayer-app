@@ -135,15 +135,17 @@ details .text-button { display: flex; }
 .flower-icon { display: block; }
 .a { fill: var(--a); } .b { fill: var(--b); } .c { fill: var(--c); }
 .l { fill: none; stroke: var(--l); stroke-width: 1.4; stroke-linecap: round; }
-.g { fill: none; stroke: var(--stem); stroke-width: 2.6; stroke-linecap: round; }
 .f-none { --a: #c4d1bf; }
 .f-rose { --a: #ea7f72; --b: #cf5148; --c: #cf5148; --l: #8f2a28; }
 .f-chamomile { --a: #fffaf0; --b: #eee5d0; --c: #eab03c; --l: #cfc3a6; }
 .f-marigold { --a: #f6b23c; --b: #e58a22; --c: #a8530f; --l: #a8530f; }
 .f-poppy { --a: #f0643c; --b: #d64a27; --c: #1b1512; --l: #8e2711; }
-.f-lily { --a: #fbf7ea; --b: #e8e0c8; --c: #e8e0c8; --l: #b9b694; }
+.f-iris { --a: #7f9cf5; --b: #4f6fdd; --c: #f7cf5e; --l: #2b429c; }
 .f-forgetmenot { --a: #9cc3ee; --b: #7eabdf; --c: #f4cf5a; --l: #4f79ad; }
 .f-violet { --a: #b9a2ea; --b: #8f76c9; --c: #f4cf5a; --l: #4d3a80; }
+.f-daffodil { --a: #fde68a; --b: #f5d454; --c: #ee8a2a; --l: #b45f17; }
+.f-tulip { --a: #fadae0; --b: #f0b6c3; --c: #dc90a4; --l: #c9798f; }
+.f-thistle { --a: #e07fbc; --b: #b8478f; --c: #86ad78; --l: #3f6647; }
 
 /* The garden of days. A missed day dries it out; water brings it back. */
 .meadow .day { transition: transform 1400ms var(--out), opacity 900ms; }
@@ -202,7 +204,7 @@ details .text-button { display: flex; }
 .front .hero h1 { max-width: 11ch; margin-top: -0.75rem; font-size: clamp(2.5rem, 12vw, 4rem); line-height: 1.05; }
 .front .garden { position: static; flex: 1 1 19rem; min-height: 0; height: 19rem; margin-top: -1.5rem; }
 .name { font: 400 1.25rem/1.2 var(--display); }
-.row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.5rem; max-width: 26rem; }
+.row { display: grid; grid-template-columns: repeat(9, 1fr); gap: 0.25rem; max-width: 26rem; }
 .row .flower-icon { width: 100%; height: auto; padding: 0.25rem; border-radius: 50%; background: var(--green); }
 .short .hero { min-height: 15rem; }
 

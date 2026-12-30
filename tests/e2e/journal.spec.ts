@@ -67,14 +67,14 @@ test('opens a kept day from the week, and keeps the last letters typed before le
 async function keep(page: Page, ...ago: number[]) {
   await open(page);
   await page.evaluate((list) => new Promise<void>((done) => {
-    const feelings = ['grateful', 'anxious', 'tired', 'sad', 'lonely', 'sorry'];
+    const feelings = ['grateful', 'anxious', 'tired', 'sad', 'lonely', 'sorry', 'joyful', 'peaceful', 'angry'];
     const req = indexedDB.open('little-amen');
     req.onsuccess = () => {
       const tx = req.result.transaction('entries', 'readwrite');
       for (const n of list) {
         const d = new Date(); d.setDate(d.getDate() - n);
         const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((v) => String(v).padStart(2, '0')).join('-');
-        tx.objectStore('entries').put({ id: `day-${n}`, entry_date: day, feeling_id: feelings[n % 6], prayer_id: null, line_text: `Line ${n}`, status: 'saved', prayed: true, created_at: 1, updated_at: 1 });
+        tx.objectStore('entries').put({ id: `day-${n}`, entry_date: day, feeling_id: feelings[n % 9], prayer_id: null, line_text: `Line ${n}`, status: 'saved', prayed: true, created_at: 1, updated_at: 1 });
       }
       tx.oncomplete = () => { req.result.close(); done(); };
     };
@@ -116,9 +116,40 @@ test('a longer gap starts a new garden and keeps the old lines', async ({ page }
   await write(page);
   await prayToEnd(page);
   await expect(page.locator('.plot')).toHaveCount(0);
-  await page.getByRole('button', { name: /, Sorry$/ }).click();
+  await page.getByRole('button', { name: /, Guilty$/ }).click();
   await expect(page.getByText('Line 5')).toBeVisible();
 });
+
+test('shows nine feelings, three by three, all on one phone screen', async ({ page }) => {
+  await open(page);
+  for (const [width, height] of [[320, 568], [360, 740], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    const grid = page.locator('.feelings');
+    await grid.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    const cells = await grid.locator('label').evaluateAll((all) => all.map((el) => { const b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y) }; }));
+    expect(cells).toHaveLength(9);
+    expect(new Set(cells.map((c) => c.x)).size, `columns at ${width}px`).toBe(3);
+    expect(new Set(cells.map((c) => c.y)).size, `rows at ${width}px`).toBe(3);
+    const end = await grid.evaluate((el) => el.getBoundingClientRect().bottom), bar = await page.locator('.actions').evaluate((el) => el.getBoundingClientRect().top);
+    expect(end, `the last row clears the Pray bar at ${width}px`).toBeLessThanOrEqual(bar);
+  }
+});
+
+for (const [feeling, kind, flower] of [['Joyful', 'daffodil', 'A daffodil'], ['Peaceful', 'tulip', 'A tulip'], ['Angry', 'thistle', 'A thistle']] as const) {
+  test(`${feeling} has its own prayers and grows ${flower.toLowerCase()}`, async ({ page }) => {
+    await keep(page, 1);
+    await write(page, feeling);
+    await expect(page.locator('.prayer p').first()).toBeVisible();
+    await next(page);
+    for (let i = 0; i < 3; i++) await next(page);
+    await page.getByRole('button', { name: 'Amen', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(`2 days in a row. ${flower} joined your garden.`, { timeout: 12_000 });
+    await page.getByRole('button', { name: "See today's page" }).click();
+    await page.reload();
+    await expect(page.getByRole('button', { name: new RegExp(`, ${feeling}$`) })).toBeVisible();
+    await expect(page.locator(`.hero .bloom[data-on="true"] .f-${kind}`).first()).toBeVisible();
+  });
+}
 
 test('says what is missing instead of moving on', async ({ page }) => {
   await open(page);

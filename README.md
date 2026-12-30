@@ -15,11 +15,12 @@ It is a simple web app made for phones first. It can be added to the home screen
 
 As of December 30, 2026, the app is online for testing. It has not launched.
 
-- **Built:** the daily flow, the garden, Google sign-in and the Google Drive copy, the home page, and a first privacy page.
+- **Built:** the daily flow with 9 feelings, the garden, Google sign-in and the Google Drive copy, the home page, and a first privacy page.
 - **Checked by hand:** signing in and saving with a real Google account, on a computer. The automatic tests use a stand-in for Google.
 - **Still to test:** any real phone, and bringing a journal back on a second device with real Google.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
-- **Before launch:** check all 30 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
+- **Before launch:** check all 45 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
+- **Next:** short grass and butterflies in the garden.
 - **Not started:** the archive, trash, calendar reminder, settings, feedback form, and the other public pages.
 
 ## Run it
@@ -63,6 +64,7 @@ npm run build && npm run test:e2e
 - `src/lib/drive.ts`: saves finished pages to Google Drive and joins them with this device. `src/app/useDrive.ts` and `src/app/DriveCard.tsx` are its screens.
 - `server/google.ts`: the sign-in, and the only server code. It never receives journal text. Cloudflare runs it through `functions/api/google/`.
 - `docs/google-setup.md`: how to switch on Google sign-in
-- `src/content/prayers.json`: the 30 prayers. All need review before launch (`reviewed_by` is empty).
+- `src/content/prayers.json`: the 45 prayers, 5 for each feeling, each with its source. All need review before launch (`reviewed_by` is empty).
+- `src/lib/content.ts`: the 9 feelings, in the order of the grid. Never change an id, because saved pages use it. Guilty keeps its old id, `sorry`.
 - `src/pages/storage-test.astro`: the Phase 0 iPhone test, at `/storage-test/`
 - `public/_headers`: security headers for Cloudflare Pages

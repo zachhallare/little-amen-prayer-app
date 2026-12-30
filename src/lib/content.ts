@@ -1,12 +1,16 @@
 import raw from '../content/prayers.json';
 
+/** In the order of the 3 by 3 grid. Ids are kept in saved pages, so never change one. */
 export const FEELINGS = [
-  { id: 'anxious', label: 'Anxious' },
+  { id: 'joyful', label: 'Joyful' },
   { id: 'grateful', label: 'Grateful' },
+  { id: 'peaceful', label: 'Peaceful' },
   { id: 'tired', label: 'Tired' },
-  { id: 'sad', label: 'Sad' },
+  { id: 'anxious', label: 'Anxious' },
   { id: 'lonely', label: 'Lonely' },
-  { id: 'sorry', label: 'Sorry' },
+  { id: 'sad', label: 'Sad' },
+  { id: 'angry', label: 'Angry' },
+  { id: 'sorry', label: 'Guilty' },
 ] as const;
 
 export type FeelingId = (typeof FEELINGS)[number]['id'];

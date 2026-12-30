@@ -21,7 +21,7 @@ describe('dates', () => {
 describe('prayers', () => {
   it('has five for each feeling, with sources and no stray characters', () => {
     for (const f of FEELINGS) expect(PRAYERS.filter((p) => p.feeling_id === f.id)).toHaveLength(5);
-    expect(new Set(PRAYERS.map((p) => p.id)).size).toBe(30);
+    expect(new Set(PRAYERS.map((p) => p.id)).size).toBe(FEELINGS.length * 5);
     for (const p of PRAYERS) {
       expect(p.source && p.rights_basis).toBeTruthy();
       for (const line of p.body) expect(line).toMatch(/^[A-Za-z][A-Za-z ,.;:!?'-]+$/);

@@ -1,17 +1,19 @@
 /** Draws the garden. Everything here is plain geometry, so the app and the static pages share it. */
 import type { FeelingId } from './content';
 
-export type FlowerKind = 'chamomile' | 'marigold' | 'poppy' | 'lily' | 'forgetmenot' | 'violet' | 'rose';
+export type FlowerKind = 'chamomile' | 'marigold' | 'poppy' | 'iris' | 'forgetmenot' | 'violet' | 'daffodil' | 'tulip' | 'thistle' | 'rose';
 export const FLOWER_OF: Record<FeelingId, FlowerKind> = {
-  anxious: 'chamomile', grateful: 'marigold', tired: 'poppy', sad: 'lily', lonely: 'forgetmenot', sorry: 'violet',
+  anxious: 'chamomile', grateful: 'marigold', tired: 'poppy', sad: 'iris', lonely: 'forgetmenot', sorry: 'violet',
+  joyful: 'daffodil', peaceful: 'tulip', angry: 'thistle',
 };
 
 export const FLOWER_NAME: Record<FeelingId, string> = {
-  anxious: 'A daisy', grateful: 'A marigold', tired: 'A poppy', sad: 'A lily of the valley', lonely: 'A forget-me-not', sorry: 'A violet',
+  anxious: 'A daisy', grateful: 'A marigold', tired: 'A poppy', sad: 'An iris', lonely: 'A forget-me-not', sorry: 'A violet',
+  joyful: 'A daffodil', peaceful: 'A tulip', angry: 'A thistle',
 };
 
-/** a and b are the petal colours, c the centre, l a fine line, g the green parts. */
-export interface Shape { d: string; c: 'a' | 'b' | 'c' | 'l' | 'g' }
+/** a and b are the petal colours, c the centre, l a fine line. */
+export interface Shape { d: string; c: 'a' | 'b' | 'c' | 'l' }
 type Pt = [number, number];
 const TAU = Math.PI * 2;
 const n = (v: number) => Math.round(v * 10) / 10;
@@ -82,17 +84,45 @@ function draw(kind: FlowerKind): Shape[] {
       ...[-0.34, 0, 0.34].map((o): Shape => ({ d: ray(Math.PI / 2 + o, 10, 30), c: 'l' })),
       { d: disc(0, 4, 6), c: 'c' },
     ];
-    case 'lily': {
-      const bells: [number, number, number][] = [[-30, -20, 0.8], [-10, -26, 0.95], [12, -20, 1], [31, -4, 0.95], [40, 18, 0.72]];
-      return [
-        { d: 'M-46 -26C-20 -48 34 -46 46 18', c: 'g' },
-        ...bells.flatMap(([x, y, s]): Shape[] => [
-          { d: `M${x} ${y - 10}V${y}`, c: 'g' },
-          { d: `M${x} ${y - 2}C${n(x - 12 * s)} ${y - 1} ${n(x - 12 * s)} ${n(y + 14 * s)} ${n(x - 14 * s)} ${n(y + 23 * s)}Q${n(x - 9 * s)} ${n(y + 19 * s)} ${n(x - 5 * s)} ${n(y + 25 * s)}Q${x} ${n(y + 19 * s)} ${n(x + 5 * s)} ${n(y + 25 * s)}Q${n(x + 9 * s)} ${n(y + 19 * s)} ${n(x + 14 * s)} ${n(y + 23 * s)}C${n(x + 12 * s)} ${n(y + 14 * s)} ${n(x + 12 * s)} ${y - 1} ${x} ${y - 2}Z`, c: 'a' },
-          { d: `M${n(x - 4 * s)} ${n(y + 6 * s)}Q${n(x - 7 * s)} ${n(y + 12 * s)} ${n(x - 7 * s)} ${n(y + 17 * s)}`, c: 'l' },
-        ]),
-      ];
-    }
+    case 'iris': return [
+      // Three petals stand up, and three hang down
+      { d: 'M0 10C-20 0 -25 -32 0 -52C25 -32 20 0 0 10Z', c: 'b' },
+      { d: 'M0 8C-26 6 -40 -14 -31 -41C-13 -38 2 -18 0 8Z', c: 'a' },
+      { d: 'M0 8C26 6 40 -14 31 -41C13 -38 -2 -18 0 8Z', c: 'a' },
+      { d: 'M-8 -6Q-19 -16 -23 -29', c: 'l' }, { d: 'M8 -6Q19 -16 23 -29', c: 'l' },
+      ...[-1, 1].flatMap((s): Shape[] => [
+        { d: `M0 -1C${s * 16} -9 ${s * 38} -6 ${s * 48} 10C${s * 55} 24 ${s * 49} 40 ${s * 37} 45C${s * 26} 38 ${s * 21} 18 0 12Z`, c: 'b' },
+        { d: `M${s * 8} 2Q${s * 27} -2 ${s * 36} 18Q${s * 24} 9 ${s * 8} 8Z`, c: 'c' },
+      ]),
+      { d: 'M0 0C-17 5 -23 28 -13 43Q0 56 13 43C23 28 17 5 0 0Z', c: 'a' },
+      ...[-1, 1].map((s): Shape => ({ d: `M${s * 6} 27Q${s * 9} 35 ${s * 6} 42`, c: 'l' })),
+      { d: petal(Math.PI / 2, 3, 29, 4.5), c: 'c' },
+    ];
+    case 'daffodil': return [
+      ...[0, Math.PI / 3].flatMap((turn, layer) => ring(3, turn - Math.PI / 2, (a, i): Shape[] => [
+        { d: petal(a, 0, 51, 17, 0.03, i), c: layer ? 'a' : 'b' }, { d: ray(a, 24, 42, 0.04), c: 'l' },
+      ])),
+      { d: disc(0, 0, 21, 0.09), c: 'c' },
+      ...ring(10, 0.2, (a) => [{ d: ray(a, 12, 18), c: 'l' }]),
+      { d: disc(0, 0, 10, 0.04), c: 'l' },
+      ...ring(3, 0.5, (a) => [{ d: disc(Math.cos(a) * 4, Math.sin(a) * 4, 2.4), c: 'a' }]),
+    ];
+    case 'tulip': return [
+      { d: 'M-22 10C-28 -16 -20 -36 -11 -50C4 -38 10 -14 4 10Z', c: 'c' },
+      { d: 'M22 10C28 -16 20 -36 11 -50C-4 -38 -10 -14 -4 10Z', c: 'c' },
+      { d: 'M2 48C-32 48 -44 20 -39 -8C-37 -22 -35 -31 -34 -40C-14 -30 4 0 2 48Z', c: 'b' },
+      { d: 'M-2 48C32 48 44 20 39 -8C37 -22 35 -31 34 -40C14 -30 -4 0 -2 48Z', c: 'b' },
+      { d: 'M0 49C-24 45 -29 14 -17 -10C-12 -21 -5 -29 0 -36C5 -29 12 -21 17 -10C29 14 24 45 0 49Z', c: 'a' },
+      { d: 'M0 38C-1 18 -1 0 0 -18', c: 'l' }, { d: 'M-10 34C-15 18 -12 4 -7 -6', c: 'l' }, { d: 'M10 34C15 18 12 4 7 -6', c: 'l' },
+    ];
+    case 'thistle': return [
+      ...[-1.15, -0.77, -0.38, 0, 0.38, 0.77, 1.15].map((o): Shape => ({ d: petal(o - Math.PI / 2, -6, 50 - Math.abs(o) * 5, 6), c: 'b' })),
+      ...[-0.96, -0.58, -0.19, 0.19, 0.58, 0.96].map((o): Shape => ({ d: petal(o - Math.PI / 2, -6, 44 - Math.abs(o) * 5, 5), c: 'a' })),
+      // The green cup, with a prickle at each side of every row
+      ...[[4, 19], [16, 23], [28, 19]].flatMap(([y, w]) => [-1, 1].map((s): Shape => ({ d: `M${s * (w! - 9)} ${y! - 4}L${s * (w! + 7)} ${y! - 7}L${s * (w! - 7)} ${y! + 8}Z`, c: 'c' }))),
+      { d: 'M-15 -3C-27 14 -22 42 0 47C22 42 27 14 15 -3C6 3 -6 3 -15 -3Z', c: 'c' },
+      { d: 'M-19 12Q-9 22 0 12Q9 22 19 12', c: 'l' }, { d: 'M-20 25Q-10 35 0 25Q10 35 20 25', c: 'l' },
+    ];
     case 'rose': return [
       ...ring(5, 0.3, (a, i) => [{ d: petal(a, 0, 48, 27, 0.04, i), c: 'b' }]),
       ...ring(5, 0.95, (a, i) => [{ d: petal(a, 0, 36, 21, 0.04, i), c: 'a' }, { d: petal(a, 0, 33, 19, 0.04, i), c: 'l' }]),
