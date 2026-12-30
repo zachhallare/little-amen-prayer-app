@@ -191,7 +191,7 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
       <header className="hero">
         <Heading>{longDay(day).replace(/ (\d+)$/, '\u00a0$1')}</Heading>
         {garden.health === 'alive' && <p className="rubric">{inARow(garden.days.length)}.</p>}
-        <Meadow garden={garden} feelings={feelings} sprout={{ day, feeling, grown }} />
+        <Meadow garden={garden} feelings={feelings} sprout={{ day, feeling, grown }} butterflies />
       </header>
       <div className="body">
       {week}

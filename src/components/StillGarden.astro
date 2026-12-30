@@ -1,10 +1,13 @@
 ---
 // The same garden as the app, drawn once at build time for pages without scripts.
-import { FLOWER_OF, LEAF, LEAF_VEIN, flower, plantGarden, swayOf, type Box } from '../lib/garden';
+import { FLOWER_OF, LEAF, LEAF_VEIN, flower, growGrass, plantGarden, swayOf, type Box } from '../lib/garden';
 import type { FeelingId } from '../lib/content';
 interface Props { seed: string; feeling: FeelingId; width?: number; height?: number; box: Box; align?: string }
 const { seed, feeling, width = 390, height = 344, box, align = 'xMidYMax meet' } = Astro.props;
-const roots = Array.from({ length: 7 }, (_, i): [number, number] => [box.x + box.w * (0.1 + i * 0.13), height]);
+// Wider than the drawing, so the grass still reaches both edges on a wide screen.
+const ground = height - 10, wide = [-width, width * 2] as const;
+const grass = growGrass(seed, ...wide, ground, 17);
+const roots = Array.from({ length: 7 }, (_, i): [number, number] => [box.x + box.w * (0.1 + i * 0.13), ground + 4]);
 const plants = plantGarden(seed, box, roots);
 ---
 <svg class="garden" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={align} aria-hidden="true">
@@ -20,10 +23,14 @@ const plants = plantGarden(seed, box, roots);
       </g>
     );
   })}
+  <g class="grass">
+    {grass.map((t) => <path class={t.row} d={t.d} data-sway={t.sway} />)}
+    <path class="front" d={`M${wide[0]} ${ground}H${wide[1]}V${height * 4}H${wide[0]}Z`} />
+  </g>
   {plants.map((p) => {
     const kind = p.role === 'line' || p.role === 'glory' ? FLOWER_OF[feeling] : 'rose';
     return (
-        <g data-sway={swayOf(p)}><g class={`f-${kind}`} transform={`translate(${p.x} ${p.y}) rotate(${p.turn}) scale(${p.r / 50})`}>
+        <g data-sway={swayOf(p)} data-perch={p.r}><g class={`f-${kind}`} transform={`translate(${p.x} ${p.y}) rotate(${p.turn}) scale(${p.r / 50})`}>
           {flower(kind).map((s) => <path d={s.d} class={s.c} />)}
         </g></g>
     );

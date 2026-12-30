@@ -6,7 +6,7 @@ A one-line prayer journal for Catholic students and young adults. Pick how you f
 
 It is a simple web app made for phones first. It can be added to the home screen and works offline.
 
-- **A garden of days.** Each day in a row adds a flower, chosen by that day's feeling. After the last "Amen", a watering can crosses the garden, the sun comes out, and the new flower grows.
+- **A garden of days.** Each day in a row adds a flower, chosen by that day's feeling. After the last "Amen", a watering can crosses the garden, the sky brightens, and the new flower grows.
 - **Flowers that move.** They sway when a mouse or finger brushes past, and stay still for people who turn off motion.
 - **Missed days.** One missed day dries the garden out. Filling in yesterday brings it back. After a longer gap a new garden starts, and every line is still kept.
 - **Private.** Entries stay on the user's device. Signing in with Google is optional and copies finished pages straight to the user's own Google Drive. There is no user database, no AI, and no tracking in the journal.
@@ -15,12 +15,12 @@ It is a simple web app made for phones first. It can be added to the home screen
 
 As of December 30, 2026, the app is online for testing. It has not launched.
 
-- **Built:** the daily flow with 9 feelings, the garden, Google sign-in and the Google Drive copy, the home page, and a first privacy page.
-- **Checked by hand:** signing in and saving with a real Google account, on a computer. The automatic tests use a stand-in for Google.
-- **Still to test:** any real phone, and bringing a journal back on a second device with real Google.
+- **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the home page, and a first privacy page.
+- **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
+- **Still to test:** an iPhone, and the whole daily flow in airplane mode on Android.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
 - **Before launch:** check all 45 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
-- **Next:** short grass and butterflies in the garden.
+- **Next:** the month of flowers.
 - **Not started:** the archive, trash, calendar reminder, settings, feedback form, and the other public pages.
 
 ## Run it
@@ -56,10 +56,11 @@ npm run build && npm run test:e2e
 ## Where things are
 
 - `src/app/Journal.tsx`: the daily flow
-- `src/lib/garden.ts`: draws every flower. Each feeling has its own, and each Hail Mary opens a rose.
+- `src/lib/garden.ts`: draws every flower and the grass. Each feeling has its own, and each Hail Mary opens a rose.
 - `src/lib/streak.ts`: works out the garden from the finished days. One missed day dries it out; filling in yesterday brings it back.
-- `src/lib/breeze.ts`: makes the flowers sway. `src/app/still.ts` starts it on the pages without the journal.
-- `src/app/Growing.tsx`: the scene after Amen (water, sun, growth). `src/app/Meadow.tsx` draws one plant per day in a row.
+- `src/lib/breeze.ts`: makes the flowers and grass sway. `src/app/still.ts` starts it on the pages without the journal.
+- `src/lib/butterfly.ts`: one or two butterflies that rest on open flowers and leave when something comes near. They keep clear of the words.
+- `src/app/Growing.tsx`: the scene after Amen (water, light, growth). `src/app/Meadow.tsx` draws one plant per day in a row.
 - `src/lib/db.ts`: on-device storage. Never edit a released database version, add a new one.
 - `src/lib/drive.ts`: saves finished pages to Google Drive and joins them with this device. `src/app/useDrive.ts` and `src/app/DriveCard.tsx` are its screens.
 - `server/google.ts`: the sign-in, and the only server code. It never receives journal text. Cloudflare runs it through `functions/api/google/`.

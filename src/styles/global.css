@@ -12,6 +12,8 @@
   --on-green-soft: #c4d1bf;
   --stem: #86a681;
   --leaf: #6d9270;
+  --grass: #2c5742;
+  --grass-far: #3f7054;
   --paper: #faf6ec;
   --card: #ffffff;
   --ink: #1b2a22;
@@ -27,7 +29,7 @@
   --out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 @media (prefers-color-scheme: dark) {
-  :root { --green: #183328; --green-low: #122821; --paper: #111a16; --card: #1b2721; --ink: #f0eadb; --soft: #a9b7ac; --rose: #f2917f; --edge: #33433a; --action: #f0eadb; --on-action: #14231c; }
+  :root { --green: #183328; --green-low: #122821; --grass: #264d3a; --grass-far: #38654b; --paper: #111a16; --card: #1b2721; --ink: #f0eadb; --soft: #a9b7ac; --rose: #f2917f; --edge: #33433a; --action: #f0eadb; --on-action: #14231c; }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -121,6 +123,12 @@ details .text-button { display: flex; }
 
 /* The garden */
 .garden { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Where the ground is, in rem above the bottom edge */
+.garden { --ground: 1; }
+.writing .hero .garden { --ground: 3.75; }
+.bed .garden { --ground: 0.3; }
+.grass .front { fill: var(--grass); }
+.grass .back { fill: var(--grass-far); }
 .stem { fill: none; stroke: var(--stem); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 1; transition: stroke-dashoffset 1100ms var(--out); }
 .leaf { fill: var(--leaf); transform: scale(0); transition: transform 700ms var(--out); }
 .leaf[data-on='true'] { transform: none; }
@@ -147,6 +155,16 @@ details .text-button { display: flex; }
 .f-tulip { --a: #fadae0; --b: #f0b6c3; --c: #dc90a4; --l: #c9798f; }
 .f-thistle { --a: #e07fbc; --b: #b8478f; --c: #86ad78; --l: #3f6647; }
 
+/* Butterflies rest behind the words and never catch a tap */
+.hero > .butterfly { position: absolute; z-index: 0; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; font-size: 1.25rem; }
+.butterfly svg { position: absolute; top: -1em; width: 1em; height: 1.8em; overflow: visible; transform-origin: 0 55%; }
+.butterfly .left { transform: scaleX(-1); }
+.butterfly .torso { left: -0.36em; width: 0.72em; }
+.butterfly .wing { fill: #fff4da; } .butterfly .tip { fill: #ee8a2a; }
+.butterfly .vein { fill: none; stroke: #b89b6c; stroke-width: 0.9; stroke-linecap: round; }
+.butterfly .torso path { fill: #4a3526; } .butterfly .torso .feeler { fill: none; stroke: #d9c9a8; stroke-width: 0.9; stroke-linecap: round; }
+.kind-1 .wing { fill: #b7dcf2; } .kind-1 .tip { fill: #3f79b5; } .kind-1 .vein { stroke: #6fa0c6; }
+
 /* The garden of days. A missed day dries it out; water brings it back. */
 .meadow .day { transition: transform 1400ms var(--out), opacity 900ms; }
 .meadow .stem, .meadow .leaf, .meadow .sepal, .meadow .a, .meadow .b, .meadow .c { transition-property: stroke-dashoffset, stroke, transform, fill; transition-duration: 1100ms; transition-timing-function: var(--out); }
@@ -154,6 +172,8 @@ details .text-button { display: flex; }
 .meadow .fresh .bloom { transition-delay: 700ms; }
 .meadow[data-dry='true'] .day:not(.fresh) { --stem: #83795a; --leaf: #6f6749; }
 .meadow[data-dry='true'] .day:not(.fresh) .flower { --a: #a08a68; --b: #86714f; --c: #5d4c37; --l: #5d4c37; }
+.meadow .grass path { transition: fill 1100ms var(--out); }
+.meadow[data-dry='true'] .grass { --grass: #4a4a33; --grass-far: #68643f; }
 .meadow[data-dry='true'] .left { transform: rotate(-26deg) scaleY(0.72); }
 .meadow[data-dry='true'] .right { transform: rotate(24deg) scaleY(0.66); }
 .dry { display: grid; gap: 0.25rem; }
@@ -164,7 +184,7 @@ details .text-button { display: flex; }
 /* On phones the garden needs room under the date. */
 @media (max-width: 59.99rem) { .writing .hero { min-height: 25rem; } .writing[data-new='true'] .hero { min-height: 20rem; } }
 
-/* After Amen: water, then sun, then growth */
+/* After Amen: water, then light, then growth */
 .scene { --lit: #2f6249; position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; min-height: 100dvh; overflow: hidden; background: var(--green); color: var(--on-green); transition: background-color 1400ms;
   padding: max(3rem, calc(env(safe-area-inset-top) + 2rem)) 1.5rem max(1.5rem, env(safe-area-inset-bottom)); }
 .scene > :not(.garden) { position: relative; z-index: 1; }
@@ -177,12 +197,10 @@ details .text-button { display: flex; }
 .hill { fill: #234838; transition: fill 1400ms; }
 .soil { fill: #5b4634; transition: fill 1600ms 700ms; }
 .scene:not([data-part='0']) .soil { fill: #3a2b20; }
-.sun { fill: #f3bf55; transform: translateY(45vh); opacity: 0; transition: transform 1500ms var(--out), opacity 500ms; }
-.rays { transform: scale(0.4) rotate(-30deg); transition: transform 1900ms 350ms var(--out); }
+.scene .grass { --grass: #346550; --grass-far: #2b5644; }
+.scene:is([data-part='2'], [data-part='3'], [data-part='4']) .grass { --grass: #5b9c72; --grass-far: #4a8761; }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) { background: var(--lit); }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) .hill { fill: #3b7455; }
-.scene:is([data-part='2'], [data-part='3'], [data-part='4']) .sun { transform: none; opacity: 1; }
-.scene:is([data-part='2'], [data-part='3'], [data-part='4']) .rays { transform: none; }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) .old .day { transform: scaleY(0); opacity: 0; }
 .can { transform: translate(-70px, -40px); opacity: 0; transition: transform 700ms var(--out), opacity 350ms; }
 .tilt { transform-origin: -65px 0; }
@@ -202,7 +220,7 @@ details .text-button { display: flex; }
 /* Front page */
 .front .hero { min-height: 34rem; padding-bottom: 2.5rem; }
 .front .hero h1 { max-width: 11ch; margin-top: -0.75rem; font-size: clamp(2.5rem, 12vw, 4rem); line-height: 1.05; }
-.front .garden { position: static; flex: 1 1 19rem; min-height: 0; height: 19rem; margin-top: -1.5rem; }
+.front .garden { position: static; flex: 1 1 19rem; min-height: 0; height: 19rem; margin-top: -1.5rem; overflow: visible; }
 .name { font: 400 1.25rem/1.2 var(--display); }
 .row { display: grid; grid-template-columns: repeat(9, 1fr); gap: 0.25rem; max-width: 26rem; }
 .row .flower-icon { width: 100%; height: auto; padding: 0.25rem; border-radius: 50%; background: var(--green); }
@@ -212,6 +230,8 @@ details .text-button { display: flex; }
   .sheet:not(.plain) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .hero, .finished .hero, .front .hero, .short .hero { position: sticky; top: 0; height: 100dvh; min-height: 34rem; padding: 3rem 3.5rem; }
   .hero h1, .praying .hero h1, .short .hero h1 { font-size: 3.5rem; }
+  .writing .hero .garden { --ground: 1.5; }
+  .hero > .butterfly { font-size: 1.75rem; }
   .bed { min-height: 0; padding-bottom: 0.875rem; }
   .bed .label { max-width: none; }
   .bed .garden { display: none; }

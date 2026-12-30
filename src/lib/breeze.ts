@@ -48,15 +48,19 @@ function push(el: SVGGElement, speed: number) {
   if (wasStill) { last = performance.now(); requestAnimationFrame(frame); }
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const plants = (svg: Element) => svg.querySelectorAll<SVGGElement>('[data-sway]');
 
 /** A soft gust from left to right across every garden on the page. */
 export function gust() {
   if (calm()) return;
   for (const svg of document.querySelectorAll<SVGSVGElement>('svg.garden')) {
-    const width = svg.viewBox.baseVal?.width || 1;
-    for (const el of plants(svg)) setTimeout(() => el.isConnected && push(el, 19), (rootOf(el)[2] / width) * 700);
+    const width = svg.viewBox.baseVal?.width || 1, m = svg.getScreenCTM(), box = svg.parentElement!.getBoundingClientRect();
+    for (const el of plants(svg)) {
+      const x = rootOf(el)[2], shown = m ? x * m.a + m.e : box.left;
+      if (shown < box.left - 20 || shown > box.right + 20) continue; // Grass past the edge stays still, to spare the phone.
+      setTimeout(() => el.isConnected && push(el, 19), (x / width) * 700);
+    }
   }
 }
 

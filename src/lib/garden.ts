@@ -187,6 +187,24 @@ export function plantGarden(seed: string, box: Box, roots: Pt[]): Plant[] {
   });
 }
 
+/** A few blades that sway together, fixed at their root like any other plant. */
+export interface Tuft { d: string; sway: string; row: 'back' | 'front' }
+
+/** Short grass from `from` to `to`, standing on `ground`. The lawn below it hides the ends of the stems. */
+export function growGrass(seed: string, from: number, to: number, ground: number, tall: number): Tuft[] {
+  const rand = seeded(`grass ${seed}`), gap = tall * 1.3;
+  return (['back', 'front'] as const).flatMap((row, r) => Array.from({ length: Math.ceil((to - from) / gap) + 1 }, (_, i): Tuft => {
+    const x = from + (i + r / 2 + (rand() - 0.5) * 0.25) * gap, high = tall * (r ? 0.72 : 1);
+    const d = Array.from({ length: 6 }, (_, k) => {
+      const root = x + (k - 2.5) * gap * 0.175, w = tall * 0.085, up = high * (0.55 + rand() * 0.45), lean = (k - 2.5) * tall * 0.08 + (rand() - 0.5) * tall * 0.3;
+      return `M${n(root - w)} ${n(ground + 4)}Q${n(root - w + lean * 0.15)} ${n(ground - up * 0.55)} ${n(root + lean)} ${n(ground - up)}Q${n(root + w + lean * 0.3)} ${n(ground - up * 0.45)} ${n(root + w)} ${n(ground + 4)}Z`;
+    }).join('');
+    return { d, row, sway: `${n(x)} ${n(ground)} ${n(x)} ${n(ground - high)}` };
+  }));
+}
+/** Grass stays short on any screen. */
+export const grassHeight = (height: number) => Math.max(10, Math.min(24, height * 0.05));
+
 /** The garden of days holds this many plants. After that, each new day replants the oldest spot. */
 export const MEADOW_SIZE = 28;
 export interface Plot { w: number; ground: number; topLeft: number; topRight: number }

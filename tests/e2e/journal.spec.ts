@@ -82,7 +82,7 @@ async function keep(page: Page, ...ago: number[]) {
   await page.goto('/app/');
 }
 
-test('after Amen the garden is watered, then the sun comes out, then it grows', async ({ page }) => {
+test('after Amen the garden is watered, then the sky brightens, then it grows', async ({ page }) => {
   await keep(page, 1, 2);
   await expect(page.getByText('2 days in a row.')).toBeVisible();
   await write(page);
@@ -150,6 +150,48 @@ for (const [feeling, kind, flower] of [['Joyful', 'daffodil', 'A daffodil'], ['P
     await expect(page.locator(`.hero .bloom[data-on="true"] .f-${kind}`).first()).toBeVisible();
   });
 }
+
+for (const [size, line] of [['short', 'Hm.'], ['long', 'We moved the last boxes into the new room and sat on the floor eating cold noodles, tired and laughing, and I thought that this is what I had been asking for all year. '.repeat(2).slice(0, 199)]] as const) {
+  test(`stems end in the grass above a ${size} line, on phone and computer`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // Everything is full grown at once.
+    await open(page);
+    await write(page, 'Joyful', line);
+    await prayToEnd(page);
+    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1280, 740], [1600, 1000]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      const at = await page.evaluate(() => {
+        const hero = document.querySelector('.hero')!, range = document.createRange();
+        const lines = (q: string) => { range.selectNodeContents(hero.querySelector(q)!); return [...range.getClientRects()]; };
+        const boxes = (q: string) => [...hero.querySelectorAll(q)].map((el) => el.getBoundingClientRect());
+        return {
+          words: { top: Math.min(...lines('.kept').map((r) => r.top)), bottom: Math.max(...lines('.kept').map((r) => r.bottom)) }, date: Math.max(...lines('h1').map((r) => r.bottom)),
+          top: Math.min(...boxes('.bloom').map((r) => r.top)),
+          ground: boxes('.grass > .front').at(-1)!.top, ends: boxes('.stem').map((r) => r.bottom),
+        };
+      });
+      expect(at.ground, `the grass is above the words at ${width}px`).toBeLessThan(at.words.top);
+      // Nothing of any plant shows around the words: they look the same without the plants.
+      const clip = { x: 0, y: at.words.top, width: Math.min(width, 640), height: Math.min(at.words.bottom, height) - at.words.top };
+      const planted = await page.screenshot({ clip });
+      const hide = await page.evaluateHandle(() => { const all = [...document.querySelectorAll<SVGElement>('.hero .garden [data-sway], .hero .stem, .hero .leaf')]; all.forEach((el) => { el.style.visibility = 'hidden'; }); return all; });
+      const bare = await page.screenshot({ clip });
+      await hide.evaluate((all) => all.forEach((el) => { el.style.visibility = ''; }));
+      expect(planted.equals(bare), `no plant shows in the words at ${width}px`).toBe(true);
+      expect(Math.min(...at.ends), `every stem reaches the grass at ${width}px`).toBeGreaterThan(at.ground);
+      expect(at.top, `flowers stay below the date at ${width}px`).toBeGreaterThanOrEqual(at.date - 2);
+    }
+  });
+}
+
+test('a dry garden has no butterflies, and a growing one does', async ({ page }) => {
+  await keep(page, 2, 3, 4);
+  await expect(page.locator('.hero .meadow')).toHaveAttribute('data-dry', 'true');
+  await expect(page.locator('.butterfly')).toHaveCount(0);
+  await keep(page, 1);
+  await expect(page.locator('.butterfly[data-state="rest"]').first()).toBeAttached({ timeout: 25_000 });
+  await page.getByRole('radio', { name: 'Joyful' }).check(); // The page still answers underneath.
+});
 
 test('says what is missing instead of moving on', async ({ page }) => {
   await open(page);

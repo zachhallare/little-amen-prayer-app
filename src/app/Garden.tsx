@@ -1,5 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { BUD, FLOWER_OF, LEAF, LEAF_VEIN, SEPAL, flower, plantGarden, type FlowerKind, swayOf, type Plant, type Role } from '../lib/garden';
+import { BUD, FLOWER_OF, LEAF, LEAF_VEIN, SEPAL, flower, grassHeight, growGrass, plantGarden, type FlowerKind, swayOf, type Plant, type Role } from '../lib/garden';
+import { startButterflies } from '../lib/butterfly';
 import type { FeelingId } from '../lib/content';
 
 export const Flower = memo(function Flower({ kind }: { kind: FlowerKind }) {
@@ -33,6 +34,22 @@ export function FlowerIcon({ kind }: { kind: FlowerKind }) {
   return <svg className="flower-icon" viewBox="-54 -54 108 108" aria-hidden="true"><g data-sway="0 0 0 0"><Flower kind={kind} /></g></svg>;
 }
 
+/** Short grass along the ground. Without a lawn, the blades stand in whatever is drawn behind them. */
+export const Grass = memo(function Grass({ seed, w, h, ground, lawn = true }: { seed: string; w: number; h: number; ground: number; lawn?: boolean }) {
+  const tufts = useMemo(() => growGrass(seed, 0, w, ground, grassHeight(h)), [seed, w, h, ground]);
+  return (
+    <g className="grass">
+      {tufts.map((t, i) => <path key={i} className={t.row} d={t.d} data-sway={t.sway} />)}
+      {lawn && <path className="front" d={`M0 ${ground}H${w}V${h}H0Z`} />}
+    </g>
+  );
+});
+
+/** How far the ground sits above the bottom edge. Each page sets it in rem with --ground. */
+export function groundLift(svg: SVGSVGElement): number {
+  return (parseFloat(getComputedStyle(svg).getPropertyValue('--ground')) || 1) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+}
+
 interface Props {
   seed: string;
   feeling: FeelingId | null;
@@ -41,11 +58,11 @@ interface Props {
   open: (role: Role) => boolean;
   /** Announced to screen readers. Left out when the garden is only decoration. */
   label?: string;
-  /** When given, the stems grow out of the first line of this text. */
+  /** When given, the garden stands above this text, so no stem reaches the words. */
   words?: RefObject<HTMLElement | null>;
 }
 
-interface Size { w: number; h: number; top: number; roots: [number, number][] }
+interface Size { w: number; h: number; top: number; ground: number }
 
 export function Garden({ seed, feeling, grown, open, label, words }: Props) {
   const ref = useRef<SVGSVGElement>(null);
@@ -58,9 +75,8 @@ export function Garden({ seed, feeling, grown, open, label, words }: Props) {
       if (!box.width) return;
       const heading = hero.querySelector('h1')?.getBoundingClientRect();
       const text = words?.current;
-      const roots = text ? lettersOf(text, box) : [];
-      if (!roots.length) for (let i = 0; i < 7; i++) roots.push([box.width * (0.36 + i * 0.1), box.height + 6]);
-      setSize({ w: box.width, h: box.height, top: text && heading ? heading.bottom - box.top : 0, roots });
+      const ground = text ? text.getBoundingClientRect().top - box.top + parseFloat(getComputedStyle(text).paddingTop) - 14 : box.height - groundLift(svg);
+      setSize({ w: box.width, h: box.height, top: text && heading ? heading.bottom - box.top : 0, ground });
     };
     measure();
     void document.fonts.ready.then(() => svg.isConnected && measure());
@@ -71,11 +87,13 @@ export function Garden({ seed, feeling, grown, open, label, words }: Props) {
 
   const plants = useMemo(() => {
     if (!size) return [];
-    const { w, h, top, roots } = size;
-    const low = Math.min(...roots.map((r) => r[1]));
+    const { w, h, top, ground } = size;
+    // The top flower leaves room for the date above it.
+    const tall = Math.max(120, ground - top - 40), first = top + 16 + Math.min(w * 0.82, tall * 1.15) * 0.09 - tall * 0.02;
     const box = words
-      ? { x: w * 0.09, y: top + 34, w: w * 0.82, h: Math.max(120, low - top - 60) }
+      ? { x: w * 0.09, y: first, w: w * 0.82, h: Math.max(120, ground - 6 - first) }
       : { x: w * 0.42, y: h * 0.17, w: w * 0.54, h: h * 0.66 };
+    const roots = Array.from({ length: 7 }, (_, i): [number, number] => [w * (words ? 0.14 + i * 0.12 : 0.36 + i * 0.1), ground + 4]);
     return plantGarden(seed, box, roots);
   }, [size, seed, words]);
 
@@ -86,35 +104,21 @@ export function Garden({ seed, feeling, grown, open, label, words }: Props) {
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
     return () => cancelAnimationFrame(id);
   }, [plants.length]);
+  // Butterflies come only to a finished page, never while someone prays.
+  const finished = Boolean(words) && plants.length > 0;
+  useEffect(() => (finished ? startButterflies(ref.current!) : undefined), [finished]);
   const up = ready ? grown : 0;
 
   return (
     <svg ref={ref} className="garden" {...(size && { viewBox: `0 0 ${size.w} ${size.h}` })} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       {plants.map((p, i) => <g key={i} className={`wait-${i}`} data-sway={swayOf(p)}><Stem plant={p} up={up} /></g>)}
+      {size && <Grass seed={seed} w={size.w} h={size.h} ground={size.ground} />}
       {/* Flowers go last, so no leaf crosses a flower's face. */}
       {plants.map((p, i) => (
-        <g key={`f${i}`} className={`wait-${i}`} data-sway={swayOf(p)}>
+        <g key={`f${i}`} className={`wait-${i}`} data-sway={swayOf(p)} data-perch={open(p.role) ? p.r : undefined}>
           <Head plant={p} kind={p.role === 'line' || p.role === 'glory' ? feeling && FLOWER_OF[feeling] : 'rose'} bud={up >= 0.98 && !open(p.role)} open={ready && open(p.role)} />
         </g>
       ))}
     </svg>
   );
-}
-
-/** Points inside the letters of the first line of text, for stems to grow from. */
-function lettersOf(el: HTMLElement, box: DOMRect): [number, number][] {
-  const node = el.firstChild;
-  if (!node?.textContent) return [];
-  const range = document.createRange(), found: [number, number][] = [];
-  let first: number | undefined;
-  for (let i = 0; i < node.textContent.length; i++) {
-    range.setStart(node, i); range.setEnd(node, i + 1);
-    const r = range.getBoundingClientRect();
-    if (!r.width || node.textContent[i] === ' ') continue;
-    first ??= r.top;
-    if (r.top > first + r.height / 2) break;
-    found.push([r.left - box.left + r.width / 2, r.top - box.top + r.height * 0.55]);
-  }
-  const step = Math.max(1, Math.floor(found.length / 7));
-  return found.filter((_, i) => i % step === 0);
 }
