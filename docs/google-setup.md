@@ -22,7 +22,7 @@ Google sometimes renames its menus, so a label may differ slightly.
 1. Under **Clients**, create a client of type **Web application**.
 2. Add these **Authorized redirect URIs**, exactly as written:
    - `http://localhost:4173/api/google/callback`
-   - `https://YOUR-ADDRESS/api/google/callback` once the site has an address
+   - `https://little-amen.pages.dev/api/google/callback` for the live site
 3. Copy the client ID and client secret. Treat the secret like a password: never put it in a chat, an email or Git.
 
 ## 4. Try it on this computer

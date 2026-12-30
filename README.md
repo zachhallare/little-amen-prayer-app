@@ -2,18 +2,23 @@
 
 A one-line prayer journal for Catholic students and young adults. Pick how you feel, write one line about your day, and pray a traditional prayer that fits, followed by three Hail Marys and a Glory Be.
 
+**Live at https://little-amen.pages.dev**
+
 It is a simple web app made for phones first. It can be added to the home screen and works offline.
 
-- **A garden of days.** Each day in a row adds a flower, chosen by that day's feeling. After the last "Amen", the garden is watered, the sun comes out, and the new flower grows.
+- **A garden of days.** Each day in a row adds a flower, chosen by that day's feeling. After the last "Amen", a watering can crosses the garden, the sun comes out, and the new flower grows.
+- **Flowers that move.** They sway when a mouse or finger brushes past, and stay still for people who turn off motion.
 - **Missed days.** One missed day dries the garden out. Filling in yesterday brings it back. After a longer gap a new garden starts, and every line is still kept.
 - **Private.** Entries stay on the user's device. Signing in with Google is optional and copies finished pages straight to the user's own Google Drive. There is no user database, no AI, and no tracking in the journal.
 
 ## Status
 
-As of December 29, 2026, nothing is online yet.
+As of December 30, 2026, the app is online for testing. It has not launched.
 
 - **Built:** the daily flow, the garden, Google sign-in and the Google Drive copy, the home page, and a first privacy page.
-- **Still to test:** real Google sign-in, and any real phone. Tests use a stand-in for Google.
+- **Checked by hand:** signing in and saving with a real Google account, on a computer. The automatic tests use a stand-in for Google.
+- **Still to test:** any real phone, and bringing a journal back on a second device with real Google.
+- **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
 - **Before launch:** check all 30 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
 - **Not started:** the archive, trash, calendar reminder, settings, feedback form, and the other public pages.
 
@@ -26,6 +31,12 @@ npm run dev        # http://localhost:4321
 
 `npm run build && npm run preview` serves the real build at http://localhost:4173, with offline support and the live security headers.
 
+## Put it online
+
+Cloudflare Pages builds and publishes every push to `main`. It does not wait for the GitHub checks. Settings: framework preset Astro, build command `npm run build`, output folder `dist`. `.nvmrc` sets the Node version.
+
+In Cloudflare's dashboard, create the project through **Pages**. The main **Connect GitHub** button makes a Worker, which this project is not set up for.
+
 ## Google sign-in
 
 The sign-in button stays hidden until it is set up. Follow [docs/google-setup.md](docs/google-setup.md) to create a free Google project, then copy `.dev.vars.example` to `.dev.vars` and fill it in. Never commit `.dev.vars`.
@@ -36,7 +47,7 @@ When two devices have a finished page for the same day, the later one is kept. A
 
 ```
 npm run check      # types
-npm test           # storage, dates, prayers, streaks, sign-in and joining copies
+npm test           # storage, dates, prayers, streaks, swaying, sign-in and joining copies
 npx playwright install chromium webkit
 npm run build && npm run test:e2e
 ```
@@ -46,6 +57,7 @@ npm run build && npm run test:e2e
 - `src/app/Journal.tsx`: the daily flow
 - `src/lib/garden.ts`: draws every flower. Each feeling has its own, and each Hail Mary opens a rose.
 - `src/lib/streak.ts`: works out the garden from the finished days. One missed day dries it out; filling in yesterday brings it back.
+- `src/lib/breeze.ts`: makes the flowers sway. `src/app/still.ts` starts it on the pages without the journal.
 - `src/app/Growing.tsx`: the scene after Amen (water, sun, growth). `src/app/Meadow.tsx` draws one plant per day in a row.
 - `src/lib/db.ts`: on-device storage. Never edit a released database version, add a new one.
 - `src/lib/drive.ts`: saves finished pages to Google Drive and joins them with this device. `src/app/useDrive.ts` and `src/app/DriveCard.tsx` are its screens.
