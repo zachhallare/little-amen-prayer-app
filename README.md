@@ -25,8 +25,8 @@ As of December 31, 2026, the app is online for testing. It has not launched.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
 - **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
-- **Before launch:** check all 180 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
-- **In progress:** 180 of the 900 prayers, 20 for each feeling.
+- **Before launch:** check all 900 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
+- **Done:** all 900 prayers, 100 for each feeling.
 - **Not started:** a feedback form and the other public pages.
 
 ## Run it
@@ -82,7 +82,7 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `server/google.ts`: the sign-in. `server/reminder.ts`: the same calendar file at a real address, because an iPhone home screen app may not open a file made by the page. It gets a time and a date and keeps nothing. These two are the only server code, and neither receives journal text. Cloudflare runs them through `functions/api/`.
 - `tests/samples.ts`: the made-up journals for `?data=` and the tests. `src/app/Samples.tsx` is the switch.
 - `docs/google-setup.md`: how to switch on Google sign-in
-- `src/content/prayers.json`: the 180 prayers, 20 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read the 135 added on December 31, 2026, and the first 45 are not marked yet. No priest has reviewed any of them. The app loads this file in the background, so the journal opens just as fast as the list grows, and the offline copy includes it.
+- `src/content/prayers.json`: the 900 prayers, 100 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read the 855 added on December 31, 2026, and the first 45 are not marked yet. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
 - `src/lib/content.ts`: the 9 feelings, in the order of the grid. Never change an id, because saved pages use it. Guilty keeps its old id, `sorry`.
 - `src/pages/storage-test.astro`: the Phase 0 iPhone test, at `/storage-test/`
 - `public/_headers`: security headers for Cloudflare Pages

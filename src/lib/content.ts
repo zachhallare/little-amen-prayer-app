@@ -20,8 +20,6 @@ export interface Prayer {
   body: string[];
   source: string;
   rights_basis: string;
-  reviewed_by: string | null;
-  reviewed_on: string | null;
   /** Retired prayers stay here so old entries can still show them. */
   retired: boolean;
 }
