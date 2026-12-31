@@ -133,3 +133,69 @@ test('explains when signing in was cancelled', async ({ page }) => {
   await page.goto('/app/?google=cancelled');
   await expect(page.getByText('You did not finish signing in.')).toBeVisible();
 });
+
+test('a page deleted on one phone goes to the trash on the other, and restoring it there brings it back on both', async ({ browser }) => {
+  test.slow(); // Two phones, one after the other.
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  const one = await browser.newContext(), two = await browser.newContext();
+  await connect(one, drive); await connect(two, drive);
+  const a = await one.newPage(), b = await two.newPage();
+  await open(a);
+  await finish(a, 'Shared line');
+  await signIn(a);
+  await expect(a.getByText('Saved to your Google Drive.')).toBeVisible();
+  const old = drive.file;
+  await open(b);
+  await signIn(b);
+  await expect(b.locator('.kept')).toHaveText('Shared line');
+
+  await a.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect.poll(() => drive.file).toContain('deleted_at');
+  // The other phone has the page open when the news arrives, and moves on without it.
+  await b.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(b.locator('#line')).toBeVisible();
+  await expect(b.locator('.kept')).toHaveCount(0);
+
+  // An old copy cannot bring it back.
+  drive.file = old;
+  await a.reload();
+  await expect.poll(() => drive.file).toContain('deleted_at');
+  await expect(a.locator('#line')).toBeVisible();
+  await expect(a.locator('.kept')).toHaveCount(0);
+
+  await b.getByRole('button', { name: 'Restore it' }).click();
+  await expect(b.locator('.kept')).toHaveText('Shared line');
+  await expect.poll(() => drive.file).not.toContain('deleted_at');
+  await a.reload();
+  await expect(a.locator('.kept')).toHaveText('Shared line');
+  await one.close(); await two.close();
+});
+
+test('a line being changed survives its deletion on another phone', async ({ page, context }) => {
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await finish(page, 'First words');
+  await signIn(page);
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  const deleted = () => { const copy = JSON.parse(drive.file!); for (const e of copy.entries) { e.updated_at++; e.deleted_at = Date.now(); } return JSON.stringify(copy); };
+  await page.getByRole('button', { name: 'Edit' }).click();
+  await page.getByLabel('Change your line').fill('Better words');
+  drive.file = deleted();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(500);
+  await expect(page.getByLabel('Change your line')).toHaveValue('Better words');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.locator('.kept')).toHaveText('Better words');
+  await expect.poll(() => drive.file).toContain('Better words');
+  expect(drive.file).not.toContain('deleted_at');
+
+  // Cancelling a change instead lets the deletion through.
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  await page.getByRole('button', { name: 'Edit' }).click();
+  drive.file = deleted();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('You deleted a page from this day.')).toBeVisible();
+});

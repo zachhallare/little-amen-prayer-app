@@ -19,7 +19,7 @@ export async function showSamples(): Promise<void> {
   for (const s of SAMPLES) {
     const a = document.createElement('a');
     a.href = `?data=${s}${onSunday ? '&on=sunday' : ''}`;
-    a.textContent = { demo: 'Demo data', worst: 'Worst case', empty: 'Empty', one: 'One', 'ten-years': '3,650 days' }[s];
+    a.textContent = { demo: 'Demo data', worst: 'Worst case', empty: 'Empty', one: 'One', 'ten-years': '3,650 days', trash: 'Trash' }[s];
     a.style.cssText = `padding:4px 8px;border-radius:6px;color:#222;text-decoration:none;${s === kind ? 'background:#fff' : ''}`;
     bar.append(a);
   }

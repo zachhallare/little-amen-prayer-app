@@ -1,12 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+// A Wednesday, because Sundays also show Your week, which has its own tests.
+const NOW = new Date('2026-12-30T10:00:00').getTime();
 const LINE = 'I passed the exam & <b>called</b> Mum.';
 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (e) => { throw e; });
-  // A Wednesday, because Sundays also show Your week, which has its own tests.
-  await page.clock.setFixedTime(new Date('2026-12-30T10:00:00'));
+  await page.clock.setFixedTime(NOW);
 });
 
 async function open(page: Page) {
@@ -269,7 +270,7 @@ test('storage test remembers its line and counts the days away', async ({ page }
   await page.goto('/storage-test/');
   await page.getByRole('button', { name: 'Save the test line' }).click();
   await expect(page.locator('#line')).toHaveText('This line should still be here.');
-  await page.clock.setFixedTime(Date.now() + 8 * 86_400_000 + 60_000);
+  await page.clock.setFixedTime(NOW + 8 * 86_400_000 + 60_000);
   await page.reload();
   await expect(page.locator('#longest')).toHaveText('8 days');
   await expect(page.locator('#line')).toHaveText('This line should still be here.');

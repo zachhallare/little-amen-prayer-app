@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { GOOGLE, google } from '../server/google.ts';
+import { reminder } from '../server/reminder.ts';
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' };
 const headers = Object.fromEntries(
@@ -15,8 +16,9 @@ if (existsSync('.dev.vars')) process.loadEnvFile('.dev.vars');
 const fake = process.env.FAKE_GOOGLE;
 const endpoints = fake ? { auth: `${fake}/auth`, token: `${fake}/token`, revoke: `${fake}/revoke` } : GOOGLE;
 createServer(async (req, res) => {
-  if (req.url.startsWith('/api/google/')) {
-    const answer = await google(new Request(`http://localhost:${port}${req.url}`, { method: req.method, headers: Object.entries(req.headers).map(([k, v]) => [k, String(v)]) }), process.env, endpoints);
+  if (req.url.startsWith('/api/')) {
+    const asked = new Request(`http://localhost:${port}${req.url}`, { method: req.method, headers: Object.entries(req.headers).map(([k, v]) => [k, String(v)]) });
+    const answer = req.url.startsWith('/api/google/') ? await google(asked, process.env, endpoints) : req.url.startsWith('/api/reminder/') ? reminder(asked) : new Response(null, { status: 404 });
     res.writeHead(answer.status, { ...Object.fromEntries(answer.headers), 'Set-Cookie': answer.headers.getSetCookie() });
     return res.end(await answer.text());
   }

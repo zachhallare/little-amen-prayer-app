@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { FEELINGS, GLORY_BE, HAIL_MARY, prayerById, type FeelingId } from '../lib/content';
+import { FEELINGS, GLORY_BE, HAIL_MARY, feelingLabel, prayerById, type FeelingId } from '../lib/content';
 import { fullDay, longDay, monthName, monthOf, shiftDay, toDay } from '../lib/dates';
 import { FLOWER_OF } from '../lib/garden';
-import { LINE_MAX, db, getDays, getEntry, pickPrayer, putDraft, putEntry, type Entry } from '../lib/db';
+import { LINE_MAX, changeLine, clearOldTrash, db, getEntry, getJournal, pickPrayer, putDraft, putEntry, restoreEntry, trashEntry, type Entry } from '../lib/db';
 import { gust } from '../lib/breeze';
+import { pastDay } from '../lib/past';
 import { gardenOn, inARow, type GardenState } from '../lib/streak';
 import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
@@ -13,12 +14,14 @@ import { DriveCard, DriveReturn } from './DriveCard';
 import { Growing } from './Growing';
 import { Meadow } from './Meadow';
 import { Month } from './Month';
+import { Reminder } from './Reminder';
+import { Trash } from './Trash';
 import { Week } from './Week';
 import { YourWeek } from './YourWeek';
 import { startOffline } from './offline';
 import { useDrive, type Drive } from './useDrive';
 
-type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'month' | 'week';
+type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'month' | 'week' | 'trash';
 
 // Read once at the start, because the address is tidied straight after signing in.
 const backFromGoogle = new URLSearchParams(location.search).has('google');
@@ -28,19 +31,23 @@ export function Journal() {
   const [day, setDay] = useState(() => toDay(new Date()));
   const [entry, setEntry] = useState<Entry>();
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [trash, setTrash] = useState<Entry[]>([]);
   const [before, setBefore] = useState<GardenState>();
   const [update, setUpdate] = useState<() => void>();
   const [month, setMonth] = useState(() => monthOf(day));
-  /** The date when this page was opened, and whether someone is changing a line on it. */
-  const openedOn = useRef(day), editing = useRef(false);
+  /** Whether someone is changing the line of the open page. */
+  const [editing, setEditing] = useState(false);
+  /** The date when this page was opened. */
+  const openedOn = useRef(day);
 
   const openDay = useCallback(async (next: string) => {
     const today = toDay(new Date());
-    const [found, days] = await Promise.all([getEntry(next), getDays('', today)]);
+    const [found, journal] = await Promise.all([getEntry(next), getJournal(today)]);
     openedOn.current = today;
     setDay(next);
     setEntry(found);
-    setEntries(days);
+    setEntries(journal.entries);
+    setTrash(journal.trash);
     setStep(found?.status === 'saved' ? 'done' : 'write');
   }, []);
 
@@ -52,30 +59,36 @@ export function Journal() {
       const signedIn = backFromGoogle || Boolean(await db.settings.get('google'));
       if (empty && !signedIn && isIos() && !isStandalone()) setStep('install');
       else await openDay(toDay(new Date()));
+      await clearOldTrash().catch(() => undefined); // Old pages are already hidden, and the next start tries again.
     })().catch(() => setStep('blocked'));
   }, [openDay]);
 
   // Pages from Google Drive join in quietly. Only a page that turns out to be finished already is reopened.
   const drive = useDrive(() => void (async () => {
     const now = toDay(new Date());
-    const [found, days] = await Promise.all([getEntry(day), getDays('', now)]);
+    const [found, journal] = await Promise.all([getEntry(day), getJournal(now)]);
     if (step === 'install' || step === 'loading' || (step === 'write' && found?.status === 'saved')) await openDay(step === 'write' ? day : now);
-    else setEntries(days);
+    else { setEntries(journal.entries); setTrash(journal.trash); }
   })().catch(() => setStep('blocked')));
 
-  // A finished page, month or week left open overnight moves on to the new day, but never while a line is being changed.
+  // A line written a moment ago is saved as its page closes, so the trash looks again once it is open.
+  useEffect(() => {
+    if (step === 'trash') void getJournal(toDay(new Date())).then((journal) => { setEntries(journal.entries); setTrash(journal.trash); }).catch(() => setStep('blocked'));
+  }, [step]);
+
+  // A page left open overnight moves on to the new day, but never while a line is being written or changed.
   useEffect(() => {
     const check = () => {
       const now = toDay(new Date());
-      if (document.visibilityState === 'visible' && (step === 'done' || step === 'grow' || step === 'month' || step === 'week') && openedOn.current !== now && !editing.current) void openDay(now);
+      if (document.visibilityState === 'visible' && ['done', 'grow', 'month', 'week', 'trash'].includes(step) && openedOn.current !== now && !editing) void openDay(now);
     };
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
-  }, [step, openDay]);
+  }, [step, editing, openDay]);
 
   // One soft gust once the page has settled, to show that the flowers move.
   useEffect(() => {
-    if (step !== 'write' && step !== 'done' && step !== 'month' && step !== 'week') return;
+    if (!['write', 'done', 'month', 'week', 'trash'].includes(step)) return;
     const timer = setTimeout(gust, 1500);
     return () => clearTimeout(timer);
   }, [step, day]);
@@ -84,14 +97,22 @@ export function Journal() {
   const kept = useMemo(() => new Map(entries.filter((e) => e.status === 'saved').map((e) => [e.entry_date, e.feeling_id])), [entries]);
   const garden = useMemo(() => gardenOn(today, kept.keys()), [today, kept]);
   const feelings = useMemo(() => new Map(entries.map((e) => [e.entry_date, e.feeling_id])), [entries]);
-  const open = (d: string) => void openDay(d).catch(() => setStep('blocked'));
+  const open = useCallback((d: string) => void openDay(d).catch(() => setStep('blocked')), [openDay]);
+  const past = useMemo(() => { const found = pastDay(today, kept); return found && { when: found.when, entry: entries.find((e) => e.entry_date === found.day)! }; }, [today, kept, entries]);
+
+  // The open page was deleted on another phone.
+  const gone = step === 'done' && !editing && entry !== undefined && !kept.has(entry.entry_date);
+  useEffect(() => { if (gone) open(today); }, [gone, open, today]);
+
   const sunday = hasWeek(today, kept), thisWeek = day > shiftDay(today, -7);
+  const openTrash = () => { openedOn.current = today; setStep('trash'); };
   const strip = (
     <div className="days">
       {thisWeek && <Week entries={entries} day={day} onOpen={open} />}
       <div className="ways">
         {sunday && thisWeek && <button className="text-button" type="button" onClick={() => { openedOn.current = today; setStep('week'); }}>See your week</button>}
         {kept.size > 0 && <button className="text-button" type="button" onClick={() => { openedOn.current = today; setMonth(monthOf(day)); setStep('month'); }}>See all of {monthName(monthOf(day))}</button>}
+        {kept.size === 0 && trash.length > 0 && <button className="text-button" type="button" onClick={openTrash}>Trash</button>}
       </div>
     </div>
   );
@@ -102,14 +123,32 @@ export function Journal() {
     openedOn.current = today;
     setBefore(garden);
     setEntry(e);
-    setEntries((all) => [...all.filter((x) => x.id !== e.id), e]);
+    setEntries((all) => [...all.filter((x) => x.entry_date !== e.entry_date), e]);
+    setTrash((all) => all.filter((x) => x.entry_date !== e.entry_date));
     setStep('grow');
     drive.save();
   }
 
   function changed(e: Entry) {
     setEntry(e);
-    setEntries((all) => all.map((x) => (x.entry_date === e.entry_date ? e : x)));
+    setEntries((all) => [...all.filter((x) => x.entry_date !== e.entry_date), e]);
+    setTrash((all) => all.filter((x) => x.entry_date !== e.entry_date));
+    drive.save();
+  }
+
+  /** The trash opens straight after, so it is clear where the page went and how to bring it back. */
+  async function remove(d: string) {
+    const page = await trashEntry(d);
+    setEntries((all) => all.filter((x) => x.entry_date !== d));
+    setTrash((all) => [page, ...all.filter((x) => x.entry_date !== d)]);
+    setMonth(monthOf(d));
+    openTrash();
+    drive.save();
+  }
+
+  async function restore(d: string) {
+    await restoreEntry(d);
+    await openDay(d);
     drive.save();
   }
 
@@ -118,15 +157,17 @@ export function Journal() {
       {step === 'loading' && <main className="sheet plain" aria-busy="true"><p className="small">Opening your journal</p></main>}
       {step === 'blocked' && <Blocked />}
       {step === 'install' && <Install onSkip={() => void openDay(day).catch(() => setStep('blocked'))} />}
-      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} feelings={feelings} onOpen={open} day={day} entry={entry} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
+      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} feelings={feelings} onOpen={open} day={day} entry={entry} deleted={trash.some((e) => e.entry_date === day)} onRestore={() => restore(day)} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
       {step === 'pray' && entry && <Pray entry={entry} onBack={() => setStep('write')} onAmen={amen} />}
       {step === 'grow' && entry && before && <Growing entry={entry} before={before} garden={garden} feelings={feelings} next={showsWeek ? 'See your week' : "See today's page"} onNext={() => setStep(showsWeek ? 'week' : 'done')} />}
       {step === 'done' && entry && (
-        <Done key={entry.id} drive={drive} week={strip} entry={entry} garden={garden} feelings={feelings}
-          missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onUpdate={update} onChanged={changed} onEditing={(on) => { editing.current = on; }} />
+        <Done key={entry.id} drive={drive} week={strip} entry={entry} past={entry.entry_date === today ? past : undefined} garden={garden} feelings={feelings}
+          missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onUpdate={update} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
       )}
-      {step === 'month' && <Month month={month} today={today} feelings={kept} onMonth={setMonth} onOpen={open} />}
+      {step === 'month' && <Month month={month} today={today} feelings={kept} onMonth={setMonth} onOpen={open} onTrash={trash.length ? openTrash : undefined} />}
       {step === 'week' && <YourWeek today={today} entries={entries} feelings={kept} onOpen={open} />}
+      {step === 'trash' && <Trash today={today} pages={trash} writing={new Set(entries.filter((e) => e.status === 'draft' && e.line_text.trim()).map((e) => e.entry_date))}
+        month={kept.size ? month : undefined} onRestore={restore} onMonth={() => setStep('month')} onOpen={open} />}
     </div>
   );
 }
@@ -165,7 +206,7 @@ function Install({ onSkip }: { onSkip: () => void }) {
 
 type Feelings = Map<string, FeelingId | null>;
 
-function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; feelings: Feelings; onOpen: (day: string) => void; entry: Entry | undefined; onPray: (e: Entry) => void }) {
+function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onOpen, onRestore }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; feelings: Feelings; onOpen: (day: string) => void; entry: Entry | undefined; deleted: boolean; onPray: (e: Entry) => void; onRestore: () => Promise<void> }) {
   const [feeling, setFeeling] = useState<FeelingId | null>(entry?.feeling_id ?? null);
   const [line, setLine] = useState(entry?.line_text ?? '');
   const [asked, setAsked] = useState(false);
@@ -223,6 +264,7 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
       </header>
       <div className="body">
       {week}
+      {deleted && <Deleted writing={Boolean(text)} onRestore={onRestore} />}
       {garden.health === 'dry' && (
         <div className="dry">
           <p>Your garden dried out. {garden.canRevive ? 'Fill in yesterday to bring it back.' : 'Pray today to grow a new one.'} Your lines are safe.</p>
@@ -256,6 +298,18 @@ function Write({ drive, day, week, garden, feelings, entry, onPray, onOpen }: { 
       </div>
       </div>
     </main>
+  );
+}
+
+/** On a day whose page is in the trash: the way back to it, until a new page takes its place. */
+function Deleted({ writing, onRestore }: { writing: boolean; onRestore: () => Promise<void> }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="dry">
+      <p>You deleted a page from this day. A new one will replace it.</p>
+      {failed && <p className="notice" role="alert">This page could not be restored. Please try again.</p>}
+      <button className="text-button" type="button" onClick={() => { setFailed(false); onRestore().catch(() => setFailed(true)); }}>{writing ? 'Restore it instead of this line' : 'Restore it'}</button>
+    </div>
   );
 }
 
@@ -293,7 +347,7 @@ function EditLine({ entry, onSaved, onClose }: { entry: Entry; onSaved: (e: Entr
     setAsked(true);
     if (!text) return;
     if (text === entry.line_text) return onClose();
-    try { onSaved(await putEntry(entry.entry_date, { line_text: text })); } catch { setFailed(true); }
+    try { onSaved(await changeLine(entry, text)); } catch { setFailed(true); }
   }
   return (
     <form className="edit" onSubmit={(e) => { e.preventDefault(); void save(); }}>
@@ -356,11 +410,12 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
   );
 }
 
-function Done({ drive, entry, week, garden, feelings, missedYesterday, onOpen, onUpdate, onChanged, onEditing }: { drive: Drive; entry: Entry; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void }) {
+function Done({ drive, entry, past, week, garden, feelings, missedYesterday, onOpen, onUpdate, onChanged, onEditing, onDelete }: { drive: Drive; entry: Entry; past: { when: string; entry: Entry } | undefined; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void; onDelete: () => Promise<void> }) {
   const today = toDay(new Date());
   const yesterday = shiftDay(today, -1);
   const words = useRef<HTMLDivElement>(null), edit = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<'read' | 'edit' | 'saved'>('read');
+  const [failed, setFailed] = useState(false);
   useEffect(() => { onEditing(mode === 'edit'); return () => onEditing(false); }, [mode, onEditing]);
   const close = (next: 'read' | 'saved') => { flushSync(() => setMode(next)); edit.current?.focus(); };
   return (
@@ -372,13 +427,15 @@ function Done({ drive, entry, week, garden, feelings, missedYesterday, onOpen, o
           {mode === 'edit' ? <EditLine entry={entry} onSaved={(e) => { onChanged(e); close('saved'); }} onClose={() => close('read')} /> : (
             <>
               <p dir="auto" className="kept" data-long={entry.line_text.length > 90}>{entry.line_text}</p>
-              <p className="after"><button ref={edit} className="text-button" type="button" onClick={() => setMode('edit')}>Edit</button><span role="status">{mode === 'saved' ? 'Saved' : ''}</span></p>
+              <p className="after"><button ref={edit} className="text-button" type="button" onClick={() => { setFailed(false); setMode('edit'); }}>Edit</button><button className="text-button" type="button" onClick={() => { setFailed(false); onDelete().catch(() => setFailed(true)); }}>Delete</button><span role="status">{mode === 'saved' ? 'Saved' : ''}</span></p>
+              {failed && <p className="notice" role="alert">This page could not be deleted. Please try again.</p>}
             </>
           )}
         </div>
       </header>
       <div className="body" inert={mode === 'edit'}>
       {week}
+      {past && <Past when={past.when} entry={past.entry} onOpen={onOpen} />}
       {entry.entry_date === today && garden.days.length > 1 && (
         <figure className="plot">
           <div><Meadow garden={garden} feelings={feelings} top={[0.24, 0.24]} /></div>
@@ -389,9 +446,23 @@ function Done({ drive, entry, week, garden, feelings, missedYesterday, onOpen, o
         {entry.entry_date !== today && <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>}
         {entry.entry_date === today && missedYesterday && <button className="text-button" type="button" onClick={() => onOpen(yesterday)}>Fill in yesterday</button>}
         {onUpdate && <button className="text-button" type="button" onClick={onUpdate}>Update Little Amen</button>}
+        {entry.entry_date === today && <Reminder />}
       </div>
       <DriveCard drive={drive} />
       </div>
     </main>
+  );
+}
+
+/** One line to look back on, on the page of today. */
+function Past({ when, entry, onOpen }: { when: string; entry: Entry; onOpen: (day: string) => void }) {
+  return (
+    <div className="lines past">
+      <button type="button" onClick={() => onOpen(entry.entry_date)}>
+        <FlowerIcon kind={FLOWER_OF[entry.feeling_id!]} edged />
+        <span className="name">{when}<span className="visually-hidden">, {feelingLabel(entry.feeling_id!)}</span></span>
+        <strong dir="auto" data-long={entry.line_text.length > 90}>{entry.line_text}</strong>
+      </button>
+    </div>
   );
 }

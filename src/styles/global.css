@@ -78,27 +78,42 @@ summary::-webkit-details-marker { display: none; }
 details .text-button { display: flex; }
 .next:empty { display: none; }
 
+/* A daily reminder: one time, then the calendar it goes into */
+.reminder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-top: 0.75rem; }
+.when { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; font: 400 1.5rem/1.2 var(--display); }
+.when input { min-width: min(10.5rem, 100%); max-width: 100%; min-height: 3.25rem; padding: 0.375rem min(0.875rem, 4vw); border: 1px solid var(--soft); border-radius: 0.875rem; background: var(--card); color: inherit; font: 500 min(1.25rem, 7vw)/1.2 var(--sans); font-variant-numeric: tabular-nums; }
+.calendars { min-width: 0; margin: 0; padding: 0; border: 0; }
+/* The label stays outside the grid, because Safari would place it like a button. */
+.calendars div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(5.25rem, 100%), 1fr)); gap: 0.5rem; }
+.calendars legend { padding: 0; margin-bottom: 0.625rem; }
+.choice { display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: 0.5rem 0.25rem; border: 1px solid var(--soft); border-radius: 1.75rem; background: none; color: var(--ink); font: 600 1rem/1.2 var(--sans); text-decoration: none; cursor: pointer; transition: transform 160ms var(--out), background-color 160ms; }
+.choice:active { transform: scale(0.97); }
+@media (hover: hover) { .choice:hover { background: var(--card); } }
+.reminder [role='status']:empty { display: none; }
+
 /* The week, laid across the edge of the garden */
-.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.375rem; margin: -4.75rem -0.5rem 0; }
-.week button { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.125rem; min-width: 0; height: 5.5rem; padding: 0.5rem 0 0; border: 1px solid var(--edge); border-radius: 0.875rem; background: var(--card); color: var(--ink); font: 500 0.75rem/1.2 var(--sans); cursor: pointer; transition: transform 160ms var(--out); }
-.week strong { font: 400 1.25rem/1.2 var(--display); }
+/* The sizes tied to the width of the screen only matter with very large text. */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.375rem; margin: -4.75rem -0.5rem 0; }
+.week button { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.125rem; min-width: 0; height: 5.5rem; padding: 0.5rem 0 0; border: 1px solid var(--edge); border-radius: 0.875rem; background: var(--card); color: var(--ink); font: 500 min(0.75rem, 3.75vw)/1.2 var(--sans); cursor: pointer; transition: transform 160ms var(--out); }
+.week strong { font: 400 min(1.25rem, 6.25vw)/1.2 var(--display); }
 .week button:disabled { color: var(--soft); cursor: default; }
 .week [aria-current] { background: var(--rose); border-color: var(--rose); color: var(--paper); }
-.week .flower-icon { width: 2rem; height: 2rem; overflow: visible; }
+.week .flower-icon { width: min(2rem, 10vw); height: min(2rem, 10vw); overflow: visible; }
 /* One dark green line around each whole flower, so white petals show on a white card and red ones on a red card. */
 .edge { fill: #1d3b2e; stroke: #1d3b2e; stroke-width: 8; stroke-linejoin: round; }
 .week i { width: 0.375rem; height: 0.375rem; margin-top: 0.625rem; border-radius: 50%; background: var(--edge); }
 .week [aria-current] i { background: currentColor; }
 
 /* The week, with the way to the whole month under it */
-.days { display: grid; gap: 0.5rem; }
+.days { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
 .ways { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
 .ways:empty { display: none; }
 
 /* Feelings: each one has its own flower */
 .feelings { border: 0; margin: 0; padding: 0; min-width: 0; }
 .feelings legend, .label { display: block; padding: 0; margin-bottom: 0.875rem; font: 400 1.5rem/1.2 var(--display); }
-.feelings div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem 0.5rem; }
+/* Three in a row, and fewer only when the text is so large that three would not fit. */
+.feelings div { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(5.25rem, (100% - 1.1rem) / 3), 1fr)); gap: 1rem 0.5rem; }
 .feelings label { position: relative; display: grid; justify-items: center; gap: 0.5rem; font: 500 0.9375rem/1.3 var(--sans); cursor: pointer; }
 /* The control stays above its flower, even while the flower is scaled. */
 .feelings input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
@@ -129,6 +144,7 @@ details .text-button { display: flex; }
 .kept { font: 400 2.125rem/1.2 var(--display); overflow-wrap: anywhere; text-wrap: pretty; }
 .kept[data-long='true'] { font-size: 1.5rem; line-height: 1.3; }
 .after { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; font: 400 1rem/1.4 var(--sans); color: var(--on-green-soft); }
+.after .text-button { min-width: 2.75rem; }
 .hero .text-button { color: var(--on-green); text-decoration-color: var(--on-green-soft); }
 .hero :focus-visible { outline-color: var(--on-green); }
 /* A day from before this week has no week strip, so it needs no room for one. */
@@ -141,7 +157,7 @@ details .text-button { display: flex; }
 .edit .label { font-size: 1.25rem; margin-bottom: 0.5rem; }
 .edit .rubric { max-width: none; }
 .edit .rubric:empty { display: none; }
-.edit .notice { background: var(--card); color: var(--ink); }
+.words .notice { background: var(--card); color: var(--ink); }
 .edit .notice .text-button { color: inherit; }
 .edit .ruled:focus-visible { outline: none; }
 .pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
@@ -279,6 +295,7 @@ details .text-button { display: flex; }
 .quiet { padding: 1.25rem 0.5rem 0; font: 400 1.25rem/1.35 var(--display); text-wrap: balance; }
 .quiet:empty { display: none; }
 .month > .button { max-width: 24rem; margin-top: auto; }
+.month > .text-button { align-self: center; width: auto; color: inherit; text-decoration-color: currentColor; }
 /* Leaves the grass clear of the last row */
 .bloomed { padding-bottom: 5.5rem; }
 
@@ -289,17 +306,27 @@ details .text-button { display: flex; }
 .lookback .body { padding-top: 1rem; }
 /* This page is for reading, so nothing floats over the lines. */
 .lookback .actions { position: static; }
-.lines { margin: 0; padding: 0; list-style: none; }
+/* The flower stops growing with very large text, so the words keep their room. */
+.lines { --flower: min(2.75rem, 14vw); --gap: min(1rem, 5vw); margin: 0; padding: 0; list-style: none; }
 .lines li + li { border-top: 1px solid var(--edge); }
-.lines button { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: 1rem; align-items: start; width: 100%; padding: 1.125rem 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; }
-.lines .flower-icon { grid-row: span 2; width: 2.75rem; height: 2.75rem; overflow: visible; transition: transform 160ms var(--out); }
-.lines button:active .flower-icon { transform: scale(0.94); }
+.lines button:not(.text-button), .thrown { display: grid; grid-template-columns: var(--flower) minmax(0, 1fr); column-gap: var(--gap); align-items: start; width: 100%; padding: 1.125rem 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; }
+.lines .flower-icon { grid-row: span 2; width: var(--flower); height: var(--flower); overflow: visible; transition: transform 160ms var(--out); }
+.lines button:active > .flower-icon { transform: scale(0.94); }
 .lines .name { font: 500 0.9375rem/1.4 var(--sans); color: var(--soft); }
 .lines strong { font: 400 1.375rem/1.3 var(--display); overflow-wrap: anywhere; text-wrap: pretty; }
 .lines strong[data-long='true'] { font-size: 1.125rem; line-height: 1.45; }
 .lines em, .lines p { font: italic 400 1.0625rem/1.5 var(--serif); color: var(--soft); }
-.lines p { padding: 1.125rem 0 1.125rem 3.75rem; }
-@media (hover: hover) { .lines button:hover .name { text-decoration: underline; text-underline-offset: 0.2em; } }
+.lines p { padding: 1.125rem 0 1.125rem calc(var(--flower) + var(--gap)); }
+.lines .name, .lines em { overflow-wrap: anywhere; }
+@media (hover: hover) { .lines button:hover > .name { text-decoration: underline; text-underline-offset: 0.2em; } }
+
+/* A deleted page. Everything after its flower stays in the second column. */
+.thrown > :not(.flower-icon) { grid-column: 2; }
+.thrown .notice { margin: 0.5rem 0; padding: 0.875rem 1rem; font: 400 1rem/1.5 var(--sans); color: var(--ink); }
+.foot { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem; margin-top: 0.25rem; }
+.thrown { padding-bottom: 0.5rem; cursor: auto; }
+.trash .hero { min-height: 15rem; }
+.trash .actions .text-button { justify-self: center; }
 
 /* Front page */
 .front .hero { min-height: 34rem; padding-bottom: 2.5rem; }

@@ -12,12 +12,14 @@ interface Props {
   feelings: Map<string, FeelingId | null>;
   onMonth: (month: string) => void;
   onOpen: (day: string) => void;
+  /** Only when the trash holds something. */
+  onTrash: (() => void) | undefined;
 }
 
 const SUNDAY_FIRST = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'].map((d) => fromDay(d).toLocaleDateString('en', { weekday: 'short' }));
 
 /** One month of the journal. A finished day shows its flower and opens. A missed day looks the same as a day still to come. */
-export function Month({ month, today, feelings, onMonth, onOpen }: Props) {
+export function Month({ month, today, feelings, onMonth, onOpen, onTrash }: Props) {
   const heading = useRef<HTMLHeadingElement>(null), earlier = useRef<HTMLButtonElement>(null), later = useRef<HTMLButtonElement>(null);
   const last = monthOf(today);
   const first = useMemo(() => { let d = today; for (const key of feelings.keys()) if (key < d) d = key; return monthOf(d); }, [feelings, today]);
@@ -80,6 +82,7 @@ export function Month({ month, today, feelings, onMonth, onOpen }: Props) {
         <p className="quiet" role="status">{empty ? (month === last ? `The first flower of ${monthName(month)} can grow today.` : `${monthName(month)} was a quiet month. Gardens rest too.`) : ''}</p>
       </div>
       <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>
+      {onTrash && <button className="text-button" type="button" onClick={onTrash}>Trash</button>}
     </main>
   );
 }

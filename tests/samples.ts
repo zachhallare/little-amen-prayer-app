@@ -3,7 +3,7 @@ import type { FeelingId } from '../src/lib/content';
 import { shiftDay } from '../src/lib/dates';
 import type { Entry } from '../src/lib/db';
 
-export const SAMPLES = ['demo', 'worst', 'empty', 'one', 'ten-years'] as const;
+export const SAMPLES = ['demo', 'worst', 'empty', 'one', 'ten-years', 'trash'] as const;
 export type Sample = (typeof SAMPLES)[number];
 
 // Written out, because the test runner cannot open the prayers file that comes with the real list.
@@ -38,6 +38,11 @@ export function sample(kind: Sample, today: string): Entry[] {
     case 'demo': return Array.from({ length: 75 }, (_, n) => n).filter((n) => n && n % 6 && n % 11 && n !== 3 && n !== 4).map((n) => page(back(n), n * 5, KIND[n % 5]!));
     // Every hard line this week, then a long gap with whole months empty, then one page from years ago.
     case 'worst': return [...HARD_LINES.map((line, n) => page(back(n + 1), n, line)), page(back(130), 3, HARD_LINES[1]!), page(back(2400), 6, HARD_LINES[0]!)];
+    // Today is finished, last year's line is long, and every hard line is in the trash with fewer and fewer days left.
+    case 'trash': return [
+      page(today, 1, 'I passed the exam.'), page(`${Number(today.slice(0, 4)) - 1}${today.slice(4)}`, 4, HARD_LINES[1]!),
+      ...HARD_LINES.map((line, n) => ({ ...page(back(n + 1), n, line), deleted_at: new Date(`${today}T00:00:00`).getTime() - n * 3 * 86_400_000 })),
+    ];
     case 'ten-years': return Array.from({ length: 3650 }, (_, n) => page(back(n + 1), n, HARD_LINES[n % HARD_LINES.length]!));
   }
 }

@@ -56,12 +56,6 @@ describe('entries', () => {
     await expect(putEntry('2026-12-29', { line_text: 'x'.repeat(201) }, db)).rejects.toThrow();
     expect((await getEntry('2026-12-29', db))?.line_text).toBe('Short');
   });
-  it('hides trashed entries and does not overwrite them', async () => {
-    const e = await putEntry('2026-12-29', { line_text: 'Trashed' }, db);
-    await db.entries.update(e.id, { deleted_at: 1 });
-    expect(await getEntry('2026-12-29', db)).toBeUndefined();
-    await expect(putEntry('2026-12-29', { line_text: 'New' }, db)).rejects.toThrow(/trash/);
-  });
 });
 
 describe('choosing a prayer', () => {

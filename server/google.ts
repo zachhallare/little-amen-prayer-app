@@ -1,5 +1,5 @@
 /**
- * Google sign-in. This is the only server code, and no journal text ever passes through it.
+ * Google sign-in. No journal text ever passes through it.
  * It swaps Google's one-time code for a long-lived key, keeps that key encrypted in a cookie that page scripts
  * cannot read, and hands the app short-lived passes. The app then talks to Google Drive directly.
  */

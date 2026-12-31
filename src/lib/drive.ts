@@ -1,6 +1,6 @@
 /** Keeps a copy of finished pages in the person's own Google Drive, and joins it with what is on this device. */
 import { FEELINGS } from './content';
-import { LINE_MAX, db, type Entry } from './db';
+import { LINE_MAX, db, emptyOld, isEmptied, type Entry } from './db';
 
 const NAME = 'journal.json', VERSION = 1;
 const FILES = 'https://www.googleapis.com/drive/v3/files';
@@ -43,7 +43,7 @@ function isEntry(v: unknown): v is Entry {
   return typeof e === 'object' && e !== null
     && typeof e.id === 'string' && e.id.length > 0 && e.id.length <= 64
     && typeof e.entry_date === 'string' && /^\d{4}-\d\d-\d\d$/.test(e.entry_date) && !Number.isNaN(Date.parse(e.entry_date))
-    && FEELINGS.some((f) => f.id === e.feeling_id)
+    && (FEELINGS.some((f) => f.id === e.feeling_id) || (e.feeling_id === null && e.deleted_at !== undefined && e.line_text === ''))
     && (e.prayer_id === null || (typeof e.prayer_id === 'string' && e.prayer_id.length <= 64))
     && typeof e.line_text === 'string' && e.line_text.length <= LINE_MAX
     && e.status === 'saved' && typeof e.prayed === 'boolean' && whole(e.created_at) && whole(e.updated_at)
@@ -60,32 +60,44 @@ export function parseCopy(json: string): Entry[] {
     ({ id, entry_date, feeling_id, prayer_id, line_text, status, prayed, created_at, updated_at, ...(deleted_at !== undefined && { deleted_at }) }));
 }
 
-/** One page per day. A finished page beats a draft. Between two finished pages, the later one wins. */
-export function merge(...lists: Entry[][]): Entry[] {
-  const best = new Map<string, Entry>();
-  const rank = (e: Entry) => [e.status === 'saved' ? 1 : 0, e.updated_at, e.id] as const;
-  for (const e of lists.flat()) {
-    const old = best.get(e.entry_date);
-    if (!old) { best.set(e.entry_date, e); continue; }
-    const a = rank(e), b = rank(old);
-    const i = a.findIndex((v, k) => v !== b[k]);
-    if (i >= 0 && a[i]! > b[i]!) best.set(e.entry_date, e);
-  }
-  return [...best.values()].sort((a, b) => (a.entry_date < b.entry_date ? -1 : 1));
+/** The later one wins. At the very same moment, a deleted page beats a live one, and an emptied one beats both. */
+function beats(a: Entry, b: Entry): boolean {
+  const rank = (e: Entry) => [e.updated_at, isEmptied(e) ? 2 : e.deleted_at ? 1 : 0, e.id] as const;
+  const x = rank(a), y = rank(b), i = x.findIndex((v, k) => v !== y[k]);
+  return i >= 0 && x[i]! > y[i]!;
 }
 
-const same = (a: Entry | undefined, b: Entry) => a?.id === b.id && a.updated_at === b.updated_at && a.status === b.status;
+/** One page per day. A finished page beats a draft. A deleted page waits behind a draft, so a line being written is never taken away. */
+export function merge(...lists: Entry[][]): Entry[] {
+  const finished = new Map<string, Entry>(), drafts = new Map<string, Entry>();
+  const add = (to: Map<string, Entry>, e: Entry) => { const old = to.get(e.entry_date); if (!old || beats(e, old)) to.set(e.entry_date, e); };
+  for (const e of lists.flat()) {
+    add(e.status === 'saved' ? finished : drafts, e);
+    if (e.behind) add(finished, e.behind);
+  }
+  return [...new Set([...finished.keys(), ...drafts.keys()])].sort().map((day) => {
+    const page = finished.get(day), draft = drafts.get(day);
+    if (!page) return draft!;
+    return draft && page.deleted_at ? { ...draft, behind: page } : page;
+  });
+}
 
-/** Joins a copy into this device. Reads and writes in one step, so a line being typed meanwhile is never lost. */
+const same = (a: Entry | undefined, b: Entry | undefined): boolean => a === b || (a !== undefined && b !== undefined
+  && a.id === b.id && a.updated_at === b.updated_at && a.status === b.status && a.deleted_at === b.deleted_at && isEmptied(a) === isEmptied(b) && same(a.behind, b.behind));
+
+/**
+ * Joins a copy into this device. Reads and writes in one step, so a line being typed meanwhile is never lost.
+ * `all` is what the copy should hold: every finished page, with deleted ones, and never a draft.
+ */
 export function joinIn(copy: Entry[], d = db): Promise<{ all: Entry[]; brought: number }> {
   return d.transaction('rw', d.entries, async () => {
     const here = await d.entries.toArray();
-    const all = merge(here, copy);
+    const joined = merge(here, copy).map(emptyOld);
     const byDay = new Map(here.map((e) => [e.entry_date, e]));
-    const incoming = all.filter((e) => !same(byDay.get(e.entry_date), e));
+    const incoming = joined.filter((e) => !same(byDay.get(e.entry_date), e));
     await d.entries.bulkDelete(incoming.flatMap((e) => byDay.get(e.entry_date)?.id ?? []));
     await d.entries.bulkPut(incoming);
-    return { all, brought: incoming.length };
+    return { all: joined.flatMap((e) => (e.status === 'saved' ? e : (e.behind ?? []))), brought: incoming.length };
   });
 }
 
@@ -100,11 +112,10 @@ async function run(): Promise<number> {
   // Two phones signing in at the same moment can each make a file, so every one is read.
   const copies = await Promise.all(files.map(async (f) => parseCopy(await (await call(`${FILES}/${encodeURIComponent(f.id)}?alt=media`)).text())));
   const { all, brought } = await joinIn(copies.flat());
-  const kept = all.filter((e) => e.status === 'saved');
   const first = new Map((copies[0] ?? []).map((e) => [e.entry_date, e]));
-  if (kept.length === first.size && kept.every((e) => same(first.get(e.entry_date), e))) return brought;
+  if (all.length === first.size && all.every((e) => same(first.get(e.entry_date), e))) return brought;
 
-  const body = JSON.stringify({ app: 'little-amen', version: VERSION, entries: kept });
+  const body = JSON.stringify({ app: 'little-amen', version: VERSION, entries: all });
   const json = 'application/json; charset=UTF-8';
   if (files[0]) {
     await call(`${UPLOAD}/${encodeURIComponent(files[0].id)}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': json }, body });
