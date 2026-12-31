@@ -63,7 +63,7 @@ test('remembers the time, and says how to avoid two reminders', async ({ page })
   await time(page).fill('07:30');
   await file(page, 'Apple');
   await page.reload();
-  await page.getByText('Change your reminder').click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await expect(time(page)).toHaveValue('07:30');
   const twice = page.getByText('Delete the old one in your calendar first, or both will ring.');
   await expect(twice).toHaveCount(0); // Nothing has changed yet.
@@ -71,7 +71,6 @@ test('remembers the time, and says how to avoid two reminders', async ({ page })
   await expect(twice).toBeVisible();
   await file(page, 'Apple');
   await expect(twice).toHaveCount(0);
-  await expect(offer(page)).toHaveCount(0);
   expect(await stored(page)).toEqual(before);
 });
 
@@ -172,8 +171,8 @@ for (const scheme of ['light', 'dark'] as const) {
           await page.setViewportSize({ width, height: 740 });
           expect(await sideways(width), `${size} at ${width}px`).toBeLessThanOrEqual(0);
           // The three calendars stand under their label, never beside it.
-          const label = (await page.locator('.calendars legend').boundingBox())!, first = (await google(page).boundingBox())!;
-          expect(first.y, `${size} at ${width}px`).toBeGreaterThanOrEqual(label.y + label.height);
+          // Both are measured at the same moment, because the page can still be settling into its new width.
+          expect(await page.locator('.calendars').evaluate((el) => el.querySelector('.choice')!.getBoundingClientRect().top - el.querySelector('legend')!.getBoundingClientRect().bottom), `${size} at ${width}px`).toBeGreaterThanOrEqual(0);
           // The whole time can be read. Safari's engine on a computer has no real time box, so only Chrome is measured.
           if (browserName === 'chromium') expect(await time(page).evaluate((el: HTMLElement) => { const has = el.offsetWidth; el.style.cssText = 'flex: none; width: max-content; min-width: 0; max-width: none'; const needs = el.offsetWidth; el.style.cssText = ''; return needs - has; }), `time, ${size} at ${width}px`).toBeLessThanOrEqual(0);
           // No name is cut off inside its button.

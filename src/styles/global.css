@@ -26,11 +26,15 @@
   --serif: Literata, Georgia, serif;
   --sans: 'Public Sans', system-ui, sans-serif;
   --line: 2.25rem;
+  --side: min(1.5rem, 7.5vw); /* Large text on a small phone needs the room more than the margins do. */
   --out: cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* Dark mode: when the device asks for it, unless settings say no, and when settings say yes. Both lists must stay the same. */
 @media (prefers-color-scheme: dark) {
-  :root { --green: #183328; --green-low: #122821; --grass: #264d3a; --grass-far: #38654b; --paper: #111a16; --card: #1b2721; --ink: #f0eadb; --soft: #a9b7ac; --rose: #f2917f; --edge: #33433a; --action: #f0eadb; --on-action: #14231c; }
+  :root:not([data-theme='light']) { --green: #183328; --green-low: #122821; --grass: #264d3a; --grass-far: #38654b; --paper: #111a16; --card: #1b2721; --ink: #f0eadb; --soft: #a9b7ac; --rose: #f2917f; --edge: #33433a; --action: #f0eadb; --on-action: #14231c; }
 }
+:root[data-theme='dark'] { color-scheme: dark; --green: #183328; --green-low: #122821; --grass: #264d3a; --grass-far: #38654b; --paper: #111a16; --card: #1b2721; --ink: #f0eadb; --soft: #a9b7ac; --rose: #f2917f; --edge: #33433a; --action: #f0eadb; --on-action: #14231c; }
+:root[data-theme='light'] { color-scheme: light; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--paper); -webkit-text-size-adjust: 100%; }
@@ -52,21 +56,36 @@ a { color: inherit; text-decoration-color: var(--rose); text-underline-offset: 0
 .praying .hero h1, .short .hero h1 { max-width: 7.5ch; font-size: 2.125rem; }
 .hero .rubric { color: var(--on-green-soft); max-width: 16ch; }
 .body { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; gap: 2rem; width: 100%; max-width: 38rem; margin: 0 auto;
-  padding: 2rem max(1.5rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left)); }
-.plain { gap: 1.5rem; max-width: 38rem; margin: 0 auto; padding: max(2.5rem, calc(env(safe-area-inset-top) + 1.5rem)) 1.5rem max(1.5rem, env(safe-area-inset-bottom)); }
+  padding: 2rem max(var(--side), env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); }
+.plain { gap: 1.5rem; max-width: 38rem; margin: 0 auto; padding: max(2.5rem, calc(env(safe-area-inset-top) + 1.5rem)) var(--side) max(1.5rem, env(safe-area-inset-bottom)); }
+.plain h1 { font-size: min(clamp(2.125rem, 9.6vw, 2.75rem), 16vw); }
 
 .stack { display: grid; gap: 0.75rem; }
 .rubric { color: var(--rose); font-style: italic; }
 .small { font: 400 0.9375rem/1.5 var(--sans); color: var(--soft); }
 .push { margin-top: auto; }
-.actions { margin-top: auto; position: sticky; z-index: 2; bottom: 0; margin-inline: -1.5rem; padding: 0.75rem 1.5rem max(1rem, env(safe-area-inset-bottom)); margin-bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); background: var(--paper); }
+.actions { margin-top: auto; position: sticky; z-index: 2; bottom: 0; margin-inline: calc(-1 * var(--side)); padding: 0.75rem var(--side) max(1rem, env(safe-area-inset-bottom)); margin-bottom: calc(-1 * max(1.5rem, env(safe-area-inset-bottom))); background: var(--paper); }
 .actions .rubric:empty { display: none; }
+/* Under a main button, the way out is just as wide. */
+.actions .soft, .ask .soft { justify-self: stretch; font-size: 1rem; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 3.5rem; width: 100%; padding: 0.75rem 1.75rem; border: 0; border-radius: 1.75rem; background: var(--action); color: var(--on-action); font: 600 1.0625rem/1.2 var(--sans); text-decoration: none; cursor: pointer; transition: transform 160ms var(--out), background-color 160ms; }
 .button:active, .google:active, .week button:active:not(:disabled) { transform: scale(0.97); }
-.button:disabled { opacity: 0.6; cursor: default; }
-.text-button { justify-self: start; align-self: flex-start; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink); font: 500 1rem/1.4 var(--sans); text-align: left; text-decoration: underline; text-decoration-color: var(--rose); text-underline-offset: 0.25em; cursor: pointer; }
-@media (hover: hover) { .button:hover:not(:disabled) { background: color-mix(in oklab, var(--action) 86%, var(--paper)); } }
+.button:disabled, .button[aria-disabled='true'] { opacity: 0.6; cursor: default; }
+.soft { --tint: var(--leaf); --deep: 22%; --press: 0%; justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0.5rem min(1rem, 5vw); border: 1px solid transparent; border-radius: 1.375rem; background: color-mix(in oklab, var(--tint) calc(var(--deep) + var(--press)), transparent); color: var(--ink); font: 600 0.9375rem/1.2 var(--sans); text-align: center; text-decoration: none; cursor: pointer; transition: transform 160ms var(--out), background-color 160ms; }
+.soft > svg:first-child { margin-left: -0.25rem; }
+.soft > svg:last-child:not(:first-child) { margin-right: -0.375rem; }
+.soft:active:not(:disabled) { --press: 14%; transform: scale(0.97); transition-duration: 80ms; }
+.soft:disabled, .soft[aria-disabled='true'] { opacity: 0.6; cursor: default; }
+/* What cannot be undone */
+.lasting { --tint: var(--rose); --deep: 10%; color: var(--rose); }
+.icon { flex: none; width: 1.25rem; height: 1.25rem; transition: transform 160ms var(--out); }
+.icon path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.soft .flower-icon { flex: none; width: 1.625rem; height: 1.625rem; margin-block: -0.25rem; overflow: visible; }
+[open] > .soft [data-icon='down'] { transform: rotate(180deg); }
+@media (hover: hover) { .soft:hover:not(:disabled, :active) { --press: 8%; } }
+@media (prefers-contrast: more) { .soft { border-color: currentColor; } }
+@media (hover: hover) { .button:hover:not(:disabled, .danger) { background: color-mix(in oklab, var(--action) 86%, var(--paper)); } }
 .notice { border: 1px solid var(--rose); border-radius: 0.75rem; padding: 0.875rem 1rem; font: 400 1rem/1.5 var(--sans); }
 
 .keep { padding-top: 1.5rem; border-top: 1px solid var(--edge); }
@@ -75,7 +94,6 @@ a { color: inherit; text-decoration-color: var(--rose); text-underline-offset: 0
 .google { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; min-height: 3.25rem; width: 100%; padding: 0.625rem 1rem; border: 1px solid #747775; border-radius: 1.75rem; background: #ffffff; color: #1f1f1f; font: 500 1rem/1.25 var(--sans); cursor: pointer; transition: transform 160ms var(--out); }
 summary { width: fit-content; display: flex; align-items: center; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-details .text-button { display: flex; }
 .next:empty { display: none; }
 
 /* A daily reminder: one time, then the calendar it goes into */
@@ -106,7 +124,9 @@ details .text-button { display: flex; }
 
 /* The week, with the way to the whole month under it */
 .days { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-.ways { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
+.ways { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Together they are as wide as the week above. */
+.ways .soft:not(:only-child) { flex: 1 1 auto; }
 .ways:empty { display: none; }
 
 /* Feelings: each one has its own flower */
@@ -143,9 +163,9 @@ details .text-button { display: flex; }
 .words { margin-top: auto; padding-top: 15rem; }
 .kept { font: 400 2.125rem/1.2 var(--display); overflow-wrap: anywhere; text-wrap: pretty; }
 .kept[data-long='true'] { font-size: 1.5rem; line-height: 1.3; }
-.after { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; font: 400 1rem/1.4 var(--sans); color: var(--on-green-soft); }
-.after .text-button { min-width: 2.75rem; }
-.hero .text-button { color: var(--on-green); text-decoration-color: var(--on-green-soft); }
+.after { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; font: 400 1rem/1.4 var(--sans); color: var(--on-green-soft); }
+.after [role='status'] { margin-left: 0.5rem; }
+.hero .soft, .month > .soft { --tint: var(--stem); --deep: 34%; color: var(--on-green); }
 .hero :focus-visible { outline-color: var(--on-green); }
 /* A day from before this week has no week strip, so it needs no room for one. */
 .finished[data-old='true'] .hero { padding-bottom: 2rem; }
@@ -158,13 +178,13 @@ details .text-button { display: flex; }
 .edit .rubric { max-width: none; }
 .edit .rubric:empty { display: none; }
 .words .notice { background: var(--card); color: var(--ink); }
-.edit .notice .text-button { color: inherit; }
+.hero .notice .soft { --tint: var(--leaf); --deep: 22%; color: inherit; }
 .edit .ruled:focus-visible { outline: none; }
-.pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .pair .button { width: auto; min-width: 9rem; }
 .hero .button, .month > .button { background: var(--on-green); color: #1d3b2e; }
 .hero .button:hover:not(:disabled), .month > .button:hover { background: #e6dfcd; }
-.pair .text-button { align-self: center; }
+.pair .soft { font-size: 1.0625rem; min-height: 3.5rem; border-radius: 1.75rem; padding-inline: 1.5rem; }
 /* Only the line matters while it is being changed. */
 .body[inert] { visibility: hidden; }
 
@@ -295,7 +315,7 @@ details .text-button { display: flex; }
 .quiet { padding: 1.25rem 0.5rem 0; font: 400 1.25rem/1.35 var(--display); text-wrap: balance; }
 .quiet:empty { display: none; }
 .month > .button { max-width: 24rem; margin-top: auto; }
-.month > .text-button { align-self: center; width: auto; color: inherit; text-decoration-color: currentColor; }
+.month > .soft { align-self: center; width: auto; margin-top: 0.75rem; }
 /* Leaves the grass clear of the last row */
 .bloomed { padding-bottom: 5.5rem; }
 
@@ -309,7 +329,7 @@ details .text-button { display: flex; }
 /* The flower stops growing with very large text, so the words keep their room. */
 .lines { --flower: min(2.75rem, 14vw); --gap: min(1rem, 5vw); margin: 0; padding: 0; list-style: none; }
 .lines li + li { border-top: 1px solid var(--edge); }
-.lines button:not(.text-button), .thrown { display: grid; grid-template-columns: var(--flower) minmax(0, 1fr); column-gap: var(--gap); align-items: start; width: 100%; padding: 1.125rem 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; }
+.lines button:not(.soft), .thrown { display: grid; grid-template-columns: var(--flower) minmax(0, 1fr); column-gap: var(--gap); align-items: start; width: 100%; padding: 1.125rem 0; border: 0; background: none; color: var(--ink); text-align: start; cursor: pointer; }
 .lines .flower-icon { grid-row: span 2; width: var(--flower); height: var(--flower); overflow: visible; transition: transform 160ms var(--out); }
 .lines button:active > .flower-icon { transform: scale(0.94); }
 .lines .name { font: 500 0.9375rem/1.4 var(--sans); color: var(--soft); }
@@ -323,10 +343,30 @@ details .text-button { display: flex; }
 /* A deleted page. Everything after its flower stays in the second column. */
 .thrown > :not(.flower-icon) { grid-column: 2; }
 .thrown .notice { margin: 0.5rem 0; padding: 0.875rem 1rem; font: 400 1rem/1.5 var(--sans); color: var(--ink); }
-.foot { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem; margin-top: 0.25rem; }
-.thrown { padding-bottom: 0.5rem; cursor: auto; }
-.trash .hero { min-height: 15rem; }
-.trash .actions .text-button { justify-self: center; }
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.875rem; margin-top: 0.75rem; }
+.thrown { cursor: auto; }
+.low .hero { min-height: 15rem; }
+
+/* Settings */
+.settings .hero { min-height: 12rem; }
+.settings .body { padding-top: 2rem; }
+.settings [inert] { visibility: hidden; }
+.modes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.modes legend { padding: 0; margin-bottom: 0.875rem; font: 400 1.5rem/1.2 var(--display); }
+.modes div { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.modes label { position: relative; flex: 1 1 auto; display: grid; cursor: pointer; }
+.modes input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.modes .choice { padding-inline: 1rem; text-align: center; }
+.modes label:active .choice { transform: scale(0.97); }
+.modes input:checked + .choice { border-color: var(--action); background: var(--action); color: var(--on-action); }
+.modes input:focus-visible + .choice { outline: 2px solid var(--rose); outline-offset: 3px; }
+.ask { padding-inline: min(1rem, 4vw); }
+.ask h2 { font-size: min(1.375rem, 10vw); }
+.ask .button { padding-inline: min(1.75rem, 4vw); }
+.ask h2:focus { outline: none; }
+.danger { background: var(--rose); color: var(--paper); }
+.check { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; cursor: pointer; }
+.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; }
 
 /* Front page */
 .front .hero { min-height: 34rem; padding-bottom: 2.5rem; }
@@ -347,6 +387,7 @@ details .text-button { display: flex; }
   .bed .label { max-width: none; }
   .bed .garden { display: none; }
   .finished .push { margin-top: 0; }
+  .ways .soft:not(:only-child) { flex: none; }
   .finished h1 { font-size: 1.75rem; }
   .front .hero h1 { font-size: 4.25rem; }
   .words { padding-top: 0; }

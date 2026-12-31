@@ -83,6 +83,7 @@ async function keep(page: Page, ...ago: number[]) {
     };
   }), ago);
   await page.goto('/app/');
+  await expect(page.locator('.sheet:not([aria-busy])')).toBeVisible();
 }
 
 test('after Amen the garden is watered, then the sky brightens, then it grows', async ({ page }) => {

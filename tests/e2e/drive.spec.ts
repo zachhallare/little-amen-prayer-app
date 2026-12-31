@@ -106,25 +106,123 @@ test('never overwrites a copy it cannot read', async ({ page, context }) => {
   await expect(page.locator('.kept')).toHaveText('Kept here');
 });
 
+const settings = (page: Page) => page.getByRole('button', { name: 'Settings', exact: true }).click();
+const today = (page: Page) => page.getByRole('button', { name: "Open today's page" }).click();
+
 test('signs out, and deletes the copy only after asking', async ({ page, context }) => {
   const drive: FakeDrive = { file: null, writes: 0, down: false };
   await connect(context, drive);
   await open(page);
   await finish(page, 'Still on this phone');
   await signIn(page);
-  await page.getByText('Manage', { exact: true }).click();
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  await settings(page);
   await page.getByRole('button', { name: 'Sign out of Google' }).click();
   await expect(page.getByText('You are signed out.')).toBeVisible();
   expect(drive.file).toContain('Still on this phone');
   await signIn(page);
-  await page.getByText('Manage', { exact: true }).click();
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  await settings(page);
   await page.getByRole('button', { name: 'Delete the Google Drive copy' }).click();
   expect(drive.file).not.toBeNull();
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.getByRole('button', { name: 'Yes, delete the copy' }).click();
   await expect(page.getByText('The copy in Google Drive is deleted')).toBeVisible();
   expect(drive.file).toBeNull();
+  await today(page);
   await expect(page.locator('.kept')).toHaveText('Still on this phone');
+});
+
+const eraseEverything = async (page: Page) => {
+  await page.getByRole('button', { name: 'Yes, delete everything' }).click();
+  await expect(page.getByRole('heading', { name: 'Everything is deleted' })).toBeVisible();
+};
+test('deleting everything signs out, so the copy in Google Drive stays there and nothing comes back', async ({ page, context }) => {
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await finish(page, 'Kept in Google Drive');
+  await signIn(page);
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  await settings(page);
+  await page.getByRole('button', { name: 'Delete everything', exact: true }).click();
+  await expect(page.getByText('The copy in Google Drive stays, and you will be signed out.')).toBeVisible();
+  await eraseEverything(page);
+  expect(drive.file).toContain('Kept in Google Drive');
+  await page.reload();
+  await open(page);
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  await expect(page.locator('.kept')).toHaveCount(0);
+  expect((await page.request.post('/api/google/token', { headers: { 'X-Little-Amen': '1' } })).status()).toBe(401);
+  // Signing in again is the way back.
+  await signIn(page);
+  await expect(page.getByText('Kept in Google Drive')).toBeVisible();
+});
+
+test('deletes the copy in Google Drive too when asked, or nothing at all when it cannot be reached', async ({ page, context }) => {
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await finish(page, 'Going everywhere');
+  await signIn(page);
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  await settings(page);
+  await page.getByRole('button', { name: 'Delete everything', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Delete the copy in Google Drive too' }).check();
+  await expect(page.getByText('Another device that is signed in keeps its pages and will save them there again.')).toBeVisible();
+  drive.down = true;
+  await page.getByRole('button', { name: 'Yes, delete everything' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Nothing on this device was deleted. Check your connection and try again.');
+  expect(drive.file).toContain('Going everywhere');
+  drive.down = false;
+  await eraseEverything(page);
+  expect(drive.file).toBeNull();
+});
+
+for (const how of ['the connection returns', 'the app is opened again'] as const) {
+  test(`after deleting everything without a connection, signs out when ${how}`, async ({ page, context }) => {
+    const drive: FakeDrive = { file: null, writes: 0, down: false };
+    await connect(context, drive);
+    await open(page);
+    await finish(page, 'Deleted on a train');
+    await signIn(page);
+    await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+    await settings(page);
+    await page.getByRole('button', { name: 'Delete everything', exact: true }).click();
+    await context.setOffline(true);
+    await eraseEverything(page);
+    await expect(page.getByText('You will be signed out of Google the next time you are online.')).toBeVisible();
+    if (how === 'the app is opened again') {
+      // Deleting everything a second time must not forget that signing out is still to do.
+      await page.getByRole('button', { name: 'Start again' }).click();
+      await settings(page);
+      await page.getByRole('button', { name: 'Delete everything', exact: true }).click();
+      await eraseEverything(page);
+      await expect(page.getByText('You will be signed out of Google the next time you are online.')).toBeVisible();
+    }
+    // Asking for a pass renews the sign-in, so it is only asked once signing out has been answered.
+    const answered = context.waitForEvent('response', (r) => r.url().endsWith('/api/google/signout'));
+    if (how === 'the app is opened again') await page.close();
+    await context.setOffline(false);
+    if (page.isClosed()) await open(await context.newPage());
+    expect((await answered).status()).toBe(200);
+    expect((await context.request.post('/api/google/token', { headers: { 'X-Little-Amen': '1' } })).status()).toBe(401);
+    expect(drive.file).toContain('Deleted on a train');
+  });
+}
+
+test('says that everything is deleted at once, even when signing out never gets an answer', async ({ page, context }) => {
+  const drive: FakeDrive = { file: null, writes: 0, down: false };
+  await connect(context, drive);
+  await open(page);
+  await finish(page, 'On a bad connection');
+  await signIn(page);
+  await expect(page.getByText('Saved to your Google Drive.')).toBeVisible();
+  await page.route('**/api/google/signout', () => undefined);
+  await settings(page);
+  await page.getByRole('button', { name: 'Delete everything', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, delete everything' }).click();
+  await expect(page.getByRole('heading', { name: 'Everything is deleted' })).toBeVisible({ timeout: 4000 });
 });
 
 test('explains when signing in was cancelled', async ({ page }) => {

@@ -10,10 +10,13 @@ export class SignedOut extends Error {}
 
 let pass: { token: string; until: number } | undefined;
 const headers = { 'X-Little-Amen': '1' };
+let running = new AbortController();
+/** Stops every request to Google Drive that is still waiting. */
+function stop() { running.abort(); running = new AbortController(); }
 
 async function token(): Promise<string> {
   if (pass && pass.until > Date.now()) return pass.token;
-  const res = await fetch('/api/google/token', { method: 'POST', headers });
+  const res = await fetch('/api/google/token', { method: 'POST', headers, signal: running.signal });
   if (res.status === 401) throw new SignedOut();
   if (!res.ok) throw new Error(`Sign-in answered ${res.status}`);
   const got = (await res.json()) as { token: string; seconds: number };
@@ -22,7 +25,7 @@ async function token(): Promise<string> {
 }
 
 async function call(url: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(url, { ...init, cache: 'no-store', headers: { ...init.headers, Authorization: `Bearer ${await token()}` } });
+  const res = await fetch(url, { ...init, signal: running.signal, cache: 'no-store', headers: { ...init.headers, Authorization: `Bearer ${await token()}` } });
   if (res.status === 401) pass = undefined;
   if (!res.ok) throw new Error(`Google Drive answered ${res.status}`);
   return res;
@@ -32,7 +35,7 @@ export async function signInReady(): Promise<boolean> {
   try { return ((await (await fetch('/api/google/status')).json()) as { ready?: boolean }).ready === true; } catch { return false; }
 }
 export async function signOut(): Promise<void> {
-  const res = await fetch('/api/google/signout', { method: 'POST', headers });
+  const res = await fetch('/api/google/signout', { method: 'POST', headers, signal: AbortSignal.timeout(12_000) });
   if (!res.ok) throw new Error(`Sign-out answered ${res.status}`);
   pass = undefined;
 }
@@ -111,7 +114,11 @@ async function run(): Promise<number> {
   const files = await findFiles();
   // Two phones signing in at the same moment can each make a file, so every one is read.
   const copies = await Promise.all(files.map(async (f) => parseCopy(await (await call(`${FILES}/${encodeURIComponent(f.id)}?alt=media`)).text())));
-  const { all, brought } = await joinIn(copies.flat());
+  const { all, brought } = await db.transaction('rw', db.entries, db.settings, async () => {
+    // Everything may have been deleted in another tab since this began.
+    if (!(await db.settings.get('google'))) throw new SignedOut();
+    return joinIn(copies.flat());
+  });
   const first = new Map((copies[0] ?? []).map((e) => [e.entry_date, e]));
   if (all.length === first.size && all.every((e) => same(first.get(e.entry_date), e))) return brought;
 
@@ -140,7 +147,26 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
 }
 export const sync = () => inTurn(run);
 
-/** Deletes the copy in Google Drive. Pages on this device stay. */
-export const deleteCopy = () => inTurn(async () => {
+async function removeFiles(): Promise<void> {
   for (const f of await findFiles()) await call(`${FILES}/${encodeURIComponent(f.id)}`, { method: 'DELETE' });
-});
+}
+/** Someone is waiting for the answer, so nothing may hang for longer than this. */
+async function soon<T>(job: Promise<T>): Promise<T> {
+  const late = setInterval(stop, 15_000);
+  try { return await job; } finally { clearInterval(late); }
+}
+/** Deletes the copy in Google Drive. Pages on this device stay. */
+export const deleteCopy = () => soon(inTurn(removeFiles));
+
+/**
+ * Empties this device, all at once or not at all. A save that is running ends first, so it cannot put pages back.
+ * When the copy in Google Drive should go too, that comes first, and if it fails nothing here is deleted.
+ */
+export function eraseAll(copyToo: boolean): Promise<void> {
+  if (!copyToo) stop(); // A bad connection must not hold this up.
+  return soon(inTurn(async () => {
+    if (copyToo) await removeFiles();
+    await db.transaction('rw', db.entries, db.settings, async () => { await db.entries.clear(); await db.settings.clear(); });
+    pass = undefined;
+  }));
+}

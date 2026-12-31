@@ -160,8 +160,8 @@ test('leaving the app during an edit never loses it, even past midnight', async 
   await back();
   await expect(page.getByLabel('Change your line')).toHaveValue('Half a change');
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await back();
-  await expect(page.locator('h1')).toHaveText(/^Friday, January\s1$/);
+  // Nobody leaves the app and comes back within the same moment, so this waits until Cancel is done.
+  await expect(async () => { await back(); await expect(page.locator('h1')).toHaveText(/^Friday, January\s1$/, { timeout: 500 }); }).toPass({ timeout: 10_000 });
 });
 
 test('looking back works offline, and nothing is sent', async ({ page, context, browserName }) => {

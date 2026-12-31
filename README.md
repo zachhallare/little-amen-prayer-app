@@ -12,7 +12,8 @@ It is a simple web app made for phones first. It can be added to the home screen
 - **Your week.** On Sundays, after "Amen", the last seven days come back: their flowers in a garden and the line from each. Days without a page are "quiet days". It is worked out on the device and never stored or sent.
 - **Past lines.** After "Amen", today's page shows the line from this day last year, a month ago or a week ago, whichever comes first. Tap it to open that page.
 - **A trash.** Deleted pages can be restored for 30 days, on any device that uses the same Google Drive. After that their words are removed for good.
-- **A daily reminder.** Pick a time on the finished page and add it to Google, Apple or Outlook Calendar. The calendar does the reminding, so there are no emails and nothing for the app to send.
+- **A daily reminder.** Pick a time and add it to Google, Apple or Outlook Calendar. The calendar does the reminding, so there are no emails and nothing for the app to send.
+- **Settings.** Dark mode (same as the device, on or off), the reminder time, Google Drive, the trash, and "Delete everything", which asks first and can also delete the copy in Google Drive.
 - **Missed days.** One missed day dries the garden out. Filling in yesterday brings it back. After a longer gap a new garden starts, and every line is still kept.
 - **Private.** Entries stay on the user's device. Signing in with Google is optional and copies finished pages straight to the user's own Google Drive. There is no user database, no AI, and no tracking in the journal.
 
@@ -20,13 +21,12 @@ It is a simple web app made for phones first. It can be added to the home screen
 
 As of December 31, 2026, the app is online for testing. It has not launched.
 
-- **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the home page, a first privacy page, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are built and tested, and go online with the next push.
+- **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the home page, a first privacy page, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is built and tested, and goes online with the next push.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
-- **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive.
+- **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
 - **Before launch:** check all 45 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
-- **Next:** settings.
-- **Not started:** feedback form and the other public pages.
+- **Not started:** the rest of the 900 prayers, a feedback form and the other public pages.
 
 ## Run it
 
@@ -53,7 +53,7 @@ When two devices have a finished page for the same day, the later one is kept. D
 
 ```
 npm run check      # types
-npm test           # storage, dates, prayers, streaks, swaying, reminders, past lines, trash, sign-in and joining copies
+npm test           # storage, dates, prayers, streaks, swaying, reminders, past lines, trash, deleting everything, sign-in and joining copies
 npx playwright install chromium webkit
 npm run build && npm run test:e2e
 ```
@@ -66,6 +66,9 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/app/Month.tsx`: the month of flowers. It works from the pages already in memory, so it opens at once.
 - `src/app/YourWeek.tsx`: Sunday's look back. `src/lib/week.ts` decides when it shows and how quiet days are worded.
 - `src/app/Trash.tsx`: deleted pages and the days they have left. The rules are in `src/lib/db.ts`. A deleted page waits behind a half-written line for the same day until that line is finished.
+- `src/app/Settings.tsx`: settings, and the page after everything is deleted. `src/app/Ask.tsx` asks before anything that cannot be undone.
+- `src/app/Icon.tsx`: the thin drawn icons on the smaller buttons (`.soft` in `global.css`). Red is only for a button that cannot be undone.
+- `src/lib/theme.ts`: keeps the dark mode choice in `localStorage`, because the colors must be known before the page is drawn. `public/theme.js` shows them. The two lists of dark colors in `src/styles/global.css` must stay the same, and a test checks it.
 - `src/lib/past.ts`: picks the past line for today's page
 - `src/lib/garden.ts`: draws every flower and the grass. Each feeling has its own, and each Hail Mary opens a rose.
 - `src/lib/streak.ts`: works out the garden from the finished days. One missed day dries it out; filling in yesterday brings it back.
@@ -73,7 +76,7 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/lib/butterfly.ts`: one or two butterflies that rest on open flowers and leave when something comes near. They keep clear of the words.
 - `src/app/Growing.tsx`: the scene after Amen (water, light, growth). `src/app/Meadow.tsx` draws one plant per day in a row.
 - `src/lib/db.ts`: on-device storage. Never edit a released database version, add a new one.
-- `src/lib/drive.ts`: saves finished pages to Google Drive and joins them with this device. `src/app/useDrive.ts` and `src/app/DriveCard.tsx` are its screens.
+- `src/lib/drive.ts`: saves finished pages to Google Drive and joins them with this device. "Delete everything" is here too (`eraseAll`), so that a save that is still running can never put pages back. `src/app/useDrive.ts` and `src/app/DriveCard.tsx` are its screens.
 - `src/lib/reminder.ts`: writes the calendar file and the Google Calendar link. `src/app/Reminder.tsx` is its screen.
 - `server/google.ts`: the sign-in. `server/reminder.ts`: the same calendar file at a real address, because an iPhone home screen app may not open a file made by the page. It gets a time and a date and keeps nothing. These two are the only server code, and neither receives journal text. Cloudflare runs them through `functions/api/`.
 - `tests/samples.ts`: the made-up journals for `?data=` and the tests. `src/app/Samples.tsx` is the switch.

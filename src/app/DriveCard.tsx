@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { Ask } from './Ask';
+import { Icon } from './Icon';
 import type { Drive } from './useDrive';
 
 function SignIn({ onClick }: { onClick: () => void }) {
@@ -15,39 +16,55 @@ function SignIn({ onClick }: { onClick: () => void }) {
   );
 }
 
+const signedIn = (state: Drive['state']) => state === 'saving' || state === 'saved' || state === 'waiting';
+
+/** Where the copy stands, and what can be done about it now. */
+function Copy({ drive }: { drive: Drive }) {
+  const { state, note } = drive;
+  return (
+    <>
+      <p role="status" className="small">
+        {note || (state === 'saving' ? 'Saving to your Google Drive' : state === 'saved' ? 'Saved to your Google Drive.' : state === 'waiting' ? 'Not in your Google Drive yet. It will try again.' : state === 'again' ? 'Google signed you out.' : '')}
+      </p>
+      {(state === 'off' || state === 'again') && <SignIn onClick={drive.signIn} />}
+      {state === 'waiting' && <button className="soft" type="button" onClick={drive.save}><Icon name="again" />Try now</button>}
+    </>
+  );
+}
+
 /** On a finished page: whether this journal is also in Google Drive. */
 export function DriveCard({ drive }: { drive: Drive }) {
-  const { state, note } = drive;
-  const [sure, setSure] = useState(false);
-  if (state === 'hidden') return null;
+  if (drive.state === 'hidden') return null;
   return (
     <section className="keep stack" aria-label="Google Drive">
-      {state === 'off' && (
+      {drive.state === 'off' && (
         <>
           <h2>Keep your garden safe</h2>
           <p>Save a copy to your own Google Drive.</p>
         </>
       )}
-      <p role="status" className="small">
-        {note || (state === 'saving' ? 'Saving to your Google Drive' : state === 'saved' ? 'Saved to your Google Drive.' : state === 'waiting' ? 'Not in your Google Drive yet. It will try again.' : state === 'again' ? 'Google signed you out.' : '')}
-      </p>
-      {(state === 'off' || state === 'again') && <SignIn onClick={drive.signIn} />}
-      {state === 'waiting' && <button className="text-button" type="button" onClick={drive.save}>Try now</button>}
-      {(state === 'saved' || state === 'waiting') && !sure && (
-        <details>
-          <summary className="text-button">Manage</summary>
-          <button className="text-button" type="button" onClick={() => void drive.leave(false)}>Sign out of Google</button>
-          <button className="text-button" type="button" onClick={() => setSure(true)}>Delete the Google Drive copy</button>
-        </details>
+      <Copy drive={drive} />
+      {drive.state === 'off' && <a className="soft" href="/privacy/"><Icon name="lock" />Privacy</a>}
+    </section>
+  );
+}
+
+/** In settings: the same, with the ways out. */
+export function DriveControls({ drive }: { drive: Drive }) {
+  if (drive.state === 'hidden') return null;
+  return (
+    <section className="keep stack" aria-label="Google Drive">
+      <h2>Google Drive</h2>
+      {drive.state === 'off' && !drive.note && <p>Save a copy to your own Google Drive.</p>}
+      <Copy drive={drive} />
+      {signedIn(drive.state) && (
+        <>
+          <button className="soft" type="button" onClick={() => void drive.leave(false)}><Icon name="leave" />Sign out of Google</button>
+          <Ask label="Delete the Google Drive copy" question="Delete the copy in Google Drive?" yes="Yes, delete the copy" no="Keep it" onYes={() => drive.leave(true)}>
+            <p>You will be signed out, and your pages stay on this device. This cannot be undone.</p>
+          </Ask>
+        </>
       )}
-      {(state === 'saved' || state === 'waiting') && sure && (
-        <div className="notice stack">
-          <p>Delete the copy in Google Drive and sign out? This cannot be undone. Your pages stay on this phone.</p>
-          <button className="text-button" type="button" onClick={() => { setSure(false); void drive.leave(true); }}>Yes, delete the copy</button>
-          <button className="text-button" type="button" onClick={() => setSure(false)}>Keep it</button>
-        </div>
-      )}
-      {state === 'off' && <a className="small" href="/privacy/">Privacy</a>}
     </section>
   );
 }
@@ -58,7 +75,7 @@ export function DriveReturn({ drive }: { drive: Drive }) {
   if (state === 'hidden') return null;
   return (
     <section className="keep stack" aria-label="Google Drive">
-      {state === 'saving' || state === 'saved' || state === 'waiting' ? (
+      {signedIn(state) ? (
         <p role="status">{state === 'saving' ? 'Looking for your garden' : state === 'saved' ? 'You are signed in. No saved garden here yet.' : 'Google Drive could not be reached. You can still write.'}</p>
       ) : (
         <>

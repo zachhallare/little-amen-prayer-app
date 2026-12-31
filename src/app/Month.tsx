@@ -4,6 +4,7 @@ import { daysIn, fromDay, fullDay, monthName, monthOf, shiftDay, shiftMonth } fr
 import { BUD, FLOWER_OF, SEPAL } from '../lib/garden';
 import { FlowerIcon, Grass, groundLift } from './Garden';
 import { useBox } from './Growing';
+import { Icon } from './Icon';
 
 interface Props {
   month: string;
@@ -82,7 +83,7 @@ export function Month({ month, today, feelings, onMonth, onOpen, onTrash }: Prop
         <p className="quiet" role="status">{empty ? (month === last ? `The first flower of ${monthName(month)} can grow today.` : `${monthName(month)} was a quiet month. Gardens rest too.`) : ''}</p>
       </div>
       <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>
-      {onTrash && <button className="text-button" type="button" onClick={onTrash}>Trash</button>}
+      {onTrash && <button className="soft" type="button" onClick={onTrash}><Icon name="bin" />Trash</button>}
     </main>
   );
 }

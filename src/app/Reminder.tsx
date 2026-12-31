@@ -3,6 +3,7 @@ import { shiftDay, toDay } from '../lib/dates';
 import { db } from '../lib/db';
 import { isIos } from '../lib/device';
 import { calendarFile, googleLink, isTime } from '../lib/reminder';
+import { Icon } from './Icon';
 
 const KEY = 'reminder', EVENING = '21:00', FILE = 'little-amen.ics';
 const NOTES = {
@@ -12,19 +13,33 @@ const NOTES = {
   offline: 'If your calendar did not open, try again when you are online.',
 };
 
-/** A daily reminder in the person's own calendar. The time is remembered, but only their calendar knows if it was really added. */
-export function Reminder() {
-  const [was, setWas] = useState<string | null>(); // The time added before. Undefined until it has been looked up.
-  const [time, setTime] = useState(EVENING);
-  const [note, setNote] = useState<keyof typeof NOTES>();
+/** The time that was added before, or null. Undefined until it has been looked up. */
+export function useReminder(): string | null | undefined {
+  const [known, setKnown] = useState<string | null>();
   useEffect(() => {
     db.settings.get(KEY).then((s) => {
-      const known = typeof s?.value === 'string' && isTime(s.value) ? s.value : null;
-      if (known) setTime(known);
-      setWas(known);
-    }, () => setWas(null));
+      setKnown(typeof s?.value === 'string' && isTime(s.value) ? s.value : null);
+    }, () => setKnown(null));
   }, []);
-  if (was === undefined) return null;
+  return known;
+}
+
+/** On the finished page, until a reminder has been added. After that it is in settings. */
+export function Reminder() {
+  if (useReminder() !== null) return null;
+  return (
+    <details>
+      <summary className="soft"><Icon name="bell" />Get a daily reminder<Icon name="down" /></summary>
+      <ReminderForm known={null} />
+    </details>
+  );
+}
+
+/** A daily reminder in the person's own calendar. The time is remembered, but only their calendar knows if it was really added. */
+export function ReminderForm({ known }: { known: string | null }) {
+  const [was, setWas] = useState(known);
+  const [time, setTime] = useState(known ?? EVENING);
+  const [note, setNote] = useState<keyof typeof NOTES>();
 
   const first = shiftDay(toDay(new Date()), 1), ios = isIos();
   // On an iPhone a link opens Safari, which cannot see the pages kept by the home screen app.
@@ -58,21 +73,18 @@ export function Reminder() {
   }
 
   return (
-    <details>
-      <summary className="text-button">{was ? 'Change your reminder' : 'Get a daily reminder'}</summary>
-      <div className="reminder">
-        <label className="when">Every day at<input type="time" required value={time} onChange={(e) => { setTime(e.target.value); setNote(undefined); }} /></label>
-        {was && time !== was && <p className="small">Delete the old one in your calendar first, or both will ring.</p>}
-        <fieldset className="calendars">
-          <legend className="small">Add it to your calendar</legend>
-          <div>
-            <a className="choice" href={googleLink(isTime(time) ? time : EVENING, first, link)} target="_blank" rel="noopener" onClick={open}>Google</a>
-            <button className="choice" type="button" onClick={() => void give()}>Apple</button>
-            <button className="choice" type="button" onClick={() => void give()}>Outlook</button>
-          </div>
-        </fieldset>
-        <p className="rubric" role="status">{note && NOTES[note]}</p>
-      </div>
-    </details>
+    <div className="reminder">
+      <label className="when">Every day at<input type="time" required value={time} onChange={(e) => { setTime(e.target.value); setNote(undefined); }} /></label>
+      {was && time !== was && <p className="small">Delete the old one in your calendar first, or both will ring.</p>}
+      <fieldset className="calendars">
+        <legend className="small">Add it to your calendar</legend>
+        <div>
+          <a className="choice" href={googleLink(isTime(time) ? time : EVENING, first, link)} target="_blank" rel="noopener" onClick={open}>Google</a>
+          <button className="choice" type="button" onClick={() => void give()}>Apple</button>
+          <button className="choice" type="button" onClick={() => void give()}>Outlook</button>
+        </div>
+      </fieldset>
+      <p className="rubric" role="status">{note && NOTES[note]}</p>
+    </div>
   );
 }

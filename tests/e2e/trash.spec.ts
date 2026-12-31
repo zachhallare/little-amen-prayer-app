@@ -51,6 +51,7 @@ test('a deleted page leaves the week and the month, and the trash can be found f
   await week.getByRole('button', { name: /29/ }).click();
   await expect(page.locator('.kept')).toHaveText('Going');
   await button(page, 'Delete').click();
+  await expect(heading(page, 'Trash')).toBeVisible();
   await button(page, 'See all of December').click();
   await expect(button(page, /December 28, Sad/)).toBeVisible();
   await expect(button(page, /December 29/)).toHaveCount(0);
@@ -75,7 +76,8 @@ test('the trash can still be reached when every page is in it', async ({ page })
   await expect(button(page, /See all of/)).toHaveCount(0);
   await button(page, "Open today's page").click();
   await expect(page.locator('#line')).toBeVisible();
-  await button(page, 'Trash').click();
+  await button(page, 'Settings').click();
+  await button(page, 'Open the trash').click();
   await button(page, /^Restore/).click();
   await expect(page.locator('.kept')).toHaveText('The only one');
 });

@@ -9,19 +9,22 @@ import { pastDay } from '../lib/past';
 import { gardenOn, inARow, type GardenState } from '../lib/streak';
 import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
+import { setTheme } from '../lib/theme';
 import { FlowerIcon, Garden } from './Garden';
 import { DriveCard, DriveReturn } from './DriveCard';
 import { Growing } from './Growing';
+import { Icon } from './Icon';
 import { Meadow } from './Meadow';
 import { Month } from './Month';
 import { Reminder } from './Reminder';
+import { Erased, Settings, type Leftover } from './Settings';
 import { Trash } from './Trash';
 import { Week } from './Week';
 import { YourWeek } from './YourWeek';
 import { startOffline } from './offline';
 import { useDrive, type Drive } from './useDrive';
 
-type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'month' | 'week' | 'trash';
+type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'month' | 'week' | 'trash' | 'settings' | 'erased';
 
 // Read once at the start, because the address is tidied straight after signing in.
 const backFromGoogle = new URLSearchParams(location.search).has('google');
@@ -39,6 +42,8 @@ export function Journal() {
   const [editing, setEditing] = useState(false);
   /** The date when this page was opened. */
   const openedOn = useRef(day);
+  const [left, setLeft] = useState<Leftover>({ reminder: false, signOut: false });
+  const tabs = useRef<BroadcastChannel>(undefined);
 
   const openDay = useCallback(async (next: string) => {
     const today = toDay(new Date());
@@ -62,6 +67,14 @@ export function Journal() {
       await clearOldTrash().catch(() => undefined); // Old pages are already hidden, and the next start tries again.
     })().catch(() => setStep('blocked'));
   }, [openDay]);
+
+  // Once everything is deleted in one tab, no other tab goes on showing it, or saves the line it was in the middle of.
+  useEffect(() => {
+    if (!('BroadcastChannel' in window)) return;
+    const channel = tabs.current = new BroadcastChannel('little-amen');
+    channel.onmessage = () => { db.close(); location.reload(); };
+    return () => channel.close();
+  }, []);
 
   // Pages from Google Drive join in quietly. Only a page that turns out to be finished already is reopened.
   const drive = useDrive(() => void (async () => {
@@ -88,7 +101,7 @@ export function Journal() {
 
   // One soft gust once the page has settled, to show that the flowers move.
   useEffect(() => {
-    if (!['write', 'done', 'month', 'week', 'trash'].includes(step)) return;
+    if (!['write', 'done', 'month', 'week', 'trash', 'settings'].includes(step)) return;
     const timer = setTimeout(gust, 1500);
     return () => clearTimeout(timer);
   }, [step, day]);
@@ -106,13 +119,16 @@ export function Journal() {
 
   const sunday = hasWeek(today, kept), thisWeek = day > shiftDay(today, -7);
   const openTrash = () => { openedOn.current = today; setStep('trash'); };
+  /** The flower a button wears: -1 is the latest page up to the open day, -2 the one before it. */
+  const written = [...kept.keys()].filter((d) => d <= day).sort();
+  const worn = (at: -1 | -2) => FLOWER_OF[kept.get(written.at(at) ?? written[0] ?? '') ?? 'grateful'];
   const strip = (
     <div className="days">
       {thisWeek && <Week entries={entries} day={day} onOpen={open} />}
       <div className="ways">
-        {sunday && thisWeek && <button className="text-button" type="button" onClick={() => { openedOn.current = today; setStep('week'); }}>See your week</button>}
-        {kept.size > 0 && <button className="text-button" type="button" onClick={() => { openedOn.current = today; setMonth(monthOf(day)); setStep('month'); }}>See all of {monthName(monthOf(day))}</button>}
-        {kept.size === 0 && trash.length > 0 && <button className="text-button" type="button" onClick={openTrash}>Trash</button>}
+        {sunday && thisWeek && <button className="soft" type="button" onClick={() => { openedOn.current = today; setStep('week'); }}><FlowerIcon kind={worn(-2)} edged />See your week</button>}
+        {kept.size > 0 && <button className="soft" type="button" onClick={() => { openedOn.current = today; setMonth(monthOf(day)); setStep('month'); }}><FlowerIcon kind={worn(-1)} edged />See all of {monthName(monthOf(day))}</button>}
+        <button className="soft" type="button" onClick={() => setStep('settings')}><Icon name="settings" />Settings</button>
       </div>
     </div>
   );
@@ -152,6 +168,18 @@ export function Journal() {
     drive.save();
   }
 
+  async function erase(copyToo: boolean) {
+    const reminder = Boolean(await db.settings.get('reminder'));
+    setLeft({ reminder, signOut: false });
+    await drive.erase(copyToo, () => setLeft((l) => ({ ...l, signOut: true })));
+    setTheme(undefined);
+    tabs.current?.postMessage('erased');
+    setEntry(undefined);
+    setEntries([]);
+    setTrash([]);
+    setStep('erased');
+  }
+
   return (
     <div className="book">
       {step === 'loading' && <main className="sheet plain" aria-busy="true"><p className="small">Opening your journal</p></main>}
@@ -167,7 +195,9 @@ export function Journal() {
       {step === 'month' && <Month month={month} today={today} feelings={kept} onMonth={setMonth} onOpen={open} onTrash={trash.length ? openTrash : undefined} />}
       {step === 'week' && <YourWeek today={today} entries={entries} feelings={kept} onOpen={open} />}
       {step === 'trash' && <Trash today={today} pages={trash} writing={new Set(entries.filter((e) => e.status === 'draft' && e.line_text.trim()).map((e) => e.entry_date))}
-        month={kept.size ? month : undefined} onRestore={restore} onMonth={() => setStep('month')} onOpen={open} />}
+        month={kept.size ? month : undefined} flower={worn(-1)} onRestore={restore} onMonth={() => setStep('month')} onOpen={open} />}
+      {step === 'settings' && <Settings pages={kept.size} deleted={trash.length} drive={drive} onTrash={openTrash} onErase={erase} onToday={() => open(toDay(new Date()))} />}
+      {step === 'erased' && <Erased left={left} onStart={() => open(toDay(new Date()))} />}
     </div>
   );
 }
@@ -199,7 +229,7 @@ function Install({ onSkip }: { onSkip: () => void }) {
         <li>Choose "Add to Home Screen".</li>
         <li>Open it from there.</li>
       </ol>
-      <button className="text-button push" type="button" onClick={onSkip}>Write in the browser anyway</button>
+      <button className="soft push" type="button" onClick={onSkip}>Write in the browser anyway</button>
     </main>
   );
 }
@@ -268,7 +298,7 @@ function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onO
       {garden.health === 'dry' && (
         <div className="dry">
           <p>Your garden dried out. {garden.canRevive ? 'Fill in yesterday to bring it back.' : 'Pray today to grow a new one.'} Your lines are safe.</p>
-          {garden.canRevive && day === toDay(new Date()) && <button className="text-button" type="button" onClick={() => onOpen(shiftDay(day, -1))}>Fill in yesterday</button>}
+          {garden.canRevive && day === toDay(new Date()) && <button className="soft" type="button" onClick={() => onOpen(shiftDay(day, -1))}><Icon name="edit" />Fill in yesterday</button>}
         </div>
       )}
       <fieldset className="feelings">
@@ -308,7 +338,7 @@ function Deleted({ writing, onRestore }: { writing: boolean; onRestore: () => Pr
     <div className="dry">
       <p>You deleted a page from this day. A new one will replace it.</p>
       {failed && <p className="notice" role="alert">This page could not be restored. Please try again.</p>}
-      <button className="text-button" type="button" onClick={() => { setFailed(false); onRestore().catch(() => setFailed(true)); }}>{writing ? 'Restore it instead of this line' : 'Restore it'}</button>
+      <button className="soft" type="button" onClick={() => { setFailed(false); onRestore().catch(() => setFailed(true)); }}><Icon name="restore" />{writing ? 'Restore it instead of this line' : 'Restore it'}</button>
     </div>
   );
 }
@@ -332,7 +362,7 @@ function NotSaved({ line }: { line: string }) {
   return (
     <div className="notice stack" role="alert">
       <p>Your line could not be saved. Copy it before you leave.</p>
-      <button className="text-button" type="button" onClick={() => void navigator.clipboard.writeText(line).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy my line'}</button>
+      <button className="soft" type="button" onClick={() => void navigator.clipboard.writeText(line).then(() => setCopied(true), () => setCopied(false))}><Icon name={copied ? 'done' : 'copy'} />{copied ? 'Copied' : 'Copy my line'}</button>
     </div>
   );
 }
@@ -359,7 +389,7 @@ function EditLine({ entry, onSaved, onClose }: { entry: Entry; onSaved: (e: Entr
       <p className="rubric" role="status">{asked && !text ? 'Write a line.' : ''}</p>
       <div className="pair">
         <button className="button" type="submit">Save</button>
-        <button className="text-button" type="button" onClick={onClose}>Cancel</button>
+        <button className="soft" type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>
   );
@@ -397,13 +427,13 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
       <div className="body">
       <div className="prayer" key={said}>{body.map((p) => <p key={p}>{p}</p>)}</div>
       {said < 0 && <p className="small">{prayer.source}</p>}
-      {said < 0 && heavy && <p className="small"><a href="/talk/">Need to talk to someone?</a></p>}
+      {said < 0 && heavy && <a className="soft" href="/talk/"><Icon name="talk" />Need to talk to someone?</a>}
       <div className="stack actions">
         {failed && <p className="notice" role="alert">Your page could not be saved. Press Amen again.</p>}
         <button className="button" type="button" disabled={turning} onClick={() => (said === 3 ? void amen() : setSaid(said + 1))}>
           {said === 3 ? 'Amen' : 'Next'}
         </button>
-        <button className="text-button" type="button" disabled={turning} onClick={() => (said < 0 ? onBack() : setSaid(said - 1))}>Back</button>
+        <button className="soft" type="button" disabled={turning} onClick={() => (said < 0 ? onBack() : setSaid(said - 1))}><Icon name="back" />Back</button>
       </div>
       </div>
     </main>
@@ -427,7 +457,7 @@ function Done({ drive, entry, past, week, garden, feelings, missedYesterday, onO
           {mode === 'edit' ? <EditLine entry={entry} onSaved={(e) => { onChanged(e); close('saved'); }} onClose={() => close('read')} /> : (
             <>
               <p dir="auto" className="kept" data-long={entry.line_text.length > 90}>{entry.line_text}</p>
-              <p className="after"><button ref={edit} className="text-button" type="button" onClick={() => { setFailed(false); setMode('edit'); }}>Edit</button><button className="text-button" type="button" onClick={() => { setFailed(false); onDelete().catch(() => setFailed(true)); }}>Delete</button><span role="status">{mode === 'saved' ? 'Saved' : ''}</span></p>
+              <p className="after"><button ref={edit} className="soft" type="button" onClick={() => { setFailed(false); setMode('edit'); }}><Icon name="edit" />Edit</button><button className="soft" type="button" onClick={() => { setFailed(false); onDelete().catch(() => setFailed(true)); }}><Icon name="bin" />Delete</button><span role="status">{mode === 'saved' ? 'Saved' : ''}</span></p>
               {failed && <p className="notice" role="alert">This page could not be deleted. Please try again.</p>}
             </>
           )}
@@ -444,8 +474,8 @@ function Done({ drive, entry, past, week, garden, feelings, missedYesterday, onO
       )}
       <div className="stack push next">
         {entry.entry_date !== today && <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>}
-        {entry.entry_date === today && missedYesterday && <button className="text-button" type="button" onClick={() => onOpen(yesterday)}>Fill in yesterday</button>}
-        {onUpdate && <button className="text-button" type="button" onClick={onUpdate}>Update Little Amen</button>}
+        {entry.entry_date === today && missedYesterday && <button className="soft" type="button" onClick={() => onOpen(yesterday)}><Icon name="edit" />Fill in yesterday</button>}
+        {onUpdate && <button className="soft" type="button" onClick={onUpdate}><Icon name="again" />Update Little Amen</button>}
         {entry.entry_date === today && <Reminder />}
       </div>
       <DriveCard drive={drive} />
