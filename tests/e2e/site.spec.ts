@@ -147,10 +147,23 @@ test('asks nobody else for anything, and sets no cookies', async ({ page, contex
   expect([others, errors, await context.cookies()]).toEqual([[], [], []]);
 });
 
+test('the preview server never gives out a file from outside the site', async ({ request }) => {
+  for (const path of ['/%2F.%2F..%2F.dev.vars.example', '/..%5C.dev.vars.example', '/%2e%2e%2fpackage.json']) expect((await request.get(path)).status(), path).toBe(404);
+});
+
+test('only the contact page may load the bot check', async ({ request }) => {
+  for (const path of [...ALL, '/app/', '/thank-you/']) {
+    const policy = (await request.get(path)).headers()['content-security-policy']!;
+    expect(policy, path).toContain("default-src 'none'");
+    expect(policy.includes('challenges.cloudflare.com'), path).toBe(path === PAGES.contact.href);
+    expect(policy.includes('unsafe'), path).toBe(false);
+  }
+});
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`accessible and never scrolls sideways, ${colorScheme}`, () => {
     test.use({ colorScheme });
-    for (const path of ALL) {
+    for (const path of [...ALL, '/thank-you/']) {
       test(path, async ({ page }) => {
         await page.goto(path);
         for (const width of [320, 360, 390, 768, 1280]) {

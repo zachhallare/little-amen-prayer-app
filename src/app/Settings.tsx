@@ -41,6 +41,8 @@ export function Settings({ pages, deleted, drive, onTrash, onErase, onToday }: P
         </section>
         <section className="keep stack" aria-label="Your data">
           <Erase pages={pages} drive={drive} onErase={onErase} />
+          {/* On its own page, so the bot check never loads next to the journal. */}
+          <a className="soft" href="/contact/"><Icon name="talk" />Send feedback</a>
           <a className="soft" href="/privacy/"><Icon name="lock" />Privacy</a>
         </section>
         <div className="stack actions"><button className="button" type="button" onClick={onToday}>Open today's page</button></div>

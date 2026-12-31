@@ -19,16 +19,17 @@ It is a simple web app made for phones first. It can be added to the home screen
 
 ## Status
 
-As of December 31, 2026, the app is online for testing. It has not launched.
+As of January 1, 2027, the app is online for testing. It has not launched.
 
-- **Public pages:** Home, How it works, The prayers, Questions, About, Contact, Terms, Privacy, an install guide, Need to talk to someone, and the 404 page. They are built and tested, and go online with the next push. They share a header, breadcrumbs, a start button that stays in reach, and a sitemap.
+- **Public pages:** Home, How it works, The prayers, Questions, About, Contact, Terms, Privacy, an install guide, Need to talk to someone, and the 404 page. They are online. They share a header, breadcrumbs, a start button that stays in reach, and a sitemap.
+- **Feedback form:** on the Contact page. It is built and tested, and its accounts are set up: see [docs/feedback-setup.md](docs/feedback-setup.md). A real message through the live site still has to be checked.
 - **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is online.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
 - **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
 - **Before launch:** check all 900 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`. Have a qualified person check Terms and Privacy, and confirm that the 10 prayers marked "Believed public domain, to be confirmed" are free to use.
 - **Done:** all 900 prayers, 100 for each feeling.
-- **Next:** the feedback form, then analytics on the public pages and error reports.
+- **Next:** analytics on the public pages and error reports.
 
 ## Run it
 
@@ -51,11 +52,17 @@ The sign-in button stays hidden until it is set up. Follow [docs/google-setup.md
 
 When two devices have a finished page for the same day, the later one is kept. Deleting and restoring count as changes too, so an old copy cannot bring a deleted page back. After 30 days the words of a deleted page are removed from every device and from Google Drive the next time the app opens there, and only its date and the time it was deleted stay as a marker. A copy in Google Drive that the app cannot fully read is never overwritten.
 
+## Feedback form
+
+A message goes from the Contact page to `/api/feedback`, which emails it with Resend. Follow [docs/feedback-setup.md](docs/feedback-setup.md) to set up its accounts. If one is missing, sending fails with a message that shows the contact address instead.
+
+The server checks three things in order and stops at the first problem: at most 5 attempts in 15 minutes per visitor, then Cloudflare Turnstile, then the fields. The count can lag for up to a minute between Cloudflare's locations, so a fast burst can get a few more through to the bot check. Nothing about the message or its writer is stored or logged.
+
 ## Check it
 
 ```
 npm run check      # types
-npm test           # storage, dates, prayers, streaks, swaying, reminders, past lines, trash, deleting everything, sign-in and joining copies
+npm test           # storage, dates, prayers, streaks, swaying, reminders, past lines, trash, deleting everything, sign-in, feedback and joining copies
 npx playwright install chromium webkit
 npm run build && npm run test:e2e
 ```
@@ -82,15 +89,16 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/lib/db.ts`: on-device storage. Never edit a released database version, add a new one.
 - `src/lib/drive.ts`: saves finished pages to Google Drive and joins them with this device. "Delete everything" is here too (`eraseAll`), so that a save that is still running can never put pages back. `src/app/useDrive.ts` and `src/app/DriveCard.tsx` are its screens.
 - `src/lib/reminder.ts`: writes the calendar file and the Google Calendar link. `src/app/Reminder.tsx` is its screen.
-- `server/google.ts`: the sign-in. `server/reminder.ts`: the same calendar file at a real address, because an iPhone home screen app may not open a file made by the page. It gets a time and a date and keeps nothing. These two are the only server code, and neither receives journal text. Cloudflare runs them through `functions/api/`.
+- `server/google.ts`: the sign-in. `server/reminder.ts`: the same calendar file at a real address, because an iPhone home screen app may not open a file made by the page. It gets a time and a date and keeps nothing. `server/feedback.ts`: the feedback form. These three are the only server code, and none receives journal text. Cloudflare runs them through `functions/api/`.
 - `tests/samples.ts`: the made-up journals for `?data=` and the tests. `src/app/Samples.tsx` is the switch.
-- `docs/google-setup.md`: how to switch on Google sign-in
+- `docs/google-setup.md`: how to switch on Google sign-in. `docs/feedback-setup.md`: the same for the feedback form.
 - `src/content/prayers.json`: the 900 prayers, 100 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read all 900. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
 - `src/lib/content.ts`: the 9 feelings, in the order of the grid. Never change an id, because saved pages use it. Guilty keeps its old id, `sorry`.
 - `src/layouts/Site.astro`: the header, breadcrumb data, start button and footer around every public page. Its styles are in `src/styles/site.css`, which the journal does not load.
 - `src/lib/site.ts`: the contact address, the owner, the minimum age, the date on Terms and Privacy, and the list of public pages. The menus and the sitemap are made from that list. Change the date whenever the meaning of Terms or Privacy changes.
+- `src/app/contact.ts`: the feedback form in the browser. It fetches Cloudflare's bot check only once someone starts writing. `src/lib/feedback.ts` holds the limits that the form and the server share.
 - `src/lib/faq.ts`: the questions and answers. The page and the data for search engines both use them.
 - `src/components/Flowers.astro`: draws each flower once per page, and every other drawing on the page points to it. Without it, How it works is more than twice as big.
 - `src/pages/privacy.astro`: must match what the app really sends. Update it in the same change as anything new that leaves the device.
 - `src/pages/storage-test.astro`: the Phase 0 iPhone test, at `/storage-test/`
-- `public/_headers`: security headers for Cloudflare Pages
+- `public/_headers`: security headers for Cloudflare Pages. Only `/contact/` may load anything from Cloudflare's bot check.

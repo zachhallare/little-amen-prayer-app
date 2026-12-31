@@ -3,10 +3,10 @@ import Site from '../layouts/Site.astro';
 import Crumbs from '../components/Crumbs.astro';
 import Onward from '../components/Onward.astro';
 import StillGarden from '../components/StillGarden.astro';
-import { CONTACT, REPLY } from '../lib/site';
+import { CONTACT, REPLY, TURNSTILE_SITE_KEY } from '../lib/site';
 const [name, host] = CONTACT.split('@');
 ---
-<Site page="contact" title="Contact | Little Amen" description="Write to the person who makes Little Amen. Every message gets a reply within 3 days.">
+<Site page="contact" title="Contact | Little Amen" description="Write to the person who makes Little Amen about a bug, a question or a mistake in a prayer.">
   <main class="sheet short">
     <header class="hero">
       <Crumbs page="contact" />
@@ -15,9 +15,37 @@ const [name, host] = CONTACT.split('@');
     </header>
     <div class="body text">
       <section>
-        <a class="address" href={`mailto:${CONTACT}`}>{name}<wbr />@{host}</a>
         <p>Tell me what broke, what confused you, or which prayer has a mistake in it. I read everything myself and answer {REPLY}.</p>
         <p>Please leave your journal lines out of it. I don't need them to help you.</p>
+      </section>
+      {TURNSTILE_SITE_KEY && (
+        <form class="write" novalidate data-start>
+          <div>
+            <label class="label" for="message">Your message</label>
+            <textarea id="message" name="message" rows="6" required aria-describedby="message-wrong"></textarea>
+            <p class="wrong" id="message-wrong" aria-live="polite"></p>
+            <p class="small" id="room" aria-live="polite"></p>
+          </div>
+          <div>
+            <label class="label" for="email">Your email address</label>
+            <input id="email" name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" aria-describedby="email-why email-wrong" />
+            <p class="wrong" id="email-wrong" aria-live="polite"></p>
+            <p class="small" id="email-why">Optional. I only use it to answer you.</p>
+          </div>
+          <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off" /></div>
+          <div class="person"></div>
+          <div class="failed" hidden>
+            <p role="alert"></p>
+            <p>Your message is still here. You can also send it to <a href={`mailto:${CONTACT}`}>{name}<wbr />@{host}</a>.</p>
+          </div>
+          <button class="button" type="submit">Send</button>
+          <p class="small" role="status"></p>
+          <p class="small">Cloudflare checks that you are a person, and Resend delivers the message to my inbox. <a href="/privacy/#email">What happens to it</a></p>
+        </form>
+      )}
+      <section>
+        <h2>{TURNSTILE_SITE_KEY ? 'Or use your own email' : 'My email address'}</h2>
+        <a class="address" href={`mailto:${CONTACT}`}>{name}<wbr />@{host}</a>
       </section>
       <section>
         <h2>If you are having a hard time</h2>
@@ -26,4 +54,5 @@ const [name, host] = CONTACT.split('@');
       <Onward to={['faq', 'privacy']} />
     </div>
   </main>
+  <script>import '../app/contact';</script>
 </Site>

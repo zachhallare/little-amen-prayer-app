@@ -1,0 +1,21 @@
+---
+import Site from '../layouts/Site.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+import { REPLY } from '../lib/site';
+---
+<Site title="Thank you | Little Amen" description="Your message is on its way." noindex>
+  <main class="sheet short">
+    <header class="hero">
+      <h1>Thank you for writing</h1>
+      <StillGarden seed="thanks" feeling="grateful" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body text">
+      <section>
+        <p>Your message is on its way to my inbox. If you left your email address, I'll answer {REPLY}. If you didn't, I still read it, but I can't write back.</p>
+        <p>Having a hard time? Please don't wait for my answer. <a href="/talk/">Here is how to reach someone now.</a></p>
+      </section>
+      <Onward to={['faq', 'prayers']} />
+    </div>
+  </main>
+</Site>

@@ -1,4 +1,6 @@
-# Copy to .dev.vars and fill in. Never commit .dev.vars. See docs/google-setup.md
+# Copy to .dev.vars and fill in. Never commit .dev.vars. See docs/google-setup.md and docs/feedback-setup.md
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 COOKIE_KEY=
+TURNSTILE_SECRET_KEY=
+RESEND_API_KEY=

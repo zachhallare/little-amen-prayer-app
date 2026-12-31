@@ -15,8 +15,8 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['iPhone 13'] } },
   ],
   webServer: [
-    { command: 'node tests/fake-google.mjs', port: PORT + 1000, reuseExistingServer: false, env: { PORT: String(PORT + 1000) } },
+    { command: 'node tests/fake-services.mjs', port: PORT + 1000, reuseExistingServer: false, env: { PORT: String(PORT + 1000) } },
     { command: 'node scripts/serve.mjs', port: PORT, reuseExistingServer: false,
-      env: { PORT: String(PORT), FAKE_GOOGLE: `http://localhost:${PORT + 1000}`, GOOGLE_CLIENT_ID: 'test-id', GOOGLE_CLIENT_SECRET: 'test-only', COOKIE_KEY: 'only-for-tests-only-for-tests-only-for-tests' } },
+      env: { PORT: String(PORT), FAKE_SERVICES: `http://localhost:${PORT + 1000}`, GOOGLE_CLIENT_ID: 'test-id', GOOGLE_CLIENT_SECRET: 'test-only', COOKIE_KEY: 'only-for-tests-only-for-tests-only-for-tests', TURNSTILE_SECRET_KEY: 'test-only', RESEND_API_KEY: 'test-only' } },
   ],
 });

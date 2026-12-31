@@ -46,11 +46,15 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
         <h2>{name.visits}</h2>
         <p>The site runs on Cloudflare. To send you a page, Cloudflare receives your IP address, your browser type and the address of the page, and it uses them to keep the site working and block attacks. If a page fails to load, your browser may report that to Cloudflare. <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare's privacy policy</a> explains more.</p>
         <p>There are no ads and no tracking cookies. If you sign in with Google, there are two cookies. One protects the sign-in and lasts 10 minutes. The other keeps you signed in for up to a year after you last used it, or until you sign out. Your dark mode choice is kept in your browser too.</p>
-        <p>Cloudflare and Google work in many countries, so this data may be handled outside yours.</p>
+        <p>Cloudflare, Google and Resend work in many countries, so this data may be handled outside yours.</p>
       </section>
       <section id="email">
         <h2>{name.email}</h2>
-        <p>I get your email address and whatever you put in the message. I use them to answer you and to fix what you told me about, and they are stored in my Gmail account, so Google's privacy policy applies there too. Please don't send me your journal lines.</p>
+        <p>I get whatever you put in the message, and your email address if you give it. I use them to answer you and to fix what you told me about, and they are stored in my Gmail account, so Google's privacy policy applies there too. Please don't send me your journal lines.</p>
+        <h3>If you use the form</h3>
+        <p>Your message goes through my server at Cloudflare, which keeps no copy. A service called Resend then emails it to me and keeps its own copy for 30 days. <a href="https://resend.com/legal/privacy-policy" rel="noopener noreferrer">Resend's privacy policy</a> explains more.</p>
+        <p>When you start writing, a tool from Cloudflare called Turnstile checks that you are a person and not a bot. It uses your IP address and technical details about your browser. Cloudflare also learns from them to spot bots better, as <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer">Turnstile's privacy policy</a> says.</p>
+        <p>To stop spam, my server counts how often you press Send. It keeps that count under a scrambled code made from your IP address, and deletes both after about 15 minutes. Its log says only whether a message was sent and when.</p>
       </section>
       <section id="kept">
         <h2>{name.kept}</h2>
@@ -58,7 +62,8 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
           <div><dt>Your pages</dt><dd>Until you delete them, or your browser's data is cleared</dd></div>
           <div><dt>Deleted pages</dt><dd>30 days in the trash. After that only the date and the time of deletion stay</dd></div>
           <div><dt>The Google Drive copy</dt><dd>Until you delete it</dd></div>
-          <div><dt>Messages to me</dt><dd>Up to 12 months</dd></div>
+          <div><dt>Messages to me</dt><dd>Up to 12 months in my inbox. If you used the form, also 30 days at Resend</dd></div>
+          <div><dt>The count of times you pressed Send</dt><dd>About 15 minutes</dd></div>
         </dl>
       </section>
       <section id="remove">
