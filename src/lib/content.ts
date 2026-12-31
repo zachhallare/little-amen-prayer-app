@@ -1,5 +1,3 @@
-import raw from '../content/prayers.json';
-
 /** In the order of the 3 by 3 grid. Ids are kept in saved pages, so never change one. */
 export const FEELINGS = [
   { id: 'joyful', label: 'Joyful' },
@@ -28,8 +26,14 @@ export interface Prayer {
   retired: boolean;
 }
 
-export const PRAYERS = raw as Prayer[];
-export const prayerById = (id: string) => PRAYERS.find((p) => p.id === id);
+let prayers: Prayer[] = [];
+/** The prayers are a file of their own, so the journal opens just as fast however many there are. The offline copy includes it. */
+export async function loadPrayers(): Promise<Prayer[]> {
+  if (!prayers.length) prayers = (await import('../content/prayers.json')).default as Prayer[];
+  return prayers;
+}
+/** Only finds a prayer after `loadPrayers`. */
+export const prayerById = (id: string) => prayers.find((p) => p.id === id);
 export const feelingLabel = (id: FeelingId) => FEELINGS.find((f) => f.id === id)!.label;
 
 export const HAIL_MARY = [

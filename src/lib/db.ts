@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import { PRAYERS, type FeelingId, type Prayer } from './content';
+import { loadPrayers, type FeelingId, type Prayer } from './content';
 
 export const LINE_MAX = 200;
 /** How long a deleted page can be restored. */
@@ -168,7 +168,7 @@ export async function clearOldTrash(d = db): Promise<void> {
 
 /** The prayer for this feeling that was shown longest ago. Unseen prayers come first, in list order. */
 export async function pickPrayer(feeling: FeelingId, day: string, d = db): Promise<Prayer> {
-  const choices = PRAYERS.filter((p) => p.feeling_id === feeling && !p.retired);
+  const choices = (await loadPrayers()).filter((p) => p.feeling_id === feeling && !p.retired);
   const past = await d.entries
     .where('[feeling_id+entry_date]')
     .between([feeling, Dexie.minKey], [feeling, Dexie.maxKey])

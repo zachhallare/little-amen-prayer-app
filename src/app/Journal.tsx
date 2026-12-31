@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { FEELINGS, GLORY_BE, HAIL_MARY, feelingLabel, prayerById, type FeelingId } from '../lib/content';
+import { FEELINGS, GLORY_BE, HAIL_MARY, feelingLabel, loadPrayers, prayerById, type FeelingId } from '../lib/content';
 import { fullDay, longDay, monthName, monthOf, shiftDay, toDay } from '../lib/dates';
 import { FLOWER_OF } from '../lib/garden';
 import { LINE_MAX, changeLine, clearOldTrash, db, getEntry, getJournal, pickPrayer, putDraft, putEntry, restoreEntry, trashEntry, type Entry } from '../lib/db';
@@ -64,6 +64,7 @@ export function Journal() {
       const signedIn = backFromGoogle || Boolean(await db.settings.get('google'));
       if (empty && !signedIn && isIos() && !isStandalone()) setStep('install');
       else await openDay(toDay(new Date()));
+      void loadPrayers().catch(() => undefined); // Ready before anyone presses Pray, which tries again if this fails.
       await clearOldTrash().catch(() => undefined); // Old pages are already hidden, and the next start tries again.
     })().catch(() => setStep('blocked'));
   }, [openDay]);
@@ -278,6 +279,7 @@ function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onO
     if (!feeling || !text) return;
     setBusy(true);
     try {
+      await loadPrayers();
       const same = entry?.prayer_id && entry.feeling_id === feeling ? entry.prayer_id : (await pickPrayer(feeling, day)).id;
       dirty.current = false;
       onPray(await putEntry(day, { feeling_id: feeling, line_text: text, prayer_id: same }));

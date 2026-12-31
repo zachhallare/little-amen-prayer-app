@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FEELINGS, PRAYERS } from '../../src/lib/content';
+import { FEELINGS, loadPrayers } from '../../src/lib/content';
 import { daysIn, fullDay, shiftDay, shiftMonth, toDay } from '../../src/lib/dates';
 import { JournalDB, getEntry, pickPrayer, putEntry } from '../../src/lib/db';
 
@@ -29,12 +29,28 @@ describe('dates', () => {
 });
 
 describe('prayers', () => {
-  it('has five for each feeling, with sources and no stray characters', () => {
-    for (const f of FEELINGS) expect(PRAYERS.filter((p) => p.feeling_id === f.id)).toHaveLength(5);
-    expect(new Set(PRAYERS.map((p) => p.id)).size).toBe(FEELINGS.length * 5);
-    for (const p of PRAYERS) {
+  it('has the same number for each feeling, in tens up to 100, with sources and no stray characters', async () => {
+    const prayers = await loadPrayers();
+    const each = prayers.filter((p) => !p.retired).length / FEELINGS.length;
+    expect(each % 10).toBe(0);
+    expect(each).toBeLessThanOrEqual(100);
+    for (const f of FEELINGS) expect(prayers.filter((p) => p.feeling_id === f.id && !p.retired)).toHaveLength(each);
+    expect(new Set(prayers.map((p) => p.id)).size).toBe(prayers.length);
+    for (const p of prayers) {
       expect(p.source && p.rights_basis).toBeTruthy();
       for (const line of p.body) expect(line).toMatch(/^[A-Za-z][A-Za-z ,.;:!?'-]+$/);
+    }
+  });
+  // Some psalms share a refrain of up to 16 words, so only a longer match counts.
+  it('never repeats a passage', async () => {
+    const seen = new Map<string, string>();
+    for (const p of await loadPrayers()) {
+      const words = p.body.join(' ').toLowerCase().replace(/[^a-z ]/g, '').split(/ +/);
+      for (let i = 0; i + 20 <= words.length; i++) {
+        const run = words.slice(i, i + 20).join(' ');
+        expect(seen.get(run) ?? p.id, run).toBe(p.id);
+        seen.set(run, p.id);
+      }
     }
   });
 });
@@ -59,15 +75,15 @@ describe('entries', () => {
 });
 
 describe('choosing a prayer', () => {
-  it('shows all five before repeating, then the one seen longest ago', async () => {
-    const seen: string[] = [];
-    for (let i = 0; i < 6; i++) {
+  it('shows every one before repeating, then the one seen longest ago', async () => {
+    const seen: string[] = [], all = (await loadPrayers()).filter((p) => p.feeling_id === 'sad').length;
+    for (let i = 0; i <= all; i++) {
       const day = shiftDay('2026-12-01', i);
       const p = await pickPrayer('sad', day, db);
       await putEntry(day, { feeling_id: 'sad', prayer_id: p.id }, db);
       seen.push(p.id);
     }
-    expect(new Set(seen.slice(0, 5)).size).toBe(5);
-    expect(seen[5]).toBe(seen[0]);
+    expect(new Set(seen.slice(0, all)).size).toBe(all);
+    expect(seen[all]).toBe(seen[0]);
   });
 });
