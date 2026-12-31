@@ -1,20 +1,86 @@
 ---
-import Page from '../layouts/Page.astro';
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+import { CONTACT, LEGAL_DATE, MIN_AGE, OWNER } from '../lib/site';
+const parts = [['who', 'Who is responsible'], ['journal', 'Your journal'], ['google', 'If you sign in with Google'], ['reminder', 'The daily reminder'], ['visits', 'When you visit the site'], ['email', 'If you write to me'], ['kept', 'How long things are kept'], ['remove', 'Removing your data'], ['rights', 'Your rights'], ['changes', 'Changes']] as const;
+const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], string>;
 ---
-<Page title="Privacy | Little Amen" description="Where your Little Amen pages are kept, and who can read them.">
-  <main class="sheet plain">
-    <h1>Privacy</h1>
-    <h2>Your pages stay with you</h2>
-    <p>What you write is kept on your phone. We have no database and never receive it. No ads, no tracking.</p>
-    <h2>If you sign in with Google</h2>
-    <p>This is optional. It saves a copy of your finished pages to a hidden folder in your own Google Drive, straight from your phone. Anyone who can open your Google account could reach it, and Google's privacy policy applies.</p>
-    <p>We cannot see your other files, your email or your contacts. An encrypted cookie in your browser keeps you signed in. Our server uses it to ask Google for permission to save, and does not store it.</p>
-    <h2>The daily reminder</h2>
-    <p>It lives in your own calendar, so we never send you anything. On an iPhone, our server makes the calendar file from the time you pick, and does not store it.</p>
-    <h2>Removing your data</h2>
-    <p><strong>One page:</strong> open it and press "Delete". You can restore it from the trash for 30 days. The next time you open Little Amen after that, its words are removed for good, from your phone and from Google Drive. Only the date stays, so that an old copy cannot bring the page back.</p>
-    <p><strong>In Google Drive:</strong> open "Settings", then press "Delete the Google Drive copy". Signing out alone keeps the copy.</p>
-    <p><strong>Everything on your phone:</strong> open "Settings", then press "Delete everything". It removes your pages, the trash and your settings at once. The copy in Google Drive stays unless you choose to delete it too, and a reminder has to be deleted in your calendar.</p>
-    <a class="button push" href="/app/">Open my journal</a>
+<Site page="privacy" title="Privacy | Little Amen" description="Where your Little Amen pages are kept, who can read them, what leaves your device, and how to remove it all.">
+  <main class="sheet short">
+    <header class="hero">
+      <Crumbs page="privacy" />
+      <h1>Privacy</h1>
+      <nav class="toc" aria-label="On this page"><ul>{parts.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ul></nav>
+      <StillGarden seed="privacy" feeling="sorry" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body text">
+      <section>
+        <p class="lead">What you write stays on your device, unless you save a copy to your own Google Drive. It is never sent to me, so I can't read it.</p>
+        <p class="small">Last changed on {LEGAL_DATE}</p>
+      </section>
+      <section id="who">
+        <h2>{name.who}</h2>
+        <p>I am. My name is {OWNER}, I live in the Philippines, and I run Little Amen on my own. For anything about your data, write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+        <p>Little Amen is for people aged {MIN_AGE} and over. If someone younger has written to me, tell me and I will delete the message.</p>
+      </section>
+      <section id="journal">
+        <h2>{name.journal}</h2>
+        <p>Your lines, the feelings you pick, the prayers you prayed and your settings are kept by your browser on your device. There are no Little Amen accounts and no database of users.</p>
+        <p>A prayer journal says something about your faith, and the law treats that as sensitive. That is a big part of why it never comes to me.</p>
+        <p>The app has no passcode. Anyone who can unlock your device can open your journal.</p>
+      </section>
+      <section id="google">
+        <h2>{name.google}</h2>
+        <p>This is optional. It saves a copy of your finished pages in a hidden folder in your own Google Drive: the date, the feeling, the line and which prayer you prayed. The copy goes straight from your device to Google. Anyone who can open your Google account could reach it, and <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google's privacy policy</a> applies to it.</p>
+        <p>Little Amen asks Google for one permission, to use that hidden folder. It can't see your other files, your email or your contacts.</p>
+        <p>An encrypted cookie in your browser keeps you signed in. My server opens it only to ask Google for a pass to your folder, which lasts about an hour, and stores neither of them.</p>
+        <p>I use what Google provides only to save, restore and delete your copy. I don't sell it, share it, use it for ads or train AI with it. Little Amen follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+      </section>
+      <section id="reminder">
+        <h2>{name.reminder}</h2>
+        <p>It lives in your own calendar, so I never send you anything. If you choose Google Calendar, the time you picked goes to Google. On an iPhone, my server makes the calendar file from the time and the first day, and does not store them.</p>
+      </section>
+      <section id="visits">
+        <h2>{name.visits}</h2>
+        <p>The site runs on Cloudflare. To send you a page, Cloudflare receives your IP address, your browser type and the address of the page, and it uses them to keep the site working and block attacks. If a page fails to load, your browser may report that to Cloudflare. <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare's privacy policy</a> explains more.</p>
+        <p>There are no ads and no tracking cookies. If you sign in with Google, there are two cookies. One protects the sign-in and lasts 10 minutes. The other keeps you signed in for up to a year after you last used it, or until you sign out. Your dark mode choice is kept in your browser too.</p>
+        <p>Cloudflare and Google work in many countries, so this data may be handled outside yours.</p>
+      </section>
+      <section id="email">
+        <h2>{name.email}</h2>
+        <p>I get your email address and whatever you put in the message. I use them to answer you and to fix what you told me about, and they are stored in my Gmail account, so Google's privacy policy applies there too. Please don't send me your journal lines.</p>
+      </section>
+      <section id="kept">
+        <h2>{name.kept}</h2>
+        <dl class="keeps">
+          <div><dt>Your pages</dt><dd>Until you delete them, or your browser's data is cleared</dd></div>
+          <div><dt>Deleted pages</dt><dd>30 days in the trash. After that only the date and the time of deletion stay</dd></div>
+          <div><dt>The Google Drive copy</dt><dd>Until you delete it</dd></div>
+          <div><dt>Messages to me</dt><dd>Up to 12 months</dd></div>
+        </dl>
+      </section>
+      <section id="remove">
+        <h2>{name.remove}</h2>
+        <h3>One page</h3>
+        <p>Open it and press "Delete". You can restore it from the trash for 30 days. The next time you open Little Amen after that, its words are removed for good, from your device and from Google Drive. The date stays, so that an old copy cannot bring the page back.</p>
+        <h3>The copy in Google Drive</h3>
+        <p>Open "Settings", then press "Delete the Google Drive copy". Signing out alone keeps the copy.</p>
+        <h3>Everything on your device</h3>
+        <p>Open "Settings", then press "Delete everything". It removes your pages, the trash and your settings at once. The copy in Google Drive stays unless you choose to delete it too, and a reminder has to be deleted in your calendar.</p>
+      </section>
+      <section id="rights">
+        <h2>{name.rights}</h2>
+        <p>The Philippine Data Privacy Act gives you the right to know what data I have about you, to see it, correct it, get a copy, object to how I use it, and have it blocked or deleted. You can also claim damages if you were harmed. The laws of other countries, such as the GDPR in Europe, give similar rights.</p>
+        <p>To use them, <a href="/contact/">write to me</a>. I can only do this for messages you sent me. I don't have your journal, so changing or deleting your pages is something you do in the app.</p>
+        <p>If you are unhappy with my answer, you can complain to the <a href="https://privacy.gov.ph" rel="noopener noreferrer">National Privacy Commission</a> or to the regulator where you live. If data I hold is ever exposed in a way that could seriously harm you, I will tell you and the Commission.</p>
+      </section>
+      <section id="changes">
+        <h2>{name.changes}</h2>
+        <p>When this page changes, the date at the top changes with it.</p>
+      </section>
+      <Onward to={['terms', 'contact']} />
+    </div>
   </main>
-</Page>
+</Site>

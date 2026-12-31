@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { GOOGLE, google } from '../server/google.ts';
 import { reminder } from '../server/reminder.ts';
 
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain', '.xml': 'application/xml' };
 const headers = Object.fromEntries(
   readFileSync('dist/_headers', 'utf8').split(/\n(?=\/)/)[0].split('\n').slice(1).filter((l) => l.includes(':'))
     .map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()]),

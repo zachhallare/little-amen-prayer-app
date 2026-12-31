@@ -1,0 +1,27 @@
+---
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+import { OWNER } from '../lib/site';
+---
+<Site page="about" title="About | Little Amen" description="Who makes Little Amen, and why a prayer journal grows flowers.">
+  <main class="sheet short">
+    <header class="hero">
+      <Crumbs page="about" />
+      <h1>Why it grows flowers</h1>
+      <StillGarden seed="about" feeling="joyful" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body text">
+      <section class="letter">
+        <p>Hi, I'm Zach. I'm Catholic, and I make Little Amen by myself.</p>
+        <p>I wanted to help people get into the habit of praying and journaling, and I wanted it to be fun. So there is a garden. You write a line, you pray, and a flower comes up. Do it again tomorrow and there are two.</p>
+        <p>I kept the writing to one line so there is less to put off. If you miss a day, the garden dries out a little, but nothing you wrote is lost and you can always start again.</p>
+        <p>The prayers are old ones, and more than half are from the Bible. I read all of them before they went in.</p>
+        <p>I can't see what you write, and I set it up that way on purpose. What you tell God is not my business.</p>
+        <p class="signed">{OWNER}</p>
+      </section>
+      <Onward to={['how', 'contact']} />
+    </div>
+  </main>
+</Site>

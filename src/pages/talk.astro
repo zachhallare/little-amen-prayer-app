@@ -1,10 +1,12 @@
 ---
-import Page from '../layouts/Page.astro';
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
 import StillGarden from '../components/StillGarden.astro';
 ---
-<Page title="Need to talk to someone? | Little Amen" description="Where to find a person to talk to when things are heavy.">
+<Site page="talk" bar={false} title="Need to talk to someone? | Little Amen" description="Where to find a person to talk to when things are heavy.">
   <main class="sheet short">
     <header class="hero">
+      <Crumbs page="talk" />
       <h1>Need to talk to someone?</h1>
       <StillGarden seed="talk" feeling="sad" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
     </header>
@@ -16,5 +18,4 @@ import StillGarden from '../components/StillGarden.astro';
     <a class="button push" href="/app/">Back to today's page</a>
     </div>
   </main>
-  <script>import '../app/still';</script>
-</Page>
+</Site>

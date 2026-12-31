@@ -1,0 +1,35 @@
+---
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+import { CONTACT, LEGAL_DATE, MIN_AGE, OWNER } from '../lib/site';
+const parts = [['yours', 'Your journal is yours'], ['copies', 'Keep a copy'], ['help', 'What it can\'t do for you'], ['prayers', 'The prayers and the drawings'], ['fair', 'Fair use'], ['promise', 'No guarantee'], ['law', 'Which law applies'], ['ending', 'Stopping and changes']] as const;
+const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], string>;
+---
+<Site page="terms" title="Terms | Little Amen" description="The rules for using Little Amen: your pages are yours, keep a copy, and what I can and can't promise.">
+  <main class="sheet short">
+    <header class="hero">
+      <Crumbs page="terms" />
+      <h1>Terms</h1>
+      <nav class="toc" aria-label="On this page"><ul>{parts.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ul></nav>
+      <StillGarden seed="terms" feeling="angry" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body text">
+      <section>
+        <p class="lead">Little Amen is a free prayer journal made by one person, {OWNER}, in the Philippines. By using it, you agree to these terms.</p>
+        <p>You must be at least {MIN_AGE} years old to use it.</p>
+        <p class="small">Last changed on {LEGAL_DATE}</p>
+      </section>
+      <section id="yours"><h2>{name.yours}</h2><p>Everything you write belongs to you. I claim no rights to it, and I never receive it. The <a href="/privacy/">privacy page</a> says where it is kept.</p></section>
+      <section id="copies"><h2>{name.copies}</h2><p>Your pages are on your device. If you lose it, or clear your browser's data, they are gone unless you saved a copy to Google Drive. I can't get them back for you.</p></section>
+      <section id="help"><h2>{name.help}</h2><p>Little Amen is not counselling, medical care or an emergency service, and nobody reads what you write in it. If you are in danger, call your local emergency number. <a href="/talk/">Here is where to find someone to talk to.</a></p></section>
+      <section id="prayers"><h2>{name.prayers}</h2><p>The prayers come from old texts that I believe are in the public domain, which means anyone may use them. If you think one of them isn't, <a href={`mailto:${CONTACT}`}>write to me</a> and I will check it.</p><p>The name, the drawings and the rest of the site are mine. Please don't pass them off as your own.</p></section>
+      <section id="fair"><h2>{name.fair}</h2><p>Don't try to break into Little Amen, overload it, or use it to harm someone. Google, Cloudflare and your calendar app have their own terms, and those apply when you use them.</p></section>
+      <section id="promise"><h2>{name.promise}</h2><p>I work to keep Little Amen running and your pages safe, but I offer it as it is. It may have mistakes, change, or stop one day. As far as the law allows, I am not responsible for losses that come from using it, lost pages included.</p><p>Nothing here takes away rights that the law gives you.</p></section>
+      <section id="law"><h2>{name.law}</h2><p>Philippine law applies to these terms. If you live somewhere else, you keep the protections your own country gives you.</p></section>
+      <section id="ending"><h2>{name.ending}</h2><p>You can stop at any time. "Delete everything" in settings clears your device.</p><p>If I change these terms, the date at the top changes too. If you keep using Little Amen after that, the new terms apply.</p></section>
+      <Onward to={['privacy', 'contact']} />
+    </div>
+  </main>
+</Site>

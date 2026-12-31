@@ -42,7 +42,7 @@ test('a butterfly lands on a flower, clear of the words, and leaves when somethi
   await page.mouse.move(at.x - 20, at.y);
   await expect(it).toHaveAttribute('data-state', 'out');
   await expect(it).toHaveAttribute('data-state', 'away');
-  await page.getByRole('link', { name: "Start today's page" }).click();
+  await page.locator('main').getByRole('link', { name: "Start today's page" }).click();
   await expect(page).toHaveURL(/\/app\/$/);
 });
 

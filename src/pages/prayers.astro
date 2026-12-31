@@ -1,0 +1,56 @@
+---
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import FlowerIcon from '../components/FlowerIcon.astro';
+import Icon from '../components/Icon.astro';
+import Onward from '../components/Onward.astro';
+import all from '../content/prayers.json';
+import { FEELINGS, type FeelingId, type Prayer } from '../lib/content';
+import { FLOWER_NAME, FLOWER_OF } from '../lib/garden';
+const prayers = (all as Prayer[]).filter((p) => !p.retired);
+/** One to read in full for each feeling. */
+const READ: Record<FeelingId, string> = { joyful: 'psalm-150', grateful: 'psalm-99', peaceful: 'psalm-130', tired: 'come-to-me', anxious: 'psalm-22', lonely: 'psalm-138', sad: 'psalm-12', angry: 'our-father', sorry: 'psalm-50' };
+const BIBLE = 'Douay-Rheims Bible, Challoner revision';
+/** Where to find a prayer, without what its heading already says. */
+const place = (p: Prayer) => { const at = p.source.startsWith(BIBLE) ? p.source.slice(BIBLE.length + 2) : p.source; return at && !p.title.startsWith(at) ? at : ''; };
+const groups = FEELINGS.map((f) => {
+  const own = prayers.filter((p) => p.feeling_id === f.id), read = own.find((p) => p.id === READ[f.id]);
+  if (!read) throw new Error(`No prayer to show for ${f.id}`);
+  return { ...f, own, read, lists: [['From the Bible', own.filter((p) => p.source.startsWith(BIBLE))], ['From prayer books and the saints', own.filter((p) => !p.source.startsWith(BIBLE))]] as [string, Prayer[]][] };
+});
+const each = groups.every((g) => g.own.length === groups[0]!.own.length) ? groups[0]!.own.length : 0;
+---
+<Site page="prayers" title="The prayers | Little Amen" description="Psalms, Bible passages and old Catholic prayers for nine feelings. Read one for each, and see every title and where it comes from.">
+  <main class="broad">
+    <header class="hero band jumps">
+      <Crumbs page="prayers" />
+      <h1>A prayer for the day you had</h1>
+      <p>{prayers.length} prayers{each > 0 && `, ${each} for each feeling`}. The app gives you the one you have not seen for the longest time.</p>
+      <nav aria-label="Feelings"><ul class="nine">{FEELINGS.map((f) => <li><a href={`#${f.id}`}><FlowerIcon kind={FLOWER_OF[f.id]} />{f.label}</a></li>)}</ul></nav>
+    </header>
+    {groups.map((g) => (
+      <section class="feeling" id={g.id} aria-labelledby={`${g.id}-name`}>
+        <header><FlowerIcon kind={FLOWER_OF[g.id]} /><h2 id={`${g.id}-name`}>{g.label}</h2><p class="small">{FLOWER_NAME[g.id]}</p></header>
+        <div>
+          <h3>{g.read.title}</h3>
+          <div class="prayer">{g.read.body.map((line) => <p>{line}</p>)}</div>
+          <p class="small">{g.read.source}</p>
+          <details>
+            <summary class="soft">All {g.own.length} for {g.label}<Icon name="down" /></summary>
+            <div class="titles">{g.lists.map(([name, list]) => list.length > 0 && <><h4>{name}</h4><ul>{list.map((p) => <li>{p.title}{place(p) && <small>{place(p)}</small>}</li>)}</ul></>)}</div>
+          </details>
+        </div>
+      </section>
+    ))}
+    <section class="sources">
+      <h2>Where they come from</h2>
+      <div>
+        <p>More than half are from the Douay-Rheims Bible, in Bishop Challoner's revision. The others are from old books: St. Augustine's Confessions, The Imitation of Christ, Julian of Norwich, St. John Henry Newman, and Catholic prayer books from the 1800s and early 1900s.</p>
+        <p>Nobody has reworded them. Long ones are cut down to a few verses. I read all of them before they went into the app.</p>
+        <p>The old translation counts many psalms one number lower than newer Bibles do. Where they differ, you see both numbers.</p>
+        <p>If you spot a mistake in one, please <a href="/contact/">tell me</a>.</p>
+      </div>
+    </section>
+    <div class="ending"><a class="button" data-start href="/app/">Start today's page</a><Onward to={['how', 'about']} /></div>
+  </main>
+</Site>

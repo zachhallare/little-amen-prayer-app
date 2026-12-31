@@ -1,0 +1,29 @@
+---
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+import { CONTACT, REPLY } from '../lib/site';
+const [name, host] = CONTACT.split('@');
+---
+<Site page="contact" title="Contact | Little Amen" description="Write to the person who makes Little Amen. Every message gets a reply within 3 days.">
+  <main class="sheet short">
+    <header class="hero">
+      <Crumbs page="contact" />
+      <h1>Write to me</h1>
+      <StillGarden seed="contact" feeling="lonely" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body text">
+      <section>
+        <a class="address" href={`mailto:${CONTACT}`}>{name}<wbr />@{host}</a>
+        <p>Tell me what broke, what confused you, or which prayer has a mistake in it. I read everything myself and answer {REPLY}.</p>
+        <p>Please leave your journal lines out of it. I don't need them to help you.</p>
+      </section>
+      <section>
+        <h2>If you are having a hard time</h2>
+        <p>I'm one person and I may not see your message for a day or more, so please don't wait for me. <a href="/talk/">Here is how to reach someone now.</a></p>
+      </section>
+      <Onward to={['faq', 'privacy']} />
+    </div>
+  </main>
+</Site>

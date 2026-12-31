@@ -21,13 +21,14 @@ It is a simple web app made for phones first. It can be added to the home screen
 
 As of December 31, 2026, the app is online for testing. It has not launched.
 
-- **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the home page, a first privacy page, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is built and tested, and goes online with the next push.
+- **Public pages:** Home, How it works, The prayers, Questions, About, Contact, Terms, Privacy, an install guide, Need to talk to someone, and the 404 page. They are built and tested, and go online with the next push. They share a header, breadcrumbs, a start button that stays in reach, and a sitemap.
+- **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is online.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
 - **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
-- **Before launch:** check all 900 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`.
+- **Before launch:** check all 900 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`. Have a qualified person check Terms and Privacy, and confirm that the 10 prayers marked "Believed public domain, to be confirmed" are free to use.
 - **Done:** all 900 prayers, 100 for each feeling.
-- **Not started:** a feedback form and the other public pages.
+- **Next:** the feedback form, then analytics on the public pages and error reports.
 
 ## Run it
 
@@ -59,6 +60,8 @@ npx playwright install chromium webkit
 npm run build && npm run test:e2e
 ```
 
+Run `npx playwright test speed` on its own. It measures time, so it fails on a busy computer.
+
 To see the app with awkward pages, run `npm run dev` and open http://localhost:4321/app/?data=worst. The switch at the top also has everyday pages, one page, none, ten years of them, and a full trash. "On a Sunday" moves the clock to the next Sunday, to see "Your week". These live in a separate sample journal, so your own pages are never touched, and none of it is in the live app.
 
 ## Where things are
@@ -82,7 +85,12 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `server/google.ts`: the sign-in. `server/reminder.ts`: the same calendar file at a real address, because an iPhone home screen app may not open a file made by the page. It gets a time and a date and keeps nothing. These two are the only server code, and neither receives journal text. Cloudflare runs them through `functions/api/`.
 - `tests/samples.ts`: the made-up journals for `?data=` and the tests. `src/app/Samples.tsx` is the switch.
 - `docs/google-setup.md`: how to switch on Google sign-in
-- `src/content/prayers.json`: the 900 prayers, 100 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read the 855 added on December 31, 2026, and the first 45 are not marked yet. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
+- `src/content/prayers.json`: the 900 prayers, 100 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read all 900. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
 - `src/lib/content.ts`: the 9 feelings, in the order of the grid. Never change an id, because saved pages use it. Guilty keeps its old id, `sorry`.
+- `src/layouts/Site.astro`: the header, breadcrumb data, start button and footer around every public page. Its styles are in `src/styles/site.css`, which the journal does not load.
+- `src/lib/site.ts`: the contact address, the owner, the minimum age, the date on Terms and Privacy, and the list of public pages. The menus and the sitemap are made from that list. Change the date whenever the meaning of Terms or Privacy changes.
+- `src/lib/faq.ts`: the questions and answers. The page and the data for search engines both use them.
+- `src/components/Flowers.astro`: draws each flower once per page, and every other drawing on the page points to it. Without it, How it works is more than twice as big.
+- `src/pages/privacy.astro`: must match what the app really sends. Update it in the same change as anything new that leaves the device.
 - `src/pages/storage-test.astro`: the Phase 0 iPhone test, at `/storage-test/`
 - `public/_headers`: security headers for Cloudflare Pages

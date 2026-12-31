@@ -1,0 +1,62 @@
+---
+// Every public page: the same header, breadcrumbs, start button and footer around its own content.
+import Page from './Page.astro';
+import '../styles/site.css';
+import Flowers from '../components/Flowers.astro';
+import Icon from '../components/Icon.astro';
+import mark from '../../public/favicon.svg?raw';
+import { growGrass } from '../lib/garden';
+import { PAGES, SITE, dataBlock, type PageName } from '../lib/site';
+interface Props {
+  title: string; description: string; noindex?: boolean;
+  /** Left out on the home page and on a page that does not exist. */
+  page?: PageName;
+  path?: string;
+  /** The start button that stays in reach on a phone. */
+  bar?: boolean;
+  /** Facts for search engines. */
+  data?: object[];
+}
+const { title, description, noindex, page, path = page && PAGES[page].href, bar = true, data = [] } = Astro.props;
+const main = [PAGES.how, PAGES.prayers, PAGES.faq, PAGES.about], menu = [...main, PAGES.contact, PAGES.start];
+const crumbs = page && { '@type': 'BreadcrumbList', itemListElement: [{ href: '/', label: 'Home' }, PAGES[page]].map((l, i) => ({ '@type': 'ListItem', position: i + 1, name: l.label, item: SITE + l.href })) };
+const grass = growGrass('footer', 0, 1440, 26, 17);
+const here = (href: string) => (href === path ? 'page' : undefined);
+---
+<Page {title} {description} {noindex} {path}>
+  <Fragment slot="head">{[...data, ...(crumbs ? [crumbs] : [])].map((d) => <script is:inline type="application/ld+json" set:html={dataBlock({ '@context': 'https://schema.org', ...d })} />)}</Fragment>
+  <Flowers />
+  <div class="site">
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="top">
+      <a class="brand" href="/" aria-current={here('/')}><Fragment set:html={mark.replace(/<rect[^>]*\/>/, '').replace('<svg ', '<svg aria-hidden="true" ').replace('viewBox="0 0 64 64"', 'viewBox="10 2 44 58"')} />Little Amen</a>
+      <nav class="wide" aria-label="Main">{main.map((l) => <a href={l.href} aria-current={here(l.href)}>{l.label}</a>)}</nav>
+      <a class="button wide" href="/app/">Start today's page</a>
+      <details class="menu">
+        <summary class="soft">Menu<Icon name="down" /></summary>
+        <nav aria-label="Menu">{menu.map((l) => <a href={l.href} aria-current={here(l.href)}>{l.label}</a>)}</nav>
+      </details>
+    </header>
+    <div id="main" tabindex="-1">
+      <slot />
+      {bar && (
+        <nav class="bar" aria-label="Start or write">
+          <a class="button" href="/app/">Start today's page</a>
+          {page !== 'contact' && <a class="round" href={PAGES.contact.href} aria-label="Contact" title="Contact"><Icon name="mail" /></a>}
+        </nav>
+      )}
+    </div>
+  </div>
+  <footer class="ground">
+    <svg viewBox="0 0 1440 30" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="grass">{grass.map((t) => <path class={t.row} d={t.d} />)}<path class="front" d="M0 26H1440V32H0Z" /></g></svg>
+    <div>
+      <nav aria-label="Footer">
+        {[[PAGES.how, PAGES.prayers, PAGES.faq, PAGES.start], [PAGES.about, PAGES.contact, PAGES.talk], [PAGES.privacy, PAGES.terms]].map((links) => (
+          <ul>{links.map((l) => <li><a href={l.href} aria-current={here(l.href)}>{l.label}</a></li>)}</ul>
+        ))}
+      </nav>
+      <p>This site sets no tracking cookies. <a href={PAGES.privacy.href}>See what it does keep</a></p>
+    </div>
+  </footer>
+  <script>import '../app/still'; import '../app/site';</script>
+</Page>

@@ -1,8 +1,8 @@
 ---
-import Page from '../layouts/Page.astro';
+import Site from '../layouts/Site.astro';
 import StillGarden from '../components/StillGarden.astro';
 ---
-<Page title="Page not found | Little Amen" description="This page does not exist." noindex>
+<Site bar={false} title="Page not found | Little Amen" description="This page does not exist." noindex>
   <main class="sheet short">
     <header class="hero">
       <h1>This page is blank.</h1>
@@ -13,5 +13,4 @@ import StillGarden from '../components/StillGarden.astro';
     <a class="button" href="/app/">Open today's page</a>
     </div>
   </main>
-  <script>import '../app/still';</script>
-</Page>
+</Site>

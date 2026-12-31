@@ -1,0 +1,43 @@
+---
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Icon from '../components/Icon.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+---
+<Site page="start" title="Add it to your phone | Little Amen" description="How to put Little Amen on the home screen of an iPhone or an Android phone, and why iPhone users should do it first.">
+  <main class="sheet short">
+    <header class="hero">
+      <Crumbs page="start" />
+      <h1>Add it to your phone</h1>
+      <StillGarden seed="start" feeling="anxious" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body text">
+      <section>
+        <h2>iPhone and iPad</h2>
+        <p>Do this before you write anything. Pages written in Safari don't move to the home screen app, and Safari can clear them if you stay away for a week.</p>
+        <ol class="taps">
+          <li><Icon name="share" /><span>In Safari, tap Share. If you can't see it, tap the three dots next to the address first.</span></li>
+          <li><Icon name="add" /><span>Scroll down and choose "Add to Home Screen". If you see "Open as Web App", leave it on.</span></li>
+          <li><Icon name="done" /><span>Tap "Add". From now on, open Little Amen from your home screen.</span></li>
+        </ol>
+      </section>
+      <section>
+        <h2>Android</h2>
+        <ol class="taps">
+          <li><Icon name="dots" /><span>In Chrome, tap the three dots.</span></li>
+          <li><Icon name="add" /><span>Choose "Add to Home screen", then "Install".</span></li>
+        </ol>
+        <p>Pages you already wrote in Chrome will be there.</p>
+      </section>
+      <section>
+        <h2>Laptop</h2>
+        <p>Nothing to add. Bookmark the page if you like. A laptop and a phone keep separate journals unless you sign in with Google on both.</p>
+      </section>
+      <section class="stack">
+        <a class="button" data-start href="/app/">Start today's page</a>
+        <Onward to={['how', 'faq']} />
+      </section>
+    </div>
+  </main>
+</Site>

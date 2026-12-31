@@ -1,0 +1,6 @@
+---
+import { PAGES, type PageName } from '../lib/site';
+interface Props { page: PageName }
+const { page } = Astro.props;
+---
+<nav class="crumbs" aria-label="Breadcrumbs"><ol><li><a href="/">Home</a></li><li><span aria-current="page">{PAGES[page].label}</span></li></ol></nav>

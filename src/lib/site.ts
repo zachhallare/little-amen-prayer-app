@@ -1,0 +1,26 @@
+/** Facts that more than one public page needs. */
+export const SITE = 'https://little-amen.pages.dev';
+export const OWNER = 'Zach Benedict Hallare';
+/** Public, and shown on several pages. */
+export const CONTACT = 'zachhallare@gmail.com';
+export const REPLY = 'within 3 days';
+export const MIN_AGE = 16;
+/** When Terms or Privacy last changed in meaning. */
+export const LEGAL_DATE = 'December 31, 2026';
+
+export interface Link { href: string; label: string }
+export const PAGES = {
+  how: { href: '/how-it-works/', label: 'How it works' },
+  prayers: { href: '/prayers/', label: 'The prayers' },
+  faq: { href: '/faq/', label: 'Questions' },
+  about: { href: '/about/', label: 'About' },
+  contact: { href: '/contact/', label: 'Contact' },
+  start: { href: '/start/', label: 'Add it to your phone' },
+  talk: { href: '/talk/', label: 'Need to talk to someone?' },
+  privacy: { href: '/privacy/', label: 'Privacy' },
+  terms: { href: '/terms/', label: 'Terms' },
+} satisfies Record<string, Link>;
+export type PageName = keyof typeof PAGES;
+
+/** For a data block in the page. `<` is written as a code, so no text can end the block early. */
+export const dataBlock = (value: object) => JSON.stringify(value).replace(/</g, '\\u003c');

@@ -1,0 +1,35 @@
+---
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import Icon from '../components/Icon.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+import { FAQ } from '../lib/faq';
+import { CONTACT } from '../lib/site';
+const data = { '@type': 'FAQPage', mainEntity: FAQ.flatMap((t) => t.questions).map((q) => ({ '@type': 'Question', name: q.q, acceptedAnswer: { '@type': 'Answer', text: q.a.join(' ') } })) };
+---
+<Site page="faq" title="Questions | Little Amen" description="Accounts, missed days, lost phones, who can read your pages, and where the prayers come from." data={[data]}>
+  <main class="sheet short">
+    <header class="hero">
+      <Crumbs page="faq" />
+      <h1>Questions</h1>
+      <StillGarden seed="faq" feeling="peaceful" height={260} box={{ x: 185, y: 50, w: 185, h: 160 }} align="xMaxYMax meet" />
+    </header>
+    <div class="body text">
+      {FAQ.map((t) => (
+        <section>
+          <h2>{t.title}</h2>
+          {t.questions.map((q) => (
+            <details class="asked">
+              <summary>{q.q}<Icon name="down" /></summary>
+              <p>{q.a.join(' ')}</p>
+              {q.link && <a class="soft" href={q.link.href}>{q.link.label}</a>}
+            </details>
+          ))}
+        </section>
+      ))}
+      <section><h2>Something else?</h2><p>Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p></section>
+      <Onward to={['how', 'privacy']} />
+    </div>
+  </main>
+</Site>

@@ -1,0 +1,7 @@
+---
+// The way to related pages, at the end of a page.
+import { PAGES, type PageName } from '../lib/site';
+interface Props { to: PageName[] }
+const { to } = Astro.props;
+---
+<nav class="onward" aria-label="Related pages">{to.map((p) => <a class="soft" href={PAGES[p].href}>{PAGES[p].label}</a>)}</nav>

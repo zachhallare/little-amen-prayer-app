@@ -1,0 +1,61 @@
+---
+import Site from '../layouts/Site.astro';
+import Crumbs from '../components/Crumbs.astro';
+import FlowerIcon from '../components/FlowerIcon.astro';
+import Onward from '../components/Onward.astro';
+import StillGarden from '../components/StillGarden.astro';
+import StillMeadow from '../components/StillMeadow.astro';
+import { FEELINGS, HAIL_MARY } from '../lib/content';
+import { FLOWER_OF } from '../lib/garden';
+const week = ['peaceful', 'tired', 'joyful', 'grateful', 'sad', 'anxious'] as const;
+---
+<Site page="how" title="How it works | Little Amen" description="Pick how you feel, write one line about your day and pray. Each day you finish adds a flower to your garden.">
+  <main class="broad">
+    <header class="hero band">
+      <Crumbs page="how" />
+      <h1>One line, one prayer, one flower.</h1>
+      <StillMeadow seed="how" days={['joyful', 'anxious', 'grateful', 'sad', 'peaceful', 'angry', 'tired', 'lonely', 'sorry']} width={560} height={300} align="xMaxYMax meet" />
+    </header>
+    <ol class="flow">
+      <li>
+        <div class="show sheet-of-paper">
+          <ul class="nine">{FEELINGS.map((f) => <li data-on={f.id === 'grateful' ? 'true' : undefined}><FlowerIcon kind={FLOWER_OF[f.id]} />{f.label}</li>)}</ul>
+        </div>
+        <div><h2>Pick how you feel</h2><p>There are nine feelings, and each one grows its own flower. The one you pick decides your prayer.</p></div>
+      </li>
+      <li>
+        <div class="show sheet-of-paper">
+          <figure class="line"><div class="bed"><p class="label">One line about your day</p><StillGarden seed="line" feeling="grateful" height={150} box={{ x: 215, y: 14, w: 165, h: 105 }} align="xMaxYMax meet" /></div><p class="ruled">Grandma called just to ask if I had eaten.</p></figure>
+        </div>
+        <div><h2>Write one line</h2><p>Say what the day was like in up to 200 characters. Stems rise while you type.</p></div>
+      </li>
+      <li>
+        <div class="show rosary">
+          <StillGarden seed="hail mary" feeling="grateful" height={300} box={{ x: 40, y: 20, w: 310, h: 200 }} />
+          <p>{HAIL_MARY[0]}</p>
+        </div>
+        <div><h2>Pray</h2><p>You get a psalm or a traditional prayer that fits the feeling. Three Hail Marys and a Glory Be follow it, and each Hail Mary opens a rose.</p></div>
+      </li>
+      <li>
+        <div class="show"><StillMeadow seed="amen" days={[...week]} /></div>
+        <div><h2>Press "Amen"</h2><p>The page is saved on your device, and today's flower joins your garden. Tomorrow you can add another.</p></div>
+      </li>
+    </ol>
+    <section class="after-days">
+      <h2>And the days after that</h2>
+      <div class="pairs">
+        <article>
+          <div class="show"><StillMeadow seed="dry" days={[...week]} dry height={240} /></div>
+          <h3>You missed a day</h3>
+          <p>It happens. The garden dries out, and filling in yesterday brings it back. If you were gone for longer, you start a new garden and keep every line you wrote.</p>
+        </article>
+        <article>
+          <div class="show"><StillMeadow seed="sunday" days={['grateful', 'joyful', 'tired', 'peaceful', 'joyful', 'lonely', 'grateful']} height={240} /></div>
+          <h3>Looking back</h3>
+          <p>On Sundays the app shows your last seven days, lines included. You can open any month to see its flowers. Now and then a line from last week, last month or a year ago comes back too.</p>
+        </article>
+      </div>
+    </section>
+    <div class="ending"><a class="button" data-start href="/app/">Start today's page</a><Onward to={['prayers', 'faq']} /></div>
+  </main>
+</Site>

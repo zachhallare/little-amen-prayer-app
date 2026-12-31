@@ -1,26 +1,27 @@
 ---
-import Page from '../layouts/Page.astro';
+import Site from '../layouts/Site.astro';
+import FlowerIcon from '../components/FlowerIcon.astro';
+import Onward from '../components/Onward.astro';
 import StillGarden from '../components/StillGarden.astro';
-import { FLOWER_OF, flower } from '../lib/garden';
+import { FLOWER_OF } from '../lib/garden';
 import { FEELINGS } from '../lib/content';
+import { SITE } from '../lib/site';
+const data = { '@type': 'WebApplication', name: 'Little Amen', url: `${SITE}/`, description: 'A one-line prayer journal for Catholic students and young adults.', applicationCategory: 'LifestyleApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', inLanguage: 'en', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'PHP' } };
 ---
-<Page title="Little Amen: a one-line prayer journal" description="Write one line about your day, then pray. A private prayer journal for Catholic students, with no account needed.">
+<Site path="/" data={[data]} title="Little Amen: a one-line prayer journal" description="Write one line about your day, then pray. A private prayer journal for Catholic students, with no account needed.">
   <main class="sheet front">
     <header class="hero">
-      <p class="name">Little Amen</p>
       <StillGarden seed="little amen" feeling="grateful" height={304} box={{ x: 34, y: 34, w: 322, h: 205 }} />
       <h1>Write one line about your day. Then pray.</h1>
     </header>
     <div class="body">
       <div class="row" aria-hidden="true">
-        {FEELINGS.map((f) => (
-          <svg class={`flower-icon f-${FLOWER_OF[f.id]}`} viewBox="-54 -54 108 108"><g data-sway="0 0 0 0">{flower(FLOWER_OF[f.id]).map((s) => <path d={s.d} class={s.c} />)}</g></svg>
-        ))}
+        {FEELINGS.map((f) => <FlowerIcon kind={FLOWER_OF[f.id]} />)}
       </div>
       <p>Every feeling grows its own flower.</p>
-      <a class="button" href="/app/">Start today's page</a>
+      <a class="button" data-start href="/app/">Start today's page</a>
       <p class="small">We never see what you write. <a href="/privacy/">Privacy</a></p>
+      <Onward to={['how', 'prayers', 'start']} />
     </div>
   </main>
-  <script>import '../app/still';</script>
-</Page>
+</Site>

@@ -1,6 +1,6 @@
 ---
 // The same garden as the app, drawn once at build time for pages without scripts.
-import { FLOWER_OF, LEAF, LEAF_VEIN, flower, growGrass, plantGarden, swayOf, type Box } from '../lib/garden';
+import { FLOWER_OF, growGrass, plantGarden, swayOf, type Box } from '../lib/garden';
 import type { FeelingId } from '../lib/content';
 interface Props { seed: string; feeling: FeelingId; width?: number; height?: number; box: Box; align?: string }
 const { seed, feeling, width = 390, height = 344, box, align = 'xMidYMax meet' } = Astro.props;
@@ -17,7 +17,7 @@ const plants = plantGarden(seed, box, roots);
         <path class="stem" d={p.stem} pathLength="1" />
         {p.leaves.map((l) => (
           <g transform={`translate(${l.x} ${l.y}) rotate(${l.angle}) scale(${l.size})`}>
-            <g class="leaf" data-on="true"><path d={LEAF} /><path d={LEAF_VEIN} class="vein" /></g>
+            <g class="leaf" data-on="true"><use href="#leaf" /></g>
           </g>
         ))}
       </g>
@@ -31,7 +31,7 @@ const plants = plantGarden(seed, box, roots);
     const kind = p.role === 'line' || p.role === 'glory' ? FLOWER_OF[feeling] : 'rose';
     return (
         <g data-sway={swayOf(p)} data-perch={p.r}><g class={`f-${kind}`} transform={`translate(${p.x} ${p.y}) rotate(${p.turn}) scale(${p.r / 50})`}>
-          {flower(kind).map((s) => <path d={s.d} class={s.c} />)}
+          <use href={`#flower-${kind}`} />
         </g></g>
     );
   })}

@@ -6,7 +6,7 @@ import { join, relative, sep } from 'node:path';
 const files = readdirSync('dist', { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile())
   .map((f) => relative('dist', join(f.parentPath, f.name)).split(sep).join('/'))
-  .filter((f) => !/^(_headers|sw\.js|robots\.txt)$/.test(f) && !/(cyrillic|greek|vietnamese|latin-ext)/.test(f))
+  .filter((f) => !/^(_headers|sw\.js|robots\.txt|sitemap\.xml)$/.test(f) && !/(cyrillic|greek|vietnamese|latin-ext)/.test(f))
   .sort();
 const leaks = files.filter((f) => /reviewed_(by|on)/.test(readFileSync(join('dist', f), 'latin1')));
 if (leaks.length) throw new Error(`Who read the prayers must stay out of the public files: ${leaks.join(', ')}`);

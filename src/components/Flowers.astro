@@ -1,0 +1,9 @@
+---
+// Each flower drawn once per page. Everything else on the page points to these, which keeps the page light.
+import { FLOWER_OF, LEAF, LEAF_VEIN, flower, type FlowerKind } from '../lib/garden';
+const kinds: FlowerKind[] = ['rose', ...Object.values(FLOWER_OF)];
+---
+<svg class="visually-hidden" width="0" height="0" aria-hidden="true"><defs>
+  {kinds.map((k) => <g id={`flower-${k}`}>{flower(k).map((s) => <path d={s.d} class={s.c} />)}</g>)}
+  <g id="leaf"><path d={LEAF} /><path d={LEAF_VEIN} class="vein" /></g>
+</defs></svg>

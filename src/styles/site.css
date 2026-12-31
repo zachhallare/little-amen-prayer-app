@@ -1,0 +1,196 @@
+/* The public pages. The journal does not load this file. */
+:root:has(.site) { --head: 4rem; --gutter: max(1.5rem, (100vw - 73rem) / 2); scroll-padding: calc(var(--head) + 1.5rem) 0 6rem; }
+.skip { position: absolute; z-index: 20; top: 0.5rem; left: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 1.5rem; background: var(--on-green); color: #1d3b2e; font: 600 1rem/1.2 var(--sans); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+#main:focus { outline: none; }
+
+/* The header is the same green ground as the garden under it. */
+.top { position: sticky; z-index: 10; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem min(1.5rem, 3vw); min-height: var(--head); background: var(--green); color: var(--on-green);
+  padding: max(0.5rem, env(safe-area-inset-top)) max(var(--side), env(safe-area-inset-right)) 0.5rem max(var(--side), env(safe-area-inset-left)); }
+.top :focus-visible { outline-color: var(--on-green); }
+.brand { display: inline-flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; margin-right: auto; font: 400 min(1.375rem, 7vw)/1.1 var(--display); text-decoration: none; }
+.brand svg { flex: none; width: min(1.625rem, 8.5vw); height: auto; }
+.top .wide { display: none; }
+.top nav a { display: flex; align-items: center; min-height: 2.75rem; padding: 0.5rem 0.875rem; border-radius: 1.375rem; font: 500 1rem/1.2 var(--sans); text-decoration: none; transition: background-color 160ms; }
+.top nav [aria-current] { background: color-mix(in oklab, var(--stem) 28%, transparent); }
+@media (hover: hover) { .top nav a:hover { background: color-mix(in oklab, var(--stem) 34%, transparent); } }
+.menu .soft { --tint: var(--stem); --deep: 34%; color: var(--on-green); }
+.menu nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100dvh - var(--head)); overflow-y: auto; display: grid; gap: 0.25rem; padding: 0.5rem 0.75rem 1.25rem; background: var(--green-low); }
+.menu nav a { min-height: 3.25rem; font: 400 1.375rem/1.2 var(--display); }
+
+/* Where you are, above the heading */
+.crumbs ol { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font: 400 0.9375rem/1.4 var(--sans); color: var(--on-green-soft); }
+.crumbs li { display: flex; align-items: center; }
+.crumbs li + li::before { content: ''; width: 0.375rem; height: 0.375rem; margin: 0 0.625rem 0 0.5rem; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.crumbs a { padding-block: 0.75rem; text-decoration: none; }
+@media (hover: hover) { .crumbs a:hover { text-decoration: underline; } }
+
+.site .sheet { min-height: calc(100dvh - var(--head)); }
+.site .sheet .hero, .band { padding-top: 0.25rem; }
+.site .front .hero { min-height: 31rem; }
+.site .front .garden { margin-top: 0; }
+.site .short .hero { min-height: 16rem; }
+.site .hero h1 { overflow-wrap: anywhere; }
+.toc { display: none; }
+
+/* Pages to read */
+.text { gap: 2.75rem; padding-bottom: 2.5rem; }
+.text section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; }
+.text h2 { font-size: 1.625rem; }
+.text h3, .pairs h3 { margin: 0; font: 600 1.0625rem/1.4 var(--sans); }
+.text h3:not(:first-child) { margin-top: 0.625rem; }
+.text p, .text dd, .text li { overflow-wrap: anywhere; }
+.lead { font: 400 1.5rem/1.35 var(--display); text-wrap: pretty; }
+.letter { font-size: 1.1875rem; line-height: 1.65; }
+.text .letter { gap: 1.25rem; }
+.letter p:first-child, .signed { font: 400 1.625rem/1.3 var(--display); }
+.address { font: 400 clamp(1.5rem, 7vw, 2.25rem)/1.2 var(--display); overflow-wrap: anywhere; }
+.keeps { display: grid; margin: 0; }
+.keeps div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.125rem 1rem; padding: 0.875rem 0; border-top: 1px solid var(--edge); }
+.keeps dt { font: 600 1rem/1.5 var(--sans); }
+.keeps dd { margin: 0; }
+
+.asked { border-top: 1px solid var(--edge); }
+.text section:has(.asked) { gap: 0; }
+.text section:has(.asked) h2 { margin-bottom: 0.875rem; }
+.asked summary { width: 100%; justify-content: space-between; gap: 1rem; min-height: 3.5rem; padding: 0.875rem 0; font: 500 1.0625rem/1.4 var(--sans); cursor: pointer; }
+.asked[open] summary .icon { transform: rotate(180deg); }
+.asked summary .icon { color: var(--rose); }
+.asked p { padding-bottom: 1.25rem; }
+.asked .soft { margin-bottom: 1.25rem; }
+
+.taps { display: grid; gap: 1rem; margin: 0.25rem 0; padding: 0; list-style: none; }
+.taps li { display: grid; grid-template-columns: min(2.75rem, 14vw) minmax(0, 1fr); gap: min(1rem, 4vw); align-items: center; }
+[data-icon='dots'] path { stroke-width: 3.5; }
+.taps .icon { width: 100%; height: auto; padding: 22%; border-radius: 50%; background: var(--green); color: var(--on-green); }
+
+.onward { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* Wide pages: a band of garden, then rows of pictures and words */
+.broad > :not(.band) { margin-inline: var(--gutter); }
+.site .band { position: relative; height: auto; min-height: 27rem; padding: 0.25rem var(--gutter) 2rem; }
+.site .band h1 { max-width: 9ch; }
+.site .band .garden { --ground: 1; top: auto; height: 17rem; }
+.flow { display: grid; gap: 3.5rem; margin-block: 3rem; padding: 0; list-style: none; }
+.flow > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.flow > li > div:last-child, .pairs article { display: grid; align-content: start; gap: 0.625rem; }
+.flow h2, .after-days h2, .sources h2 { font-size: clamp(1.75rem, 7vw, 2.5rem); }
+.flow p, .pairs p { max-width: 34rem; }
+.show { position: relative; display: grid; align-items: center; min-height: 17rem; overflow: hidden; border-radius: 1.25rem; background: var(--green); color: var(--on-green); }
+.show .garden { pointer-events: auto; }
+.show:has(> .meadow) { min-height: 0; aspect-ratio: 480 / 300; }
+.sheet-of-paper { padding: 1.5rem min(1.25rem, 4vw); background: color-mix(in oklab, var(--leaf) 20%, var(--paper)); color: var(--ink); }
+.nine { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(4.5rem, (100% - 1.1rem) / 3), 1fr)); gap: 1rem 0.5rem; margin: 0; padding: 0; list-style: none; }
+.nine li, .nine a { display: grid; justify-items: center; gap: 0.5rem; font: 500 0.9375rem/1.3 var(--sans); text-align: center; }
+.nine .flower-icon { width: min(4.25rem, 100%); height: auto; padding: 0.5rem; border-radius: 50%; background: var(--green); }
+.nine [data-on] { font-weight: 700; color: var(--rose); }
+.nine [data-on] .flower-icon { outline: 2px solid var(--rose); outline-offset: 3px; }
+.show figure { width: 100%; max-width: 26rem; margin: 0 auto; }
+.show .bed { min-height: 9.5rem; align-items: flex-start; }
+.show .bed .garden { display: block; }
+.show .bed .label { max-width: 9ch; }
+.show .ruled { height: calc(var(--line) * 3); margin: 0; overflow: hidden; }
+.rosary { min-height: 0; }
+.rosary .garden { position: relative; height: auto; aspect-ratio: 390 / 280; }
+.rosary .garden, .show .meadow { overflow: hidden; }
+.site .rosary p { max-width: none; margin-top: -1px; padding: 0.875rem 1.5rem 1.5rem; background: var(--grass); font-size: 1.3125rem; line-height: 1.5; text-wrap: balance; }
+.after-days { padding-top: 3rem; border-top: 1px solid var(--edge); }
+.pairs { display: grid; gap: 2.5rem; margin-top: 1.75rem; }
+.pairs .show:has(> .meadow) { aspect-ratio: 480 / 240; margin-bottom: 0.5rem; }
+.ending { display: grid; gap: 1rem; padding-block: 3rem; }
+
+/* The prayers, one feeling after another */
+.site .jumps { min-height: 0; gap: 1rem; padding-bottom: 2.25rem; }
+.site .jumps h1 { max-width: 12ch; }
+.jumps > p { max-width: 30rem; color: var(--on-green-soft); }
+.jumps nav { margin-top: 0.75rem; }
+.jumps .nine a { min-height: 2.75rem; border-radius: 1rem; text-decoration: none; }
+.jumps .nine .flower-icon { background: var(--grass); }
+.jumps .nine a .flower-icon { transition: transform 160ms var(--out); }
+.jumps .nine a:active .flower-icon { transform: scale(0.95); }
+@media (hover: hover) { .jumps .nine a:hover .flower-icon { transform: scale(1.06); } }
+.feeling { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 3rem; }
+.feeling + .feeling, .sources { border-top: 1px solid var(--edge); }
+.feeling > header { display: grid; grid-template-columns: min(4.5rem, 18vw) minmax(0, 1fr); gap: 0 min(1rem, 4vw); align-items: center; }
+.feeling > header .flower-icon { grid-row: span 2; width: 100%; height: auto; padding: 0.5rem; border-radius: 50%; background: var(--green); }
+.feeling h2 { align-self: end; font-size: min(2rem, 11vw); }
+.feeling > header .small { align-self: start; }
+.feeling > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.feeling h3 { margin: 0; font: 400 1.5rem/1.2 var(--display); }
+.feeling .prayer { font-size: 1.1875rem; }
+.titles { max-width: 40rem; padding-top: 1rem; }
+.titles h4 { margin: 1rem 0 0.25rem; font: 600 1rem/1.5 var(--sans); }
+.titles ul { margin: 0; padding: 0; list-style: none; }
+.titles li { padding: 0.625rem 0; border-top: 1px solid var(--edge); line-height: 1.45; overflow-wrap: anywhere; }
+.titles small { display: block; font: 400 0.875rem/1.45 var(--sans); color: var(--soft); }
+.sources { display: grid; gap: 1.25rem; padding-top: 3rem; }
+.sources > div { display: grid; gap: 1rem; max-width: 38rem; }
+
+/* The button that stays in reach. It rests above the footer, so it never covers the end of a page. */
+.bar { position: sticky; z-index: 5; bottom: 0; display: flex; gap: 0.625rem; padding: 0.75rem var(--side) max(0.75rem, env(safe-area-inset-bottom)); background: var(--paper); }
+.bar .button { flex: 1; width: auto; min-width: 0; }
+.bar[data-aside='true'] { visibility: hidden; }
+.round { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: color-mix(in oklab, var(--leaf) 26%, var(--paper)); color: var(--ink); transition: transform 160ms var(--out), background-color 160ms; }
+.round .icon { width: 1.5rem; height: 1.5rem; }
+.round:active { transform: scale(0.96); }
+@media (hover: hover) { .round:hover { background: color-mix(in oklab, var(--leaf) 40%, var(--paper)); } }
+
+/* The footer is the ground the garden stands on. */
+.ground { background: var(--paper); color: var(--on-green); }
+.ground > svg { display: block; width: 100%; height: 1.875rem; margin-bottom: -1px; }
+.ground > div { display: grid; gap: 2rem; padding: 1.75rem var(--gutter) max(2rem, env(safe-area-inset-bottom)); background: var(--grass); }
+.ground nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr)); gap: 0.5rem 1.5rem; }
+.ground ul:first-child { grid-row: span 2; }
+.ground ul { margin: 0; padding: 0; list-style: none; }
+.ground li a { display: inline-flex; align-items: center; min-height: 2.75rem; font: 500 1rem/1.3 var(--sans); text-decoration: none; }
+@media (hover: hover) { .ground li a:hover { text-decoration: underline; } }
+.ground p { font: 400 0.9375rem/1.5 var(--sans); }
+.ground p a { text-decoration-color: currentColor; }
+.ground :focus-visible { outline-color: var(--on-green); }
+
+@media (min-width: 48rem) {
+  .flow > li { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 3rem; align-items: center; }
+  .flow > li > div:last-child { align-content: center; }
+  .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
+  .site .band:not(.jumps) h1 { max-width: 8ch; font-size: clamp(2.75rem, 6vw, 4.25rem); }
+  .site .band { min-height: 30rem; padding-block: 1rem 2.5rem; }
+  .site .band .garden { height: 15.5rem; }
+  .jumps .nine { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+  .feeling { grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; padding-block: 4.5rem; }
+  .feeling > header { position: sticky; top: calc(var(--head) + 2rem); grid-template-columns: minmax(0, 1fr); align-self: start; gap: 0.25rem; }
+  .feeling > header .flower-icon { width: 8rem; margin-bottom: 0.75rem; }
+  .feeling h2 { font-size: 2.5rem; }
+  .sources { grid-template-columns: 15rem minmax(0, 1fr); gap: 3rem; padding-block: 4.5rem 1rem; }
+  .ending { justify-items: start; }
+  .ending .button { width: auto; min-width: 18rem; }
+}
+@media (min-width: 60rem) {
+  :root:has(.site) { --gutter: max(3.5rem, (100vw - 73rem) / 2); }
+  :root:has(.sheet) { --gutter: 3.5rem; }
+  .feeling .prayer { font-size: 1.4375rem; max-width: 38ch; }
+  .site .band .garden { height: 82%; }
+  .ground ul:first-child { grid-row: auto; }
+  .menu { display: none; }
+  .top .wide { display: flex; }
+  .top .button { width: auto; min-height: 2.75rem; padding: 0.5rem 1.5rem; background: var(--on-green); color: #1d3b2e; font-size: 1rem; }
+  .top .button:hover { background: #e6dfcd; }
+  .top { padding-inline: var(--gutter); }
+  .site .sheet .hero { padding-inline: 3.5rem; }
+  .site .sheet .hero { top: var(--head); height: calc(100dvh - var(--head)); min-height: 32rem; padding-block: 1rem 3rem; }
+  .site .front .hero { padding-top: 0; }
+  .toc { display: block; margin-top: 1rem; }
+  .toc ul { margin: 0; padding: 0; list-style: none; }
+  .toc a { display: inline-flex; align-items: center; min-height: 2rem; color: var(--on-green-soft); font: 400 1rem/1.3 var(--sans); text-decoration: none; }
+  .toc a:hover { color: var(--on-green); text-decoration: underline; }
+  .hero:has(.toc) .garden { height: 62%; top: auto; }
+  .site .text { padding-block: 3.5rem 5rem; justify-content: flex-start; }
+  .text section { scroll-margin-top: 1rem; }
+  /* On a wide screen only the contact button floats, in the empty margin. */
+  .bar { justify-content: flex-end; height: 0; padding: 0 0.375rem; background: none; }
+  .bar .button { display: none; }
+  .bar[data-aside='true'] { visibility: visible; }
+  .round { width: 2.75rem; height: 2.75rem; transform: translateY(-3.5rem); }
+  .round:active { transform: translateY(-3.5rem) scale(0.96); }
+  .round .icon { width: 1.25rem; height: 1.25rem; }
+}
+@media (prefers-contrast: more) { .round, .menu .soft { border: 1px solid currentColor; } }
