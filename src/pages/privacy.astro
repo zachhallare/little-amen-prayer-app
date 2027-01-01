@@ -4,7 +4,7 @@ import Crumbs from '../components/Crumbs.astro';
 import Onward from '../components/Onward.astro';
 import StillGarden from '../components/StillGarden.astro';
 import { LEGAL_DATE, MIN_AGE, OWNER } from '../lib/site';
-const parts = [['who', 'Who is responsible'], ['journal', 'Your journal'], ['google', 'If you sign in with Google'], ['reminder', 'The daily reminder'], ['visits', 'When you visit the site'], ['email', 'If you write to me'], ['kept', 'How long things are kept'], ['remove', 'Removing your data'], ['rights', 'Your rights'], ['changes', 'Changes']] as const;
+const parts = [['who', 'Who is responsible'], ['journal', 'Your journal'], ['google', 'If you sign in with Google'], ['reminder', 'The daily reminder'], ['visits', 'When you visit the site'], ['errors', 'If something breaks'], ['email', 'If you write to me'], ['kept', 'How long things are kept'], ['remove', 'Removing your data'], ['rights', 'Your rights'], ['changes', 'Changes']] as const;
 const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], string>;
 ---
 <Site page="privacy" title="Privacy | Little Amen" description="Where your Little Amen pages are kept, who can read them, what leaves your device, and how to remove it all.">
@@ -46,7 +46,17 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
         <h2>{name.visits}</h2>
         <p>The site runs on Cloudflare. To send you a page, Cloudflare receives your IP address, your browser type and the address of the page, and it uses them to keep the site working and block attacks. If a page fails to load, your browser may report that to Cloudflare. <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare's privacy policy</a> explains more.</p>
         <p>There are no ads and no tracking cookies. If you sign in with Google, there are two cookies. One protects the sign-in and lasts 10 minutes. The other keeps you signed in for up to a year after you last used it, or until you sign out. Your dark mode choice is kept in your browser too.</p>
-        <p>Cloudflare, Google and Resend work in many countries, so this data may be handled outside yours.</p>
+        <p>I count visits to the public pages, to see which ones help people find Little Amen. A service called Umami does the counting. It gets the address of the page, the site you came from, your IP address, and what browser and kind of device you use. It uses the IP address to work out roughly where you are, such as your city, and to tell one visitor from another, and does not save it with the visit. It sets no cookies. <a href="https://umami.is/privacy" rel="noopener noreferrer">Umami's privacy policy</a> explains more.</p>
+        <p>Your journal is never counted. Neither is the page for finding someone to talk to.</p>
+        <p>Cloudflare, Google, Resend, Umami and Sentry work in many countries, so this data may be handled outside yours.</p>
+      </section>
+      <section id="errors">
+        <h2>{name.errors}</h2>
+        <p>When something goes wrong in the app or on the site, your browser sends a short report to a service called Sentry, so I can find the mistake and fix it. It says what kind of error it was, where in my code it happened, which page you were on, the time, your browser, the kind of device it runs on, and the version of Little Amen.</p>
+        <p>It leaves out everything you wrote, the feeling you picked and the prayer you prayed. It also leaves out the error's own message, in case your words ended up in it.</p>
+        <p>Your IP address reaches Sentry with the report, as it does with any site. Sentry is set not to keep it. <a href="https://sentry.io/privacy/" rel="noopener noreferrer">Sentry's privacy policy</a> explains more.</p>
+        <h3>If you don't want this</h3>
+        <p>Turn on "Do Not Track" or "Global Privacy Control" in your browser. Little Amen then sends no error reports and doesn't count your visits.</p>
       </section>
       <section id="email">
         <h2>{name.email}</h2>
@@ -63,6 +73,8 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
           <div><dt>The Google Drive copy</dt><dd>Until you delete it</dd></div>
           <div><dt>Messages to me</dt><dd>Up to 12 months in my inbox, and 30 days at Resend</dd></div>
           <div><dt>The count of times you pressed Send</dt><dd>About 15 minutes</dd></div>
+          <div><dt>Visits to the public pages</dt><dd>6 months at Umami</dd></div>
+          <div><dt>Error reports</dt><dd>I can look back 30 days at Sentry</dd></div>
         </dl>
       </section>
       <section id="remove">
@@ -77,7 +89,7 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
       <section id="rights">
         <h2>{name.rights}</h2>
         <p>The Philippine Data Privacy Act gives you the right to know what data I have about you, to see it, correct it, get a copy, object to how I use it, and have it blocked or deleted. You can also claim damages if you were harmed. The laws of other countries, such as the GDPR in Europe, give similar rights.</p>
-        <p>To use them, <a href="/contact/">write to me</a> and leave your email address. I can only do this for messages you sent me. I don't have your journal, so changing or deleting your pages is something you do in the app.</p>
+        <p>To use them, <a href="/contact/">write to me</a> and leave your email address. I can only do this for messages you sent me. Visits and error reports have no name on them, so I can't tell which ones are yours. I don't have your journal, so changing or deleting your pages is something you do in the app.</p>
         <p>If you are unhappy with my answer, you can complain to the <a href="https://privacy.gov.ph" rel="noopener noreferrer">National Privacy Commission</a> or to the regulator where you live. If data I hold is ever exposed in a way that could seriously harm you, I will tell you and the Commission.</p>
       </section>
       <section id="changes">

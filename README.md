@@ -15,7 +15,7 @@ It is a simple web app made for phones first. It can be added to the home screen
 - **A daily reminder.** Pick a time and add it to Google, Apple or Outlook Calendar. The calendar does the reminding, so there are no emails and nothing for the app to send.
 - **Settings.** Dark mode (same as the device, on or off), the reminder time, Google Drive, the trash, and "Delete everything", which asks first and can also delete the copy in Google Drive.
 - **Missed days.** One missed day dries the garden out. Filling in yesterday brings it back. After a longer gap a new garden starts, and every line is still kept.
-- **Private.** Entries stay on the user's device. Signing in with Google is optional and copies finished pages straight to the user's own Google Drive. There is no user database, no AI, and no tracking in the journal.
+- **Private.** Entries stay on the user's device. Signing in with Google is optional and copies finished pages straight to the user's own Google Drive. There is no user database, no AI, and no visit counting in the journal. If something breaks, an error report without anyone's words goes to Sentry.
 
 ## Status
 
@@ -29,7 +29,7 @@ As of January 1, 2027, the app is online for testing. It has not launched.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
 - **Before launch:** check all 900 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`. Have a qualified person check Terms and Privacy, and confirm that the 10 prayers marked "Believed public domain, to be confirmed" are free to use.
 - **Done:** all 900 prayers, 100 for each feeling.
-- **Next:** analytics on the public pages and error reports.
+- **Visits and error reports:** Umami counts visits to the public pages, and Sentry hears about errors. They are built and tested, and their accounts are set up as in [docs/watching-setup.md](docs/watching-setup.md). A real visit and a test error on the live site still have to be checked.
 
 ## Run it
 
@@ -58,11 +58,22 @@ A message goes from the Contact page to `/api/feedback`, which emails it with Re
 
 The server checks three things in order and stops at the first problem: at most 5 attempts in 15 minutes per visitor, then Cloudflare Turnstile, then the fields. The count can lag for up to a minute between Cloudflare's locations, so a fast burst can get a few more through to the bot check. Nothing about the message or its writer is stored or logged.
 
+## Visits and error reports
+
+Both are sent by a few lines of our own, so no outside script ever runs on the site. Follow [docs/watching-setup.md](docs/watching-setup.md) to set up the accounts. Only the live address sends anything. A copy on a computer never does, and neither does a browser that asks not to be tracked.
+
+- **Visits** go to Umami from the public pages: the page, the site someone came from, and the `utm_` label of a shared link. The journal and "Need to talk to someone?" are never counted. The journal does not load that code, and its security policy blocks Umami.
+- **Errors** go to Sentry from every page, at most 3 for each page that is opened. `reportOf` in `src/lib/report.ts` builds a report from a fixed list of facts: the kind of error, the file, line and column, the page, the browser and the version. It never copies the error's message, because someone's words can end up in it. Call `report(error)` where the code catches something that should not have happened.
+
+To see where a link was shared, add a label to it, such as `https://little-amen.pages.dev/?utm_source=parish`.
+
+The version in a report is the code in the name of that page's script. Sentry finds the real line through the source maps next to each script.
+
 ## Check it
 
 ```
 npm run check      # types
-npm test           # storage, dates, prayers, streaks, swaying, reminders, past lines, trash, deleting everything, sign-in, feedback and joining copies
+npm test           # storage, dates, prayers, streaks, swaying, reminders, past lines, trash, deleting everything, sign-in, feedback, error reports and joining copies
 npx playwright install chromium webkit
 npm run build && npm run test:e2e
 ```
@@ -91,14 +102,15 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/lib/reminder.ts`: writes the calendar file and the Google Calendar link. `src/app/Reminder.tsx` is its screen.
 - `server/google.ts`: the sign-in. `server/reminder.ts`: the same calendar file at a real address, because an iPhone home screen app may not open a file made by the page. It gets a time and a date and keeps nothing. `server/feedback.ts`: the feedback form. These three are the only server code, and none receives journal text. Cloudflare runs them through `functions/api/`.
 - `tests/samples.ts`: the made-up journals for `?data=` and the tests. `src/app/Samples.tsx` is the switch.
-- `docs/google-setup.md`: how to switch on Google sign-in. `docs/feedback-setup.md`: the same for the feedback form.
+- `docs/google-setup.md`: how to switch on Google sign-in. `docs/feedback-setup.md`: the same for the feedback form. `docs/watching-setup.md`: the same for visits and error reports.
 - `src/content/prayers.json`: the 900 prayers, 100 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read all 900. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
 - `src/lib/content.ts`: the 9 feelings, in the order of the grid. Never change an id, because saved pages use it. Guilty keeps its old id, `sorry`.
 - `src/layouts/Site.astro`: the header, breadcrumb data, start button and footer around every public page. Its styles are in `src/styles/site.css`, which the journal does not load.
 - `src/lib/site.ts`: the owner, the minimum age, the date on Terms and Privacy, and the list of public pages. The menus and the sitemap are made from that list. Change the date whenever the meaning of Terms or Privacy changes.
 - `src/app/contact.ts`: the feedback form in the browser. It fetches Cloudflare's bot check only once someone starts writing. `src/lib/feedback.ts` holds the limits that the form and the server share.
+- `src/lib/visit.ts` and `src/lib/report.ts`: what is sent to Umami and Sentry. `src/app/visits.ts` and `src/app/errors.ts` send it.
 - `src/lib/faq.ts`: the questions and answers. The page and the data for search engines both use them.
 - `src/components/Flowers.astro`: draws each flower once per page, and every other drawing on the page points to it. Without it, How it works is more than twice as big.
 - `src/pages/privacy.astro`: must match what the app really sends. Update it in the same change as anything new that leaves the device.
 - `src/pages/storage-test.astro`: the Phase 0 iPhone test, at `/storage-test/`
-- `public/_headers`: security headers for Cloudflare Pages. Only `/contact/` may load anything from Cloudflare's bot check.
+- `public/_headers`: security headers for Cloudflare Pages. Only `/contact/` may load anything from Cloudflare's bot check, and the journal may not reach Umami.

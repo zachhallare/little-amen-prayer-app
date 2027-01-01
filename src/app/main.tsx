@@ -1,3 +1,4 @@
+import './errors'; // First, so it also hears about trouble in the rest.
 import { createRoot } from 'react-dom/client';
 import { startBreeze } from '../lib/breeze';
 import { SAMPLES_ON } from '../lib/db';

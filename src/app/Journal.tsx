@@ -21,6 +21,7 @@ import { Erased, Settings, type Leftover } from './Settings';
 import { Trash } from './Trash';
 import { Week } from './Week';
 import { YourWeek } from './YourWeek';
+import { report } from './errors';
 import { startOffline } from './offline';
 import { useDrive, type Drive } from './useDrive';
 
@@ -66,7 +67,7 @@ export function Journal() {
       else await openDay(toDay(new Date()));
       void loadPrayers().catch(() => undefined); // Ready before anyone presses Pray, which tries again if this fails.
       await clearOldTrash().catch(() => undefined); // Old pages are already hidden, and the next start tries again.
-    })().catch(() => setStep('blocked'));
+    })().catch((error) => { report(error); setStep('blocked'); });
   }, [openDay]);
 
   // Once everything is deleted in one tab, no other tab goes on showing it, or saves the line it was in the middle of.
@@ -252,7 +253,7 @@ function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onO
     try {
       await putDraft(day, { feeling_id: latest.current.feeling, line_text: latest.current.line });
       setFailed(false);
-    } catch { dirty.current = true; setFailed(true); }
+    } catch (error) { report(error); dirty.current = true; setFailed(true); }
   }, [day]);
 
   useEffect(() => {
@@ -284,7 +285,7 @@ function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onO
       dirty.current = false;
       onPray(await putEntry(day, { feeling_id: feeling, line_text: text, prayer_id: same }));
       void askToKeepStorage();
-    } catch { setFailed(true); setBusy(false); }
+    } catch (error) { report(error); setFailed(true); setBusy(false); }
   }
 
   return (
@@ -379,7 +380,7 @@ function EditLine({ entry, onSaved, onClose }: { entry: Entry; onSaved: (e: Entr
     setAsked(true);
     if (!text) return;
     if (text === entry.line_text) return onClose();
-    try { onSaved(await changeLine(entry, text)); } catch { setFailed(true); }
+    try { onSaved(await changeLine(entry, text)); } catch (error) { report(error); setFailed(true); }
   }
   return (
     <form className="edit" onSubmit={(e) => { e.preventDefault(); void save(); }}>
@@ -415,7 +416,7 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
         new Promise((done) => setTimeout(done, calm ? 0 : 800)),
       ]);
       onAmen(saved);
-    } catch { setTurning(false); setFailed(true); }
+    } catch (error) { report(error); setTurning(false); setFailed(true); }
   }
 
   return (

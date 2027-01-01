@@ -12,8 +12,9 @@ const privateReviews = {
 
 export default defineConfig({
   trailingSlash: 'ignore',
+  // Source maps let Sentry show which line broke. Browsers only fetch them for developer tools.
   // Nothing is inlined, so the Content Security Policy can forbid inline code.
   build: { inlineStylesheets: 'never' },
-  vite: { build: { assetsInlineLimit: 0 }, plugins: [privateReviews] },
+  vite: { build: { assetsInlineLimit: 0, sourcemap: true }, plugins: [privateReviews] },
   devToolbar: { enabled: false },
 });

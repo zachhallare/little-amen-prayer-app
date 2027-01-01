@@ -4,6 +4,7 @@
  */
 import { LIMITS, isEmail, type Problem } from '../lib/feedback';
 import { TURNSTILE_SITE_KEY } from '../lib/site';
+import { report } from './errors';
 
 interface Turnstile {
   render(place: HTMLElement, options: Record<string, unknown>): string;
@@ -112,6 +113,7 @@ if (form) {
       sent = res?.ok ?? false;
       if (!sent) {
         const why = ((await res?.json().catch(() => undefined)) as { error?: string } | undefined)?.error ?? '';
+        if (why === 'send') report(new Error()); // The only way to write to us is broken.
         fail(!navigator.onLine ? 'offline' : why === 'limit' || why === 'check' || why === 'fields' ? why : 'send');
         (await start()).reset(widget);
       }

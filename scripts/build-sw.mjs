@@ -13,7 +13,7 @@ if (leaks.length) throw new Error(`Who read the prayers must stay out of the pub
 // Saved pages keep the security headers they arrived with, so new headers must also count as a new version.
 const hash = createHash('sha256').update(readFileSync('dist/_headers'));
 for (const f of files) hash.update(f).update(readFileSync(join('dist', f)));
-const urls = files.map((f) => '/' + f.replace(/(^|\/)index\.html$/, '$1'));
+const urls = files.filter((f) => !f.endsWith('.map')).map((f) => '/' + f.replace(/(^|\/)index\.html$/, '$1'));
 
 writeFileSync(
   'dist/sw.js',

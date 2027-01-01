@@ -21,6 +21,9 @@ export const PAGES = {
   terms: { href: '/terms/', label: 'Terms' },
 } satisfies Record<string, Link>;
 export type PageName = keyof typeof PAGES;
+const KNOWN: string[] = ['/', '/thank-you/', ...Object.values(PAGES).map((p) => p.href)];
+/** The page, as one of ours. An address that someone made up is never passed on. */
+export const pageOf = (path: string) => (KNOWN.includes(path) || path === '/app/' ? path : '/not-found/');
 
 /** For a data block in the page. `<` is written as a code, so no text can end the block early. */
 export const dataBlock = (value: object) => JSON.stringify(value).replace(/</g, '\\u003c');
