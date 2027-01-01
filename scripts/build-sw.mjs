@@ -23,7 +23,10 @@ self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) 
 self.addEventListener('activate', (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('little-amen-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
 ));
-self.addEventListener('message', (e) => { if (e.data === 'update') self.skipWaiting(); });
+// A new version never takes over while someone is looking at any page of the site.
+self.addEventListener('message', (e) => {
+  if (e.data === 'update') e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => { if (!all.some((c) => c.visibilityState === 'visible')) return self.skipWaiting(); }));
+});
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;

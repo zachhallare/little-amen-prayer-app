@@ -1,17 +1,26 @@
-/** Registers the service worker. Calls back when a new version is waiting, and never reloads by itself. */
-export async function startOffline(onUpdate?: (apply: () => void) => void) {
+/**
+ * Registers the service worker, and moves the journal to a new version by itself. That only ever happens out of sight: in the
+ * background, when `calm` says that nobody is in the middle of something. Closing every tab does it too, without any help.
+ */
+export async function startOffline(calm: () => boolean = () => false) {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+  const { serviceWorker } = navigator;
+  /** The next version, once all of it is here. Then whether it has taken over while this page still runs the old one. */
+  let waiting: ServiceWorker | null = null, old = false, timer = 0;
+  const renew = () => {
+    if (document.visibilityState !== 'hidden' || !calm()) return;
+    if (old) location.reload();
+    else waiting?.postMessage('update'); // It says no while another tab is in use.
+  };
+  // A page is also hidden for a moment while another one opens, such as Google's sign-in.
+  const soon = () => { clearTimeout(timer); timer = window.setTimeout(renew, 2000); };
   try {
-    const hadWorker = Boolean(navigator.serviceWorker.controller);
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    const offer = (worker: ServiceWorker | null) => {
-      if (!worker || !hadWorker || !onUpdate) return;
-      onUpdate(() => {
-        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-        worker.postMessage('update');
-      });
-    };
-    if (reg.waiting) offer(reg.waiting);
+    let had = Boolean(serviceWorker.controller);
+    serviceWorker.addEventListener('controllerchange', () => { if (had) { old = true; soon(); } had = true; });
+    document.addEventListener('visibilitychange', soon);
+    const reg = await serviceWorker.register('/sw.js');
+    const offer = (worker: ServiceWorker | null) => { if (worker && serviceWorker.controller) { waiting = worker; soon(); } };
+    offer(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const worker = reg.installing;
       worker?.addEventListener('statechange', () => { if (worker.state === 'installed') offer(worker); });

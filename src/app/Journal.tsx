@@ -37,7 +37,6 @@ export function Journal() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trash, setTrash] = useState<Entry[]>([]);
   const [before, setBefore] = useState<GardenState>();
-  const [update, setUpdate] = useState<() => void>();
   const [month, setMonth] = useState(() => monthOf(day));
   /** Whether someone is changing the line of the open page. */
   const [editing, setEditing] = useState(false);
@@ -45,6 +44,9 @@ export function Journal() {
   const openedOn = useRef(day);
   const [left, setLeft] = useState<Leftover>({ reminder: false, signOut: false });
   const tabs = useRef<BroadcastChannel>(undefined);
+  /** Whether the page could start over without anyone noticing: today's page is finished, and nothing on it is open. */
+  const calm = useRef<() => boolean>(() => false);
+  useEffect(() => { calm.current = () => step === 'done' && !editing && day === toDay(new Date()) && !document.querySelector('details[open]'); }, [step, editing, day]);
 
   const openDay = useCallback(async (next: string) => {
     const today = toDay(new Date());
@@ -58,7 +60,7 @@ export function Journal() {
   }, []);
 
   useEffect(() => {
-    void startOffline((apply) => setUpdate(() => apply));
+    void startOffline(() => calm.current());
     (async () => {
       const empty = (await db.entries.count()) === 0;
       // On iPhone, the home screen app has its own storage, so installing has to come before writing.
@@ -192,7 +194,7 @@ export function Journal() {
       {step === 'grow' && entry && before && <Growing entry={entry} before={before} garden={garden} feelings={feelings} next={showsWeek ? 'See your week' : "See today's page"} onNext={() => setStep(showsWeek ? 'week' : 'done')} />}
       {step === 'done' && entry && (
         <Done key={entry.id} drive={drive} week={strip} entry={entry} past={entry.entry_date === today ? past : undefined} garden={garden} feelings={feelings}
-          missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onUpdate={update} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
+          missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
       )}
       {step === 'month' && <Month month={month} today={today} feelings={kept} onMonth={setMonth} onOpen={open} onTrash={trash.length ? openTrash : undefined} />}
       {step === 'week' && <YourWeek today={today} entries={entries} feelings={kept} onOpen={open} />}
@@ -443,7 +445,7 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
   );
 }
 
-function Done({ drive, entry, past, week, garden, feelings, missedYesterday, onOpen, onUpdate, onChanged, onEditing, onDelete }: { drive: Drive; entry: Entry; past: { when: string; entry: Entry } | undefined; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onUpdate: (() => void) | undefined; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void; onDelete: () => Promise<void> }) {
+function Done({ drive, entry, past, week, garden, feelings, missedYesterday, onOpen, onChanged, onEditing, onDelete }: { drive: Drive; entry: Entry; past: { when: string; entry: Entry } | undefined; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void; onDelete: () => Promise<void> }) {
   const today = toDay(new Date());
   const yesterday = shiftDay(today, -1);
   const words = useRef<HTMLDivElement>(null), edit = useRef<HTMLButtonElement>(null);
@@ -478,7 +480,6 @@ function Done({ drive, entry, past, week, garden, feelings, missedYesterday, onO
       <div className="stack push next">
         {entry.entry_date !== today && <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>}
         {entry.entry_date === today && missedYesterday && <button className="soft" type="button" onClick={() => onOpen(yesterday)}><Icon name="edit" />Fill in yesterday</button>}
-        {onUpdate && <button className="soft" type="button" onClick={onUpdate}><Icon name="again" />Update Little Amen</button>}
         {entry.entry_date === today && <Reminder />}
       </div>
       <DriveCard drive={drive} />

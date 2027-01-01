@@ -29,7 +29,7 @@ As of January 1, 2027, the app is online for testing. It has not launched.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
 - **Before launch:** check all 900 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`. Have a qualified person check Terms and Privacy, and confirm that the 10 prayers marked "Believed public domain, to be confirmed" are free to use.
 - **Done:** all 900 prayers, 100 for each feeling.
-- **Visits and error reports:** Umami counts visits to the public pages, and Sentry hears about errors. They are built and tested, and their accounts are set up as in [docs/watching-setup.md](docs/watching-setup.md). A real visit and a test error on the live site still have to be checked.
+- **Visits and error reports:** Umami counts visits to the public pages, and Sentry hears about errors. They are built and tested, and their accounts are set up as in [docs/watching-setup.md](docs/watching-setup.md). They are online, and both services accept what the live site sends. What they show still has to be checked in their dashboards.
 
 ## Run it
 
@@ -90,6 +90,7 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/app/Trash.tsx`: deleted pages and the days they have left. The rules are in `src/lib/db.ts`. A deleted page waits behind a half-written line for the same day until that line is finished.
 - `src/app/Settings.tsx`: settings, and the page after everything is deleted. `src/app/Ask.tsx` asks before anything that cannot be undone.
 - `src/app/Icon.tsx`: the thin drawn icons on the smaller buttons (`.soft` in `global.css`). Red is only for a button that cannot be undone.
+- `src/app/offline.ts`: offline support, and new versions. The journal moves to a new version by itself, only in the background, with today's page finished and nothing open on it, and while no other tab is in use. Otherwise the new version starts once every tab is closed.
 - `src/lib/theme.ts`: keeps the dark mode choice in `localStorage`, because the colors must be known before the page is drawn. `public/theme.js` shows them. The two lists of dark colors in `src/styles/global.css` must stay the same, and a test checks it.
 - `src/lib/past.ts`: picks the past line for today's page
 - `src/lib/garden.ts`: draws every flower and the grass. Each feeling has its own, and each Hail Mary opens a rose.
