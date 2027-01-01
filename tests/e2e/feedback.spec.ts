@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { CONTACT } from '../../src/lib/site';
+import { CONTACT } from '../../server/feedback';
 import { open as openJournal } from './fill';
 
 // Cloudflare's script is played by a few lines here, and its server and Resend by tests/fake-services.mjs.
@@ -96,13 +96,13 @@ const fails: [string, Check, string, RegExp][] = [
   ['the bot check is blocked', 'blocked', 'Hello', /did not finish/],
 ];
 for (const [name, check, words, says] of fails) {
-  test(`keeps the message and shows the address when ${name}`, async ({ page }) => {
+  test(`keeps the message and says so when ${name}`, async ({ page }) => {
     await open(page, check);
     await message(page).fill(words);
     await email(page).fill('ana@amen.test');
     await send(page).click();
     await expect(alert(page)).toHaveText(says);
-    await expect(page.locator('.failed').getByRole('link', { name: CONTACT })).toBeVisible();
+    await expect(page.locator('.failed')).toContainText('Your message is still in the form.');
     await expect(message(page)).toHaveValue(words);
     await expect(email(page)).toHaveValue('ana@amen.test');
     await expect(send(page)).toHaveText('Send');
@@ -167,11 +167,11 @@ test('on a phone, the start button never covers the form', async ({ page }) => {
   await expect(start).toBeVisible();
 });
 
-test('without scripts only the address is shown', async ({ browser }) => {
+test('without scripts the page says why there is no form', async ({ browser }) => {
   const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage();
   await page.goto('/contact/');
   await expect(page.locator('.write')).toBeHidden();
-  await expect(page.locator('main .address')).toBeVisible();
+  await expect(page.locator('main noscript p')).toBeVisible();
   await page.context().close();
 });
 

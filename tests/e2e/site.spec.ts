@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { CONTACT } from '../../server/feedback';
 import { FAQ } from '../../src/lib/faq';
 import { PAGES, SITE } from '../../src/lib/site';
 
@@ -30,6 +31,14 @@ test('the sitemap lists every public page and nothing private', async ({ request
   expect(await (await request.get('/robots.txt')).text()).toContain(`Sitemap: ${SITE}/sitemap.xml`);
 });
 
+test('no page gives away the email address', async ({ request }) => {
+  for (const path of [...ALL, '/thank-you/', '/nowhere']) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).not.toContain(CONTACT);
+    expect(html, path).not.toContain('mailto:');
+  }
+});
+
 test('every link leads somewhere, also inside a page', async ({ page, request }) => {
   test.slow();
   const seen = new Map<string, string>();
@@ -38,7 +47,7 @@ test('every link leads somewhere, also inside a page', async ({ page, request })
     for (const href of await page.locator('a[href]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) {
       if (href.startsWith('#')) expect(await page.locator(`[id="${href.slice(1)}"]`).count(), `${path}${href}`).toBe(1);
       else if (href.startsWith('/')) seen.set(href, path);
-      else expect(href, path).toMatch(/^(https:\/\/|mailto:)/);
+      else expect(href, path).toMatch(/^https:\/\//);
     }
   }
   for (const [href, from] of seen) expect((await request.get(href)).status(), `${href} on ${from}`).toBe(200);

@@ -13,9 +13,9 @@ const CHECK = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=expl
 const PROBLEMS: Record<Problem | 'blocked' | 'offline', string> = {
   limit: `That is ${LIMITS.attempts} tries in a short time. Wait ${LIMITS.minutes} minutes and press Send again.`,
   check: 'The check that you are a person did not pass. Press Send to try once more.',
-  blocked: 'The check that you are a person did not finish. An ad blocker or a weak connection can stop it.',
+  blocked: 'The check that you are a person did not finish. An ad blocker or a weak connection can stop it. Turn the blocker off for this page, or try another browser.',
   fields: 'Something in the form could not be read. Check your message and your email address.',
-  send: 'Something went wrong on my side and your message was not sent.',
+  send: 'Something went wrong on my side and your message was not sent. Try again in an hour, or tomorrow.',
   offline: 'You seem to be offline, so your message was not sent. Try again when you are connected.',
 };
 

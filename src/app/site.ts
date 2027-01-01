@@ -13,6 +13,6 @@ menu?.addEventListener('focusout', (e) => { if (e.relatedTarget && !menu.contain
 addEventListener('pageshow', close); // Back to a page that was kept as it was
 
 const bar = document.querySelector<HTMLElement>('.bar'), start = document.querySelector('[data-start]');
-// For a form it steps aside as soon as any of it shows, so it never covers a field.
-const enough = start?.matches('form') ? 0 : 0.6;
-if (bar && start) new IntersectionObserver(([seen]) => { bar.dataset['aside'] = String(seen!.isIntersecting && seen!.intersectionRatio >= enough); }, { threshold: [0, 0.6, 1] }).observe(start);
+// For a form it steps aside as soon as any of it shows, so it never covers a field. A form that is only left at the top of the screen is out of its way.
+const form = start?.matches('form') ?? false, enough = form ? 0 : 0.6;
+if (bar && start) new IntersectionObserver(([seen]) => { bar.dataset['aside'] = String(seen!.isIntersecting && seen!.intersectionRatio >= enough); }, { threshold: [0, 0.6, 1], rootMargin: form ? '-30% 0px 0px' : '0px' }).observe(start);

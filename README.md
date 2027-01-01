@@ -22,7 +22,7 @@ It is a simple web app made for phones first. It can be added to the home screen
 As of January 1, 2027, the app is online for testing. It has not launched.
 
 - **Public pages:** Home, How it works, The prayers, Questions, About, Contact, Terms, Privacy, an install guide, Need to talk to someone, and the 404 page. They are online. They share a header, breadcrumbs, a start button that stays in reach, and a sitemap.
-- **Feedback form:** on the Contact page. It is built and tested, and its accounts are set up: see [docs/feedback-setup.md](docs/feedback-setup.md). A real message through the live site still has to be checked.
+- **Feedback form:** on the Contact page. It is built and tested. Its accounts are set up as in [docs/feedback-setup.md](docs/feedback-setup.md). It is online, and a real message and its reply address were checked on January 1, 2027.
 - **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is online.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
 - **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
@@ -54,7 +54,7 @@ When two devices have a finished page for the same day, the later one is kept. D
 
 ## Feedback form
 
-A message goes from the Contact page to `/api/feedback`, which emails it with Resend. Follow [docs/feedback-setup.md](docs/feedback-setup.md) to set up its accounts. If one is missing, sending fails with a message that shows the contact address instead.
+A message goes from the Contact page to `/api/feedback`, which emails it with Resend. Follow [docs/feedback-setup.md](docs/feedback-setup.md) to set up its accounts. If one is missing, sending fails and the message stays in the form.
 
 The server checks three things in order and stops at the first problem: at most 5 attempts in 15 minutes per visitor, then Cloudflare Turnstile, then the fields. The count can lag for up to a minute between Cloudflare's locations, so a fast burst can get a few more through to the bot check. Nothing about the message or its writer is stored or logged.
 
@@ -95,7 +95,7 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/content/prayers.json`: the 900 prayers, 100 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read all 900. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
 - `src/lib/content.ts`: the 9 feelings, in the order of the grid. Never change an id, because saved pages use it. Guilty keeps its old id, `sorry`.
 - `src/layouts/Site.astro`: the header, breadcrumb data, start button and footer around every public page. Its styles are in `src/styles/site.css`, which the journal does not load.
-- `src/lib/site.ts`: the contact address, the owner, the minimum age, the date on Terms and Privacy, and the list of public pages. The menus and the sitemap are made from that list. Change the date whenever the meaning of Terms or Privacy changes.
+- `src/lib/site.ts`: the owner, the minimum age, the date on Terms and Privacy, and the list of public pages. The menus and the sitemap are made from that list. Change the date whenever the meaning of Terms or Privacy changes.
 - `src/app/contact.ts`: the feedback form in the browser. It fetches Cloudflare's bot check only once someone starts writing. `src/lib/feedback.ts` holds the limits that the form and the server share.
 - `src/lib/faq.ts`: the questions and answers. The page and the data for search engines both use them.
 - `src/components/Flowers.astro`: draws each flower once per page, and every other drawing on the page points to it. Without it, How it works is more than twice as big.

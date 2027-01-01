@@ -1,14 +1,12 @@
 /** Facts that more than one public page needs. */
 export const SITE = 'https://little-amen.pages.dev';
 export const OWNER = 'Zach Benedict Hallare';
-/** Public, and shown on several pages. */
-export const CONTACT = 'zachhallare@gmail.com';
 export const REPLY = 'within 3 days';
 export const MIN_AGE = 16;
 /** When Terms or Privacy last changed in meaning. */
 export const LEGAL_DATE = 'January 1, 2027';
-/** Turnstile's site key is public: it is in the page for everyone to see. Its secret key is only in Cloudflare. Empty hides the form. */
-export const TURNSTILE_SITE_KEY: string = '0x4AAAAAAHLt00my433a811x';
+/** Turnstile's site key is public: it is in the page for everyone to see. Its secret key is only in Cloudflare. */
+export const TURNSTILE_SITE_KEY = '0x4AAAAAAHLt00my433a811x';
 
 export interface Link { href: string; label: string }
 export const PAGES = {

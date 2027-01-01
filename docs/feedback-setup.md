@@ -26,7 +26,7 @@ The menus may be named a little differently by the time you read this. Treat bot
 
 ## 3. The email service
 
-1. Sign up at https://resend.com with the address in `CONTACT` in `src/lib/site.ts`. Without a domain of your own, Resend only delivers to the address that owns the account.
+1. Sign up at https://resend.com with the address in `CONTACT` in `server/feedback.ts`. Without a domain of your own, Resend only delivers to the address that owns the account.
 2. Under **API Keys**, create a key named `little-amen` with the permission **Sending access**. Resend shows it once.
 
 ## 4. The secrets

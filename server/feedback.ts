@@ -3,7 +3,9 @@
  * short-lived count of attempts, and nothing about the message or its writer is logged.
  */
 import { LIMITS, isEmail, type Problem } from '../src/lib/feedback.ts';
-import { CONTACT } from '../src/lib/site.ts';
+
+/** Where messages go. No page shows it: the form is how people write. Resend only delivers to the owner of its account. */
+export const CONTACT = 'zachhallare@gmail.com';
 
 /** The two parts of Cloudflare KV that are used. */
 export interface Counter {

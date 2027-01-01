@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { FAQ } from '../../src/lib/faq';
-import { CONTACT, dataBlock } from '../../src/lib/site';
+import { CONTACT } from '../../server/feedback';
+import { dataBlock } from '../../src/lib/site';
 
 test('the contact address is a real one', () => {
   expect(CONTACT).toMatch(/^[^\s@]+@[^\s@]+\.[a-z]+$/);

@@ -1,4 +1,4 @@
-import { CONTACT, PAGES, REPLY, type Link } from './site';
+import { PAGES, REPLY, type Link } from './site';
 
 export interface Question { q: string; a: string[]; link?: Link }
 export interface Topic { title: string; questions: Question[] }
@@ -36,7 +36,7 @@ export const FAQ: Topic[] = [
     questions: [
       { q: 'Where do the prayers come from?', a: ['From the Bible and from old Catholic prayer books. They are copied word for word, though long ones are cut down to a few verses. The source is shown with each prayer.'], link: PAGES.prayers },
       { q: 'Why do the Psalms have two numbers?', a: ['The Bible used here, the Douay-Rheims, often counts them one lower than newer Bibles do. Psalm 22 there is Psalm 23 in most others, so you see both.'] },
-      { q: 'I found a mistake. Who do I tell?', a: [`Me. Write to ${CONTACT} and I will answer ${REPLY}.`], link: PAGES.contact },
+      { q: 'I found a mistake. Who do I tell?', a: [`Me. Use the form on the Contact page. If you leave your email address, I will answer ${REPLY}.`], link: PAGES.contact },
     ],
   },
 ];

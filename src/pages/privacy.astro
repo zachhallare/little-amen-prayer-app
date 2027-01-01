@@ -3,7 +3,7 @@ import Site from '../layouts/Site.astro';
 import Crumbs from '../components/Crumbs.astro';
 import Onward from '../components/Onward.astro';
 import StillGarden from '../components/StillGarden.astro';
-import { CONTACT, LEGAL_DATE, MIN_AGE, OWNER } from '../lib/site';
+import { LEGAL_DATE, MIN_AGE, OWNER } from '../lib/site';
 const parts = [['who', 'Who is responsible'], ['journal', 'Your journal'], ['google', 'If you sign in with Google'], ['reminder', 'The daily reminder'], ['visits', 'When you visit the site'], ['email', 'If you write to me'], ['kept', 'How long things are kept'], ['remove', 'Removing your data'], ['rights', 'Your rights'], ['changes', 'Changes']] as const;
 const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], string>;
 ---
@@ -22,7 +22,7 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
       </section>
       <section id="who">
         <h2>{name.who}</h2>
-        <p>I am. My name is {OWNER}, I live in the Philippines, and I run Little Amen on my own. For anything about your data, write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+        <p>I am. My name is {OWNER}, I live in the Philippines, and I run Little Amen on my own. For anything about your data, <a href="/contact/">write to me with the form</a> and leave your email address, so I can answer.</p>
         <p>Little Amen is for people aged {MIN_AGE} and over. If someone younger has written to me, tell me and I will delete the message.</p>
       </section>
       <section id="journal">
@@ -51,7 +51,6 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
       <section id="email">
         <h2>{name.email}</h2>
         <p>I get whatever you put in the message, and your email address if you give it. I use them to answer you and to fix what you told me about, and they are stored in my Gmail account, so Google's privacy policy applies there too. Please don't send me your journal lines.</p>
-        <h3>If you use the form</h3>
         <p>Your message goes through my server at Cloudflare, which keeps no copy. A service called Resend then emails it to me and keeps its own copy for 30 days. <a href="https://resend.com/legal/privacy-policy" rel="noopener noreferrer">Resend's privacy policy</a> explains more.</p>
         <p>When you start writing, a tool from Cloudflare called Turnstile checks that you are a person and not a bot. It uses your IP address and technical details about your browser. Cloudflare also learns from them to spot bots better, as <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer">Turnstile's privacy policy</a> says.</p>
         <p>To stop spam, my server counts how often you press Send. It keeps that count under a scrambled code made from your IP address, and deletes both after about 15 minutes. Its log says only whether a message was sent and when.</p>
@@ -62,7 +61,7 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
           <div><dt>Your pages</dt><dd>Until you delete them, or your browser's data is cleared</dd></div>
           <div><dt>Deleted pages</dt><dd>30 days in the trash. After that only the date and the time of deletion stay</dd></div>
           <div><dt>The Google Drive copy</dt><dd>Until you delete it</dd></div>
-          <div><dt>Messages to me</dt><dd>Up to 12 months in my inbox. If you used the form, also 30 days at Resend</dd></div>
+          <div><dt>Messages to me</dt><dd>Up to 12 months in my inbox, and 30 days at Resend</dd></div>
           <div><dt>The count of times you pressed Send</dt><dd>About 15 minutes</dd></div>
         </dl>
       </section>
@@ -78,7 +77,7 @@ const name = Object.fromEntries(parts) as Record<(typeof parts)[number][0], stri
       <section id="rights">
         <h2>{name.rights}</h2>
         <p>The Philippine Data Privacy Act gives you the right to know what data I have about you, to see it, correct it, get a copy, object to how I use it, and have it blocked or deleted. You can also claim damages if you were harmed. The laws of other countries, such as the GDPR in Europe, give similar rights.</p>
-        <p>To use them, <a href="/contact/">write to me</a>. I can only do this for messages you sent me. I don't have your journal, so changing or deleting your pages is something you do in the app.</p>
+        <p>To use them, <a href="/contact/">write to me</a> and leave your email address. I can only do this for messages you sent me. I don't have your journal, so changing or deleting your pages is something you do in the app.</p>
         <p>If you are unhappy with my answer, you can complain to the <a href="https://privacy.gov.ph" rel="noopener noreferrer">National Privacy Commission</a> or to the regulator where you live. If data I hold is ever exposed in a way that could seriously harm you, I will tell you and the Commission.</p>
       </section>
       <section id="changes">

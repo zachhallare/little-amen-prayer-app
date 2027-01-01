@@ -45,9 +45,8 @@
 .letter { font-size: 1.1875rem; line-height: 1.65; }
 .text .letter { gap: 1.25rem; }
 .letter p:first-child, .signed { font: 400 1.625rem/1.3 var(--display); }
-.address { font: 400 clamp(1.5rem, 7vw, 2.25rem)/1.2 var(--display); overflow-wrap: anywhere; }
 
-/* The feedback form. Without scripts it cannot send, so only the address is left. */
+/* The feedback form. Without scripts it cannot send, so a line in its place says so. */
 .write, .write > div { display: grid; grid-template-columns: minmax(0, 1fr); }
 .write { gap: 1.5rem; }
 .write > div { gap: 0.5rem; }

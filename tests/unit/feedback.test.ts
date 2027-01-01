@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SERVICES, feedback, visitorOf, type Counter } from '../../server/feedback';
+import { CONTACT, SERVICES, feedback, visitorOf, type Counter } from '../../server/feedback';
 import { LIMITS } from '../../src/lib/feedback';
-import { CONTACT, TURNSTILE_SITE_KEY } from '../../src/lib/site';
+import { TURNSTILE_SITE_KEY } from '../../src/lib/site';
 
 const counter = () => {
   const kept = new Map<string, string>(), puts: { key: string; expiration: number }[] = [];
