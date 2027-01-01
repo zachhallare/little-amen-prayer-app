@@ -90,12 +90,12 @@ test('a reminder that was added is changed in settings, and no longer offered on
 
 test('nothing jumps when the saved time arrives late', async ({ page }) => {
   await open(page, sample('one', TODAY));
-  // Keeps the settings busy for a moment, as a slow phone would.
+  // Keeps the settings busy, as a slow phone would, until the page has been looked at.
   await page.evaluate(() => new Promise<void>((ready) => {
     const req = indexedDB.open('little-amen');
     req.onsuccess = () => {
-      const store = req.result.transaction('settings', 'readwrite').objectStore('settings'), until = performance.now() + 1500;
-      const hold = () => { if (performance.now() < until) store.get('none').onsuccess = hold; else req.result.close(); };
+      const store = req.result.transaction('settings', 'readwrite').objectStore('settings');
+      const hold = () => { if (!document.body.dataset['go']) store.get('none').onsuccess = hold; else req.result.close(); };
       store.put({ key: 'reminder', value: '06:15' }).onsuccess = () => { hold(); ready(); };
     };
   }));
@@ -103,6 +103,7 @@ test('nothing jumps when the saved time arrives late', async ({ page }) => {
   const top = () => page.getByRole('region', { name: 'Your data' }).evaluate((el) => el.getBoundingClientRect().top + scrollY);
   const before = await top();
   await expect(page.getByLabel('Every day at')).toBeHidden(); // Not to be used before it is right.
+  await page.evaluate(() => { document.body.dataset['go'] = 'yes'; });
   await expect(page.getByLabel('Every day at')).toHaveValue('06:15');
   expect(await top()).toBe(before);
 });

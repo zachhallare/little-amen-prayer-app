@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { nearness, step, still } from '../../src/lib/breeze';
+import { advance, nearness, step, still } from '../../src/lib/breeze';
 
 test('a pushed plant swings past the middle, stays within its limit, and comes to rest', () => {
   let s = { angle: 0, speed: 70, rate: 4.6 }, least = 0, most = 0, frames = 0;
@@ -12,6 +12,16 @@ test('a pushed plant swings past the middle, stays within its limit, and comes t
   expect(most).toBeLessThanOrEqual(11);
   expect(least).toBeLessThan(-1);
   expect(frames * 0.016).toBeLessThan(10);
+});
+
+test('a slow phone shows the same swing in the same time, only with fewer pictures of it', () => {
+  const settles = (frame: number) => {
+    let s = { angle: 0, speed: 19, rate: 4.6 }, time = 0;
+    do { s = advance(s, frame); time += frame; } while (!still(s) && time < 60);
+    return time;
+  };
+  const smooth = settles(1 / 60);
+  for (const perSecond of [30, 12, 5]) expect(Math.abs(settles(1 / perSecond) - smooth), `${perSecond} frames a second`).toBeLessThan(0.5);
 });
 
 test('only plants within reach are pushed', () => {

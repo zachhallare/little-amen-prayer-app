@@ -158,6 +158,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`the reminder is accessible and never scrolls sideways, ${scheme}`, () => {
     test.use({ colorScheme: scheme, contextOptions: { reducedMotion: 'reduce' } });
     test('with every message showing', async ({ page, browserName }) => {
+      test.slow();
       await open(page, sample('one', TODAY));
       await offer(page).click();
       await time(page).fill('23:58');

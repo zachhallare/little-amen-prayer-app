@@ -18,6 +18,12 @@ export function step(s: Sway, seconds: number): Sway {
   const speed = s.speed + (-s.rate * s.rate * s.angle - 2 * FADE * s.rate * s.speed) * seconds;
   return { rate: s.rate, speed, angle: Math.max(-MOST, Math.min(MOST, s.angle + speed * seconds)) };
 }
+/** Moves the spring on by the time that really passed, in small steps, so a slow phone shows the same swing and not slow motion. */
+export function advance(s: Sway, seconds: number): Sway {
+  const steps = Math.max(1, Math.ceil(seconds / 0.008));
+  for (let i = 0; i < steps; i++) s = step(s, seconds / steps);
+  return s;
+}
 export const still = (s: Sway) => Math.abs(s.angle) < 0.12 && Math.abs(s.speed) < 0.8;
 
 /** How close a point is to a stem: 1 touching it, 0 out of reach. */
@@ -27,10 +33,10 @@ export function nearness([x, y]: [number, number], [rx, ry, hx, hy]: readonly [n
 }
 
 function frame(now: number) {
-  const seconds = Math.min(0.032, (now - last) / 1000 || 0.016);
+  const seconds = Math.min(0.25, (now - last) / 1000 || 0.016); // After a long pause it goes on from where it was.
   last = now;
   for (const [el, before] of moving) {
-    const s = step(step(before, seconds / 2), seconds / 2);
+    const s = advance(before, seconds);
     if (still(s) || !el.isConnected) { el.removeAttribute('transform'); moving.delete(el); continue; }
     const [x, y] = rootOf(el);
     el.setAttribute('transform', `rotate(${s.angle.toFixed(2)} ${x} ${y})`);

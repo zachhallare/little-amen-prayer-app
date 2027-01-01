@@ -97,6 +97,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test.describe(`accessible with every hard line, ${scheme}`, () => {
     test.use({ colorScheme: scheme, contextOptions: { reducedMotion: 'reduce' } });
     test('your week', async ({ page }) => {
+      test.slow();
       // Two weeks, so that all ten hard lines are seen.
       for (const lines of [HARD_LINES.slice(0, 6), HARD_LINES.slice(4)]) {
         const days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];

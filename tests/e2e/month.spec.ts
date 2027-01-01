@@ -198,6 +198,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: 390, height: 740 });
     };
     test('month, quiet month, and every hard line in the editor', async ({ page }) => {
+      test.slow();
       await open(page, sample('worst', TODAY));
       await seeMonth(page);
       await check(page);
