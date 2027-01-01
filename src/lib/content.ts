@@ -12,6 +12,8 @@ export const FEELINGS = [
 ] as const;
 
 export type FeelingId = (typeof FEELINGS)[number]['id'];
+/** On the prayer page of these, a quiet link leads to a person to talk to. Guilty is `sorry`. */
+export const HEAVY: readonly FeelingId[] = ['anxious', 'lonely', 'sad', 'angry', 'sorry'];
 
 export interface Prayer {
   id: string;

@@ -1,9 +1,11 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { startButterflies } from '../lib/butterfly';
+import { flock, startButterflies } from '../lib/butterfly';
 import type { FeelingId } from '../lib/content';
 import { FLOWER_OF, MEADOW_SIZE, plantDay, swayOf, type Plot } from '../lib/garden';
+import type { SceneId } from '../lib/scenes';
 import type { GardenState } from '../lib/streak';
 import { Grass, Head, Stem, groundLift } from './Garden';
+import { Backdrop } from './Scene';
 
 interface Props {
   garden: GardenState;
@@ -19,10 +21,12 @@ interface Props {
   top?: [left: number, right: number];
   grass?: boolean;
   butterflies?: boolean;
+  /** Only the garden card has one. A scene about butterflies brings them along. */
+  scene?: SceneId;
 }
 
 /** The garden of days: one plant for each day in a row. */
-export function Meadow({ garden, feelings, sprout, dry = garden.health === 'dry', className = '', ground, top = [0.56, 0.4], grass = true, butterflies = false }: Props) {
+export function Meadow({ garden, feelings, sprout, dry = garden.health === 'dry', className = '', ground, top = [0.56, 0.4], grass = true, butterflies = false, scene }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<{ w: number; h: number; lift: number }>();
   useLayoutEffect(() => {
@@ -34,8 +38,9 @@ export function Meadow({ garden, feelings, sprout, dry = garden.health === 'dry'
     return () => watch.disconnect();
   }, []);
 
-  const visited = butterflies && !dry && garden.days.some((d) => d !== sprout?.day);
-  useEffect(() => (visited ? startButterflies(ref.current!) : undefined), [visited]);
+  const wings = scene === 'blue' || scene === 'white' ? scene : undefined;
+  const visited = (butterflies || Boolean(wings)) && !dry && garden.days.some((d) => d !== sprout?.day);
+  useEffect(() => (visited ? startButterflies(ref.current!, wings && flock(wings)) : undefined), [visited, wings]);
 
   const [left, right] = top;
   const plot = useMemo<Plot | undefined>(() => size && { w: size.w, ground: ground ? size.h * ground : size.h - size.lift, topLeft: size.h * left, topRight: size.h * right }, [size, ground, left, right]);
@@ -47,6 +52,8 @@ export function Meadow({ garden, feelings, sprout, dry = garden.health === 'dry'
   const first = Math.max(0, total - MEADOW_SIZE);
 
   return (
+    <>
+    {scene && size && plot && <Backdrop scene={scene} w={size.w} h={size.h} ground={plot.ground} />}
     <svg ref={ref} className={`garden meadow ${className}`} data-dry={dry} aria-hidden="true" {...(size && { viewBox: `0 0 ${size.w} ${size.h}` })}>
       {plot && garden.days.slice(first).map((d, k) => {
         const i = first + k;
@@ -55,6 +62,7 @@ export function Meadow({ garden, feelings, sprout, dry = garden.health === 'dry'
       {plot && sprout && <Day key={sprout.day} day={sprout.day} index={sproutAt} total={joins ? total : 1} plot={plot} feeling={sprout.feeling} grown={sprout.grown} open={sprout.open ?? false} fresh />}
       {grass && size && plot && <Grass seed="meadow" w={size.w} h={size.h} ground={plot.ground} lawn={!ground} />}
     </svg>
+    </>
   );
 }
 

@@ -1,7 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BUD, FLOWER_OF, LEAF, LEAF_VEIN, SEPAL, flower, grassHeight, growGrass, plantGarden, type FlowerKind, swayOf, type Plant, type Role } from '../lib/garden';
-import { startButterflies } from '../lib/butterfly';
+import { flock, startButterflies } from '../lib/butterfly';
 import type { FeelingId } from '../lib/content';
+import type { SceneId } from '../lib/scenes';
+import { Backdrop } from './Scene';
 
 export const Flower = memo(function Flower({ kind }: { kind: FlowerKind }) {
   return <g className={`flower f-${kind}`}>{flower(kind).map((s, i) => <path key={i} d={s.d} className={s.c} />)}</g>;
@@ -68,11 +70,13 @@ interface Props {
   label?: string;
   /** When given, the garden stands above this text, so no stem reaches the words. */
   words?: RefObject<HTMLElement | null>;
+  /** Only a finished page has one. */
+  scene?: SceneId;
 }
 
 interface Size { w: number; h: number; top: number; ground: number }
 
-export function Garden({ seed, feeling, grown, open, label, words }: Props) {
+export function Garden({ seed, feeling, grown, open, label, words, scene }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<Size>();
 
@@ -117,10 +121,13 @@ export function Garden({ seed, feeling, grown, open, label, words }: Props) {
   }, [plants.length]);
   // Butterflies come only to a finished page, never while someone prays.
   const finished = Boolean(words) && plants.length > 0;
-  useEffect(() => (finished ? startButterflies(ref.current!) : undefined), [finished]);
+  const wings = scene === 'blue' || scene === 'white' ? scene : undefined;
+  useEffect(() => (finished ? startButterflies(ref.current!, wings && flock(wings)) : undefined), [finished, wings]);
   const up = ready ? grown : 0;
 
   return (
+    <>
+    {scene && size && <Backdrop scene={scene} w={size.w} h={size.h} ground={size.ground} words={size.top} />}
     <svg ref={ref} className="garden" {...(size && { viewBox: `0 0 ${size.w} ${size.h}` })} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       {plants.map((p, i) => <g key={i} className={`wait-${i}`} data-sway={swayOf(p)}><Stem plant={p} up={up} /></g>)}
       {size && <Grass seed={seed} w={size.w} h={size.h} ground={size.ground} />}
@@ -131,5 +138,6 @@ export function Garden({ seed, feeling, grown, open, label, words }: Props) {
         </g>
       ))}
     </svg>
+    </>
   );
 }

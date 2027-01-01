@@ -224,6 +224,21 @@ test('fills in yesterday, then returns to today', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Fill in yesterday' })).toHaveCount(0);
 });
 
+test('only the heavy feelings show the way to a person to talk to', async ({ page }) => {
+  await open(page);
+  const link = page.getByRole('link', { name: 'Need to talk to someone?' }), shown: string[] = [];
+  for (const feeling of ['Joyful', 'Grateful', 'Peaceful', 'Tired', 'Anxious', 'Lonely', 'Sad', 'Angry', 'Guilty']) {
+    await write(page, feeling);
+    await expect(page.getByText('Read it slowly.')).toBeVisible();
+    if (await link.isVisible()) shown.push(feeling);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+  }
+  expect(shown).toEqual(['Anxious', 'Lonely', 'Sad', 'Angry', 'Guilty']);
+  await write(page, 'Guilty');
+  await link.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Need to talk to someone?');
+});
+
 test('keeps the line on screen when saving fails', async ({ page }) => {
   await open(page);
   await expect(page.getByLabel('One line about your day')).toBeVisible();

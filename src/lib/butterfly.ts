@@ -14,6 +14,10 @@ const EDGE = 34; // Far enough past the edge to be out of sight.
 const STEPS = 30;
 const FIRST = 4500, SECOND = 6000; // The first waits until the opening breeze has settled.
 const AWAY = [9000, 15000] as const, AGAIN = 3000;
+/** How many come, when, and in which colors. Without `wings`, the first is cream and the second pale blue. */
+export interface Visits { most?: number; wings?: string; first?: number; second?: number; away?: readonly [number, number] }
+/** For a garden scene that is about butterflies: three of one color, soon, and never gone for long. */
+export const flock = (wings: string): Visits => ({ most: 3, wings, first: 700, second: 1500, away: [2500, 6000] });
 const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** A fluttering line from one point to another. `rest` is how the butterfly is turned when it lands. */
@@ -38,15 +42,16 @@ export function flight(from: { x: number; y: number }, to: { x: number; y: numbe
 export const clear = (steps: Step[], areas: Area[], room = innerWidth < 960 ? 24 : 30): boolean =>
   steps.every((s) => areas.every((a) => s.x < a.left - room || s.x > a.right + room || s.y < a.top - room || s.y > a.bottom + room));
 
-const WING = '<path class="wing" d="M0 -2C2 -14 12 -21 18 -17C21 -13 16 -3 0 2Z"/><path class="tip" d="M10.5 -16.5C14 -19 17 -18 18.3 -16.6C19.6 -14.5 18.6 -10.8 16 -7.6C15.4 -11.5 13.6 -14.4 10.5 -16.5Z"/>'
+export const WING = '<path class="wing" d="M0 -2C2 -14 12 -21 18 -17C21 -13 16 -3 0 2Z"/><path class="tip" d="M10.5 -16.5C14 -19 17 -18 18.3 -16.6C19.6 -14.5 18.6 -10.8 16 -7.6C15.4 -11.5 13.6 -14.4 10.5 -16.5Z"/>'
   + '<path class="wing" d="M0 0C8 -1 15 3 14 9C13 15 5 15 0 5Z"/><path class="tip" d="M10 9a2 2 0 1 0 0.1 0Z"/><path class="vein" d="M2 -3Q7 -8 11 -13M2 2Q6 4 8 8"/>';
+export const BODY = '<path d="M0 -8C2.4 -6 1.8 6 0 11C-1.8 6 -2.4 -6 0 -8Z"/><path class="feeler" d="M0 -7Q-1 -13 -5 -16M0 -7Q1 -13 5 -16"/>';
 const DRAWING = `<svg class="right" viewBox="0 -22 22 40">${WING}</svg><svg class="left" viewBox="0 -22 22 40">${WING}</svg>`
-  + '<svg class="torso" viewBox="-8 -22 16 40"><path d="M0 -8C2.4 -6 1.8 6 0 11C-1.8 6 -2.4 -6 0 -8Z"/><path class="feeler" d="M0 -7Q-1 -13 -5 -16M0 -7Q1 -13 5 -16"/></svg>';
+  + `<svg class="torso" viewBox="-8 -22 16 40">${BODY}</svg>`;
 
 const place = (s: Step) => `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotate(${s.turn.toFixed(1)}deg)`;
 
 /** Starts the visits for one garden. Returns a function that ends them. */
-export function startButterflies(svg: SVGSVGElement, most = 2): () => void {
+export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, first = FIRST, second = SECOND, away = AWAY }: Visits = {}): () => void {
   const home = svg.parentElement!;
   const taken = new Map<number, SVGGElement>();
   const all = Array.from({ length: most }, (_, i) => visitor(i));
@@ -54,7 +59,7 @@ export function startButterflies(svg: SVGSVGElement, most = 2): () => void {
 
   function visitor(i: number) {
     const el = document.createElement('div');
-    el.className = `butterfly kind-${i}`;
+    el.className = `butterfly ${color ?? `kind-${i}`}`;
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = DRAWING;
     el.hidden = true;
@@ -126,7 +131,7 @@ export function startButterflies(svg: SVGSVGElement, most = 2): () => void {
       }
       again();
     };
-    const leave = () => { taken.delete(i); moving?.cancel(); beats.forEach((b) => b.cancel()); say('away'); later(visit, between(...AWAY)); };
+    const leave = () => { taken.delete(i); moving?.cancel(); beats.forEach((b) => b.cancel()); say('away'); later(visit, between(...away)); };
     const flee = (x: number) => {
       const from = now(), box = home.getBoundingClientRect(), words = textIn(home, box), off = from.x >= x ? 1 : -1;
       const paths = [off, -off].flatMap((s) => [90, 40, 0, -40].map((rise) => flight(from, { x: s > 0 ? box.width + EDGE : -EDGE, y: from.y - rise }, 9, undefined, from.turn)));
@@ -135,7 +140,7 @@ export function startButterflies(svg: SVGSVGElement, most = 2): () => void {
       beat(0.2, 150, Infinity);
       fly(path, Math.max(700, Math.min(1900, Math.abs(path[STEPS]!.x - from.x) * 4.5)), leave);
     };
-    later(visit, calm() ? 400 : FIRST + i * SECOND);
+    later(visit, calm() ? 400 : first + i * second);
 
     return {
       /** Something came near, in window coordinates. */

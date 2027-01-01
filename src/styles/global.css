@@ -223,13 +223,16 @@ summary::-webkit-details-marker { display: none; }
 .f-thistle { --a: #e07fbc; --b: #b8478f; --c: #86ad78; --l: #3f6647; }
 
 /* Butterflies rest behind the words and never catch a tap */
-.hero > .butterfly { position: absolute; z-index: 0; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; font-size: 1.25rem; }
+.butterfly { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; font-size: 1.125rem; }
+.hero > .butterfly { position: absolute; z-index: 0; font-size: 1.25rem; }
 .butterfly svg { position: absolute; top: -1em; width: 1em; height: 1.8em; overflow: visible; transform-origin: 0 55%; }
 .butterfly .left { transform: scaleX(-1); }
 .butterfly .torso { left: -0.36em; width: 0.72em; }
 .butterfly .wing { fill: #fff4da; } .butterfly .tip { fill: #ee8a2a; }
 .butterfly .vein { fill: none; stroke: #b89b6c; stroke-width: 0.9; stroke-linecap: round; }
 .butterfly .torso path { fill: #4a3526; } .butterfly .torso .feeler { fill: none; stroke: #d9c9a8; stroke-width: 0.9; stroke-linecap: round; }
+.butterfly.blue .wing { fill: #6aa5f2; } .butterfly.blue .tip { fill: #1f4fa3; } .butterfly.blue .vein { stroke: #2f66bd; }
+.butterfly.white .wing { fill: #fffdf6; } .butterfly.white .tip { fill: #b9c4b4; } .butterfly.white .vein { stroke: #c9cdbd; }
 .kind-1 .wing { fill: #b7dcf2; } .kind-1 .tip { fill: #3f79b5; } .kind-1 .vein { stroke: #6fa0c6; }
 
 /* The garden of days. A missed day dries it out; water brings it back. */
@@ -244,9 +247,46 @@ summary::-webkit-details-marker { display: none; }
 .meadow[data-dry='true'] .left { transform: rotate(-26deg) scaleY(0.72); }
 .meadow[data-dry='true'] .right { transform: rotate(24deg) scaleY(0.66); }
 .dry { display: grid; gap: 0.25rem; }
+/* Garden scenes. Each paints its own sky, hills and grass, the same in light and dark mode. The flowers stand in front of --green to
+   --sky-4, so those stay dark enough for every petal. --sky-5 and --sky-6 are a thin glow, lower than any flower. A test checks it. */
+[data-scene='dawn'] { --green: #1f3c46; --sky-2: #29454c; --sky-3: #3b4346; --sky-4: #573b38; --sky-5: #b9704f; --sky-6: #e3a878; --far-hill: #3a5f58; --near-hill: #2f5249; --grass: #2c5846; --grass-far: #45745a; --green-low: #234a3b; }
+[data-scene='dusk'] { --green: #18273f; --sky-2: #22304a; --sky-3: #3b3040; --sky-4: #5c2f2f; --sky-5: #b04c2c; --sky-6: #e58b3a; --far-hill: #243c3c; --near-hill: #1c3233; --grass: #214339; --grass-far: #345c4b; --green-low: #1a372f; }
+[data-scene='rain'] { --green: #22353b; --sky-2: #293e44; --sky-3: #30474d; --sky-4: #32484e; --sky-5: #466168; --sky-6: #557278; --far-hill: #34534f; --near-hill: #2a4843; --grass: #275243; --grass-far: #3c6c58; --green-low: #1f4437; }
+[data-scene='night'] { --green: #0f1b32; --sky-2: #14233d; --sky-3: #1a2c49; --sky-4: #203654; --sky-5: #294462; --sky-6: #34526e; --far-hill: #1b3541; --near-hill: #152c35; --grass: #1a3b39; --grass-far: #2a5350; --green-low: #14302f; }
+.sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 500ms var(--out); }
+@starting-style { .sky { opacity: 0; } }
+.hero > .sky { position: absolute; z-index: 0; }
+.s2 { fill: var(--sky-2); } .s3 { fill: var(--sky-3); } .s4 { fill: var(--sky-4); } .s5 { fill: var(--sky-5); } .s6 { fill: var(--sky-6); }
+.far-hill { fill: var(--far-hill); } .near-hill { fill: var(--near-hill); } .lawn { fill: var(--grass); }
+.stars { fill: #f2ead6; }
+.glimmer-0 { animation: glimmer 5s ease-in-out infinite alternate; } .glimmer-1 { animation: glimmer 7s -3s ease-in-out infinite alternate; } .glimmer-2 { animation: glimmer 9s -6s ease-in-out infinite alternate; }
+@keyframes glimmer { to { opacity: 0.35; } }
+/* It starts one step higher and falls by one step, where the drawing is the same again. The step is RAIN_STEP in scenes.ts. */
+.rain path { fill: none; stroke: #a9c4ca; stroke-linecap: round; }
+.rain.far path { stroke-width: 1; opacity: 0.4; } .rain.near path { stroke-width: 1.5; opacity: 0.55; }
+svg.rain { inset: -320px 0 auto; height: auto; will-change: transform; animation: rain 1000ms linear infinite; }
+svg.rain.far { animation-duration: 1600ms; }
+@keyframes rain { to { transform: translateY(320px); } }
 .plot { margin: 0; border-radius: 1.25rem; overflow: hidden; background: var(--green); color: var(--on-green); }
-.plot div { position: relative; height: 13rem; }
+.plot > div { position: relative; height: 13rem; overflow: hidden; }
 .plot figcaption { padding: 0.875rem 1.25rem 1rem; background: var(--green-low); font: 400 1.25rem/1.2 var(--display); }
+
+/* Choosing a scene: small pictures of it, and a closed bud for the one to come */
+.scenes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.views { min-width: 0; margin: 0; padding: 0; border: 0; }
+.views legend { padding: 0; margin-bottom: 0.875rem; font: 400 1.5rem/1.2 var(--display); }
+.views div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(4.5rem, 100%), 1fr)); gap: 1rem 0.625rem; }
+@media (min-width: 30rem) { .views div { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); } }
+.views label { position: relative; display: grid; align-content: start; justify-items: center; gap: 0.5rem; font: 500 0.875rem/1.25 var(--sans); text-align: center; cursor: pointer; }
+.views input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.view { display: block; width: 100%; aspect-ratio: 7 / 5; border-radius: 0.875rem; background: var(--green); outline: 2px solid transparent; outline-offset: 3px; transition: outline-color 160ms, transform 160ms var(--out); }
+.views label:active .view { transform: scale(0.97); }
+.views input:checked ~ .view { outline-color: var(--rose); }
+.views input:checked ~ span { font-weight: 700; color: var(--rose); }
+.views input:focus-visible ~ span { outline: 2px solid var(--rose); outline-offset: 3px; border-radius: 0.125rem; }
+.views em { display: block; color: var(--soft); font: 500 0.8125rem/1.3 var(--sans); }
+.coming { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; color: var(--soft); font: 400 0.9375rem/1.5 var(--sans); }
+.coming .flower-icon { width: 2rem; height: 2rem; padding: 0.25rem; border-radius: 50%; background: var(--green); }
 
 /* On phones the garden needs room under the date. */
 @media (max-width: 59.99rem) { .writing .hero { min-height: 25rem; } .writing[data-new='true'] .hero { min-height: 20rem; } }
