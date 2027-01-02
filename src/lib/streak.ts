@@ -1,29 +1,31 @@
 /** Works out the garden from the days that were finished. Nothing extra is stored, so it can never disagree with the journal. */
-import { shiftDay } from './dates';
+import { monthName, monthOf, shiftDay } from './dates';
 
 export interface GardenState {
-  /** `new`: nothing planted yet. `alive`: kept up to today or yesterday. `dry`: a day was missed. */
-  health: 'new' | 'alive' | 'dry';
-  /** The days in a row, oldest first. For a dry garden, the days before it was missed. */
+  /** Each month has a garden of its own. */
+  month: string;
+  /** The finished days of that month, oldest first. Each is one flower, in a row or not, and a missed day takes none away. */
   days: string[];
-  /** Only yesterday was missed, so filling it in brings a dry garden back. */
-  canRevive: boolean;
+  /** Days in a row up to today, or up to yesterday while today is unwritten. It goes on from one month into the next. */
+  row: number;
 }
 
-export function gardenOn(today: string, finished: Iterable<string>): GardenState {
-  const done = new Set([...finished].filter((d) => d <= today));
-  const yesterday = shiftDay(today, -1);
-  const run = (end: string) => {
-    const days: string[] = [];
-    for (let d = end; done.has(d); d = shiftDay(d, -1)) days.unshift(d);
-    return days;
-  };
-  // Today still counts as open until midnight, so an unwritten today never breaks anything.
-  const days = run(done.has(today) ? today : yesterday);
-  if (days.length) return { health: 'alive', days, canRevive: false };
-  const last = [...done].sort().at(-1);
-  if (!last) return { health: 'new', days: [], canRevive: false };
-  return { health: 'dry', days: run(last), canRevive: last === shiftDay(yesterday, -1) };
+export function gardenOn(today: string, finished: Iterable<string>, month = monthOf(today)): GardenState {
+  const done = new Set(finished);
+  let row = 0;
+  for (let d = done.has(today) ? today : shiftDay(today, -1); done.has(d); d = shiftDay(d, -1)) row++;
+  return { month, days: [...done].filter((d) => monthOf(d) === month && d <= today).sort(), row };
 }
 
-export const inARow = (n: number) => (n === 1 ? '1 day in your garden' : `${n} days in a row`);
+/** Only yesterday was missed, so one page joins the days on both sides of it. */
+export function canFillIn(today: string, finished: Iterable<string>): boolean {
+  const done = new Set(finished);
+  return !done.has(shiftDay(today, -1)) && done.has(shiftDay(today, -2));
+}
+
+/** "18 flowers this January. 5 days in a row." A row of one is no row, so it is never named. */
+export function gardenLine({ month, days, row }: GardenState, today: string): string {
+  const now = month === monthOf(today), name = monthName(month), count = days.length;
+  const flowers = count ? `${count} ${count === 1 ? 'flower' : 'flowers'} ${now ? 'this' : 'in'} ${name}.` : `A fresh garden for ${name}.`;
+  return row > 1 ? `${flowers} ${row} days in a row.` : flowers;
+}

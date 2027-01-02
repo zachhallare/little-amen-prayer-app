@@ -3,7 +3,6 @@ import { feelingLabel, type FeelingId } from '../lib/content';
 import { shiftDay } from '../lib/dates';
 import type { Entry } from '../lib/db';
 import { FLOWER_OF } from '../lib/garden';
-import type { GardenState } from '../lib/streak';
 import { quietWords, weekRows, weekSpan, weekday } from '../lib/week';
 import { FlowerIcon } from './Garden';
 import { Heading } from './Journal';
@@ -22,15 +21,14 @@ interface Props {
 export function YourWeek({ today, entries, feelings, onOpen }: Props) {
   const rows = useMemo(() => weekRows(today, new Set(feelings.keys())), [today, feelings]);
   const lines = useMemo(() => new Map(entries.filter((e) => e.entry_date > shiftDay(today, -7) && e.status === 'saved').map((e) => [e.entry_date, e.line_text])), [entries, today]);
-  // Only this week's flowers stand here, so the garden is never dry.
-  const garden = useMemo<GardenState>(() => ({ health: 'alive', canRevive: false, days: rows.flatMap((r) => (r.kind === 'page' ? r.day : [])) }), [rows]);
+  const days = useMemo(() => rows.flatMap((r) => (r.kind === 'page' ? r.day : [])), [rows]);
 
   return (
     <main className="sheet lookback">
       <header className="hero">
         <Heading>Your week</Heading>
         <p className="rubric">{weekSpan(today)}</p>
-        <Meadow garden={garden} feelings={feelings} top={[0.5, 0.43]} butterflies />
+        <Meadow days={days} feelings={feelings} top={[0.5, 0.43]} butterflies />
       </header>
       <div className="body">
         <ol className="lines">

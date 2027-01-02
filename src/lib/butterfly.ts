@@ -175,7 +175,7 @@ export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, f
 }
 
 /** Every line of text in the garden's part of the page. */
-function textIn(home: Element, box: DOMRect): Area[] {
+export function textIn(home: Element, box: DOMRect): Area[] {
   const range = document.createRange();
   return [...home.querySelectorAll('h1, p, label')].flatMap((el) => {
     range.selectNodeContents(el);

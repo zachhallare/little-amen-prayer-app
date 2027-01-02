@@ -1,32 +1,51 @@
-/** Development only: switches between made-up journals, kept apart from the real one. Open /app/?data=worst, and add &on=sunday to see Your week. */
+/** Development only: shows made-up journals, kept apart from the real one. Open /app/?data=demo and use the lists at the top. */
 import { toDay } from '../lib/dates';
 import { db } from '../lib/db';
 import { SAMPLES, sample, type Sample } from '../../tests/samples';
 
+const PAGES: Record<Sample, string> = {
+  demo: 'Most days', full: 'Every day', 'missed-1': 'Missed 1 day', 'missed-3': 'Missed 3 days', 'missed-7': 'Missed 7 days',
+  worst: 'Hard lines', empty: 'No pages', one: 'One page', 'ten-years': 'Ten years', trash: 'Full trash',
+};
+const WHEN: Record<string, [name: string, fits: (date: Date) => boolean]> = {
+  today: ['On today', () => true],
+  sunday: ['On a Sunday', (d) => d.getDay() === 0],
+  first: ['On the 1st', (d) => d.getDate() === 1],
+  middle: ['On the 15th', (d) => d.getDate() === 15],
+  last: ['On the 31st', (d) => d.getDate() === 31],
+};
+
 export async function showSamples(): Promise<void> {
   if (db.name !== 'little-amen-samples') throw new Error('Samples never go into the real journal');
-  const query = new URLSearchParams(location.search), asked = query.get('data') as Sample, onSunday = query.get('on') === 'sunday';
-  if (onSunday) {
-    const Real = Date, ahead = ((7 - new Real().getDay()) % 7) * 86_400_000;
-    globalThis.Date = class extends Real { constructor(...when: []) { if (when.length) super(...when); else super(Real.now() + ahead); } } as DateConstructor;
-  }
-  const kind = SAMPLES.includes(asked) ? asked : 'demo';
+  const query = new URLSearchParams(location.search);
+  const pick = <T extends string>(name: string, from: readonly T[]) => from.find((v) => v === query.get(name)) ?? from[0]!;
+  const data = pick('data', SAMPLES), on = pick('on', Object.keys(WHEN)), page = pick('page', ['open', 'finished']);
+
+  // The clock moves ahead to the next day that fits, at the same hour.
+  const Real = Date, then = new Real();
+  while (!WHEN[on]![1](then)) then.setDate(then.getDate() + 1);
+  const ahead = then.getTime() - Real.now();
+  globalThis.Date = class extends Real {
+    constructor(...when: []) { if (when.length) super(...when); else super(Real.now() + ahead); }
+    static override now() { return Real.now() + ahead; }
+  } as DateConstructor;
+
   await db.entries.clear();
-  await db.entries.bulkPut(sample(kind, toDay(new Date())));
+  await db.entries.bulkPut(sample(data, toDay(new Date()), page === 'finished'));
+
   const bar = document.createElement('nav');
   bar.setAttribute('aria-label', 'Sample data');
-  bar.style.cssText = 'position:fixed;z-index:99;top:4px;left:50%;transform:translateX(-50%);display:flex;padding:2px;border-radius:8px;background:#ddd;font:12px system-ui;white-space:nowrap';
-  for (const s of SAMPLES) {
-    const a = document.createElement('a');
-    a.href = `?data=${s}${onSunday ? '&on=sunday' : ''}`;
-    a.textContent = { demo: 'Demo data', worst: 'Worst case', empty: 'Empty', one: 'One', 'ten-years': '3,650 days', trash: 'Trash' }[s];
-    a.style.cssText = `padding:4px 8px;border-radius:6px;color:#222;text-decoration:none;${s === kind ? 'background:#fff' : ''}`;
-    bar.append(a);
-  }
-  const sunday = document.createElement('a');
-  sunday.href = `?data=${kind}${onSunday ? '' : '&on=sunday'}`;
-  sunday.textContent = onSunday ? 'Back to today' : 'On a Sunday';
-  sunday.style.cssText = 'padding:4px 8px;color:#222';
-  bar.append(sunday);
-  document.body.append(bar);
+  bar.style.cssText = 'display:flex;justify-content:center;gap:4px;padding:4px;background:#ddd';
+  const list = (name: string, now: string, all: [value: string, text: string][]) => {
+    const el = document.createElement('select');
+    el.setAttribute('aria-label', name);
+    el.style.cssText = 'padding:4px;border:0;border-radius:6px;background:#fff;color:#222;font:12px system-ui';
+    el.append(...all.map(([value, text]) => new Option(text, value, false, value === now)));
+    el.onchange = () => { query.set(name, el.value); location.search = query.toString(); };
+    bar.append(el);
+  };
+  list('data', data, SAMPLES.map((s) => [s, PAGES[s]]));
+  list('on', on, Object.entries(WHEN).map(([id, [text]]) => [id, text]));
+  list('page', page, [['open', 'Today is open'], ['finished', 'Today is finished']]);
+  document.body.prepend(bar);
 }

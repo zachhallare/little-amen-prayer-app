@@ -19,6 +19,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
+      # On its own, because it measures time and the other tests keep every core busy.
+      - run: npm run test:speed
       - run: npm run test:e2e
   secrets:
     runs-on: ubuntu-latest

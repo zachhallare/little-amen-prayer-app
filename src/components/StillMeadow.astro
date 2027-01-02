@@ -1,21 +1,17 @@
 ---
 // The garden of days, drawn once at build time. It is the same drawing as in the app.
 import type { FeelingId } from '../lib/content';
-import { FLOWER_OF, growGrass, plantDay, swayOf } from '../lib/garden';
-interface Props { days: FeelingId[]; seed: string; width?: number; height?: number; dry?: boolean; align?: string }
-const { days, seed, width = 480, height = 300, dry = false, align = 'xMidYMax slice' } = Astro.props;
+import { FLOWER_OF, growGrass, plantMonth, swayOf } from '../lib/garden';
+interface Props { days: FeelingId[]; seed: string; width?: number; height?: number; align?: string }
+const { days, seed, width = 480, height = 300, align = 'xMidYMax slice' } = Astro.props;
 const ground = height - 26, plot = { w: width, ground, topLeft: height * 0.24, topRight: height * 0.2 };
-const plants = days.map((feeling, i) => ({ feeling, i, p: plantDay(`${seed} ${i}`, i, days.length, plot) }));
+// Made-up dates, because the place of a flower comes from its date. The tallest stand at the back.
+const plants = plantMonth(days.map((_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`), plot).map((p, i) => ({ feeling: days[i]!, p })).sort((a, b) => a.p.y - b.p.y);
 const grass = growGrass(seed, align.endsWith('slice') ? 0 : -width * 1.6, width, ground, 16);
-/** A dry plant hangs over to one side, always inwards. */
-const wilt = (root: number, i: number) => {
-  const side = root / width, left = side > 0.7 || (side > 0.3 && i % 2 === 1);
-  return dry ? `translate(${root} ${ground}) rotate(${left ? -26 : 24}) scale(1 ${left ? 0.72 : 0.66}) translate(${-root} ${-ground})` : undefined;
-};
 ---
-<svg class="garden meadow" data-dry={String(dry)} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={align} aria-hidden="true">
-  {plants.map(({ feeling, i, p }) => (
-    <g class="day" transform={wilt(p.root, i)}>
+<svg class="garden meadow" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={align} aria-hidden="true">
+  {plants.map(({ feeling, p }) => (
+    <g class="day">
       <g data-sway={swayOf(p)}>
         <path class="stem" d={p.stem} pathLength="1" />
         {p.leaves.map((l) => (

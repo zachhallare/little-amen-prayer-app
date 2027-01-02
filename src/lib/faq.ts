@@ -18,7 +18,7 @@ export const FAQ: Topic[] = [
   {
     title: 'Your garden',
     questions: [
-      { q: 'What happens if I miss a day?', a: ['The garden dries out. Fill in yesterday and it comes back to life. If you were away longer, a new garden starts the next time you pray, and every line you wrote is still there.'] },
+      { q: 'What happens if I miss a day?', a: ['Nothing happens to your garden. Every flower stays, and you can still fill in yesterday. On the 1st of each month a fresh garden starts, and the older ones stay in the month view with every line you wrote.'] },
       { q: 'Can I change or delete a line?', a: ['Yes. Open that day from the month of flowers. Deleted pages stay in the trash for 30 days in case you change your mind.'] },
       { q: 'Why only one line?', a: ['Because one line is easy to keep up, even on a day when you are worn out. You get up to 200 characters.'] },
     ],

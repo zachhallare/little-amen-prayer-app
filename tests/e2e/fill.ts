@@ -7,18 +7,32 @@ export async function open(page: Page, entries: Entry[], today: string | null = 
   await page.goto('/app/');
   const skip = page.getByRole('button', { name: 'Write in the browser anyway' });
   await expect(skip.or(page.getByLabel('One line about your day'))).toBeVisible();
-  await page.evaluate((list) => new Promise<void>((done, fail) => {
-    const req = indexedDB.open('little-amen');
-    req.onsuccess = () => {
-      const tx = req.result.transaction('entries', 'readwrite');
-      for (const e of list) tx.objectStore('entries').put(e);
-      tx.oncomplete = () => { req.result.close(); done(); };
-      tx.onerror = () => fail(tx.error);
-    };
-  }), entries);
+  await fill(page, entries);
   await page.reload();
   await expect(page.locator('.sheet:not([aria-busy])')).toBeVisible();
   if (await skip.isVisible()) await skip.click();
+}
+
+/** Runs in the browser. */
+const write = (list: Entry[]) => new Promise<void>((done, fail) => {
+  const req = indexedDB.open('little-amen');
+  req.onsuccess = () => {
+    const tx = req.result.transaction('entries', 'readwrite');
+    for (const e of list) tx.objectStore('entries').put(e);
+    tx.oncomplete = () => { req.result.close(); done(); };
+    tx.onerror = () => fail(tx.error);
+  };
+});
+/** On Windows, a page in Safari's engine waits about 15 ms for every write, which is a minute for ten years. A worker does not. */
+async function fill(page: Page, entries: Entry[]) {
+  if (entries.length < 500) return page.evaluate(write, entries);
+  await page.route('**/fill.js', (route) => route.fulfill({ contentType: 'text/javascript', body: `onmessage = ({ data }) => (${write})(data).then(() => postMessage('done'));` }));
+  await page.evaluate((list) => new Promise<void>((done, fail) => {
+    const worker = new Worker('/fill.js');
+    worker.onmessage = () => { worker.terminate(); done(); };
+    worker.onerror = () => fail(new Error('The pages could not be written'));
+    worker.postMessage(list);
+  }), entries);
 }
 export const stored = (page: Page) => page.evaluate(() => new Promise<Entry[]>((done) => {
   const req = indexedDB.open('little-amen');

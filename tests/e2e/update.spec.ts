@@ -10,9 +10,15 @@ import { open } from './fill';
 const HERE = `http://localhost:${process.env['PORT'] ?? 4173}`;
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 let server: Server, site: string, version: string;
+/** Set by a test that decides when a page is answered, and when the last of the worker's own downloads is. */
+let wait: ((from: 'page' | 'worker') => Promise<void>) | undefined;
 test.beforeEach(async ({ context }) => {
   version = 'one';
+  wait = undefined;
   server = createServer(async (req, res) => {
+    if (req.headers.accept?.startsWith('text/html')) await wait?.('page');
+    // Only one, because a browser opens just a few connections to one address.
+    else if (req.url === '/storage-test/') await wait?.('worker');
     const from = await fetch(HERE + req.url), type = from.headers.get('content-type')!;
     res.writeHead(from.status, { 'Content-Type': type });
     if (!req.url!.startsWith('/sw.js')) { res.end(Buffer.from(await from.arrayBuffer())); return; }
@@ -34,16 +40,17 @@ const view = (page: Page, state: 'hidden' | 'visible') => page.evaluate((detail)
 /** Leaves a mark that is gone once the page has started over. */
 const mark = (page: Page) => page.evaluate(() => { document.documentElement.dataset['same'] = 'yes'; });
 const same = (page: Page) => page.evaluate(() => document.documentElement.dataset['same'] === 'yes');
+const controlled = (page: Page) => page.evaluate(() => Boolean(navigator.serviceWorker.controller));
 const caches = (page: Page) => page.evaluate(async () => (await window.caches.keys()).sort());
 
 /** Today's page is finished, the first version runs, and the second one is ready and waiting. */
 async function ready(page: Page) {
   const real = page.goto.bind(page);
   page.goto = (url, options) => real(url.startsWith('/') ? site + url : url, options);
+  // The first visit downloads the whole app before the worker takes over. Nothing loads again until then, see the last test.
+  await page.goto('/app/');
+  await expect.poll(() => controlled(page), { timeout: 30_000 }).toBe(true);
   await open(page, sample('one', toDay(new Date())), null);
-  // The first visit downloads the whole app before the worker takes over.
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller)), { timeout: 30_000 }).toBe(true);
-  await page.reload();
   await expect(page.locator('.kept')).toBeVisible();
   await mark(page);
   await publish(page);
@@ -105,4 +112,28 @@ test('it waits for a tab that someone is using', async ({ page, context }) => {
   await other.close();
   await view(page, 'hidden');
   await expect.poll(() => same(page).catch(() => true)).toBe(false);
+});
+
+// The worker takes over the pages it finds, once. A page that is between two loads at that moment used to be left out, and
+// stayed without offline support until someone opened it again.
+test('a page that loads again while the worker takes over is not left out', async ({ page, context, browserName }) => {
+  let pages = 0, asked = () => {}, answer = () => {};
+  const again = new Promise<void>((done) => { asked = done; }), ready = new Promise<void>((done) => { answer = done; });
+  wait = async (from) => {
+    if (from === 'worker') return again;
+    if (++pages === 2) { asked(); await ready; }
+  };
+  await page.goto(`${site}/app/`);
+  await expect.poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.installing))).toBe(true);
+  const loading = page.reload();
+  await again;
+  const other = await context.newPage();
+  await other.goto(`${site}/about/`);
+  await expect.poll(() => other.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state)).toBe('activated');
+  answer();
+  await loading;
+  // Safari's engine tells the worker that it has this page, but never tells the page. Asking again changes nothing there, so
+  // that one visit reads from the network, and the next one is right.
+  if (browserName === 'webkit') await page.reload();
+  await expect.poll(() => controlled(page)).toBe(true);
 });

@@ -19,6 +19,8 @@ export async function startOffline(calm: () => boolean = () => false) {
     serviceWorker.addEventListener('controllerchange', () => { if (had) { old = true; soon(); } had = true; });
     document.addEventListener('visibilitychange', soon);
     const reg = await serviceWorker.register('/sw.js');
+    // A new worker takes over the pages it finds, once. A page that was between two loads just then is missed, so it asks.
+    if (!serviceWorker.controller) void serviceWorker.ready.then(({ active }) => { if (!serviceWorker.controller) active?.postMessage('claim'); });
     const offer = (worker: ServiceWorker | null) => { if (worker && serviceWorker.controller) { waiting = worker; soon(); } };
     offer(reg.waiting);
     reg.addEventListener('updatefound', () => {

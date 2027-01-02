@@ -53,16 +53,26 @@ const ray = (a: number, from: number, to: number, bend = 0) =>
 const ring = (count: number, turn: number, make: (angle: number, i: number) => Shape[]) =>
   Array.from({ length: count }, (_, i) => make(turn + (i / count) * TAU, i)).flat();
 
+/** Which way round a shape is drawn. Two that overlap and go opposite ways would leave a hole if they were one path. */
+const turns = (d: string) => { const v = d.match(/-?[\d.]+/g)!.map(Number); let area = 0; for (let i = 0; i < v.length; i += 2) area += v[i]! * v[(i + 3) % v.length]! - v[(i + 2) % v.length]! * v[i + 1]!; return area > 0; };
+/** Neighbours in one colour become one path, because a phone has to draw every path again when a flower moves. */
+const joined = (shapes: Shape[]) => shapes.reduce<Shape[]>((all, s) => {
+  const last = all.at(-1);
+  if (last?.c === s.c && (s.c === 'l' || turns(last.d) === turns(s.d))) last.d += s.d; else all.push({ ...s });
+  return all;
+}, []);
+
 function draw(kind: FlowerKind): Shape[] {
   switch (kind) {
     case 'chamomile': return [
-      ...ring(13, 0.1, (a, i) => [{ d: petal(a, 8, 47 + (i % 3) * 2, 8.5), c: i % 2 ? 'b' : 'a' }]),
+      ...(['a', 'b'] as const).flatMap((c, odd) => ring(13, 0.1, (a, i) => (i % 2 === odd ? [{ d: petal(a, 8, 47 + (i % 3) * 2, 8.5), c }] : []))),
       ...ring(13, 0.1, (a) => [{ d: ray(a, 20, 36, 0.05), c: 'l' }]),
       { d: disc(0, 0, 15, 0.05), c: 'c' },
     ];
     case 'marigold': return [
       ...ring(12, 0, (a, i) => [{ d: petal(a, 10, 48, 14, 0.07, i), c: 'b' }]),
-      ...ring(10, 0.3, (a, i) => [{ d: petal(a, 6, 37, 12, 0.08, i), c: 'a' }, { d: ray(a, 20, 32, 0.1), c: 'l' }]),
+      ...ring(10, 0.3, (a, i) => [{ d: petal(a, 6, 37, 12, 0.08, i), c: 'a' }]),
+      ...ring(10, 0.3, (a) => [{ d: ray(a, 20, 32, 0.1), c: 'l' }]),
       ...ring(8, 0.1, (a, i) => [{ d: petal(a, 2, 24, 9, 0.08, i), c: 'b' }]),
       ...ring(6, 0.5, (a, i) => [{ d: petal(a, 0, 14, 6, 0.08, i), c: 'a' }]),
     ];
@@ -99,9 +109,10 @@ function draw(kind: FlowerKind): Shape[] {
       { d: petal(Math.PI / 2, 3, 29, 4.5), c: 'c' },
     ];
     case 'daffodil': return [
-      ...[0, Math.PI / 3].flatMap((turn, layer) => ring(3, turn - Math.PI / 2, (a, i): Shape[] => [
-        { d: petal(a, 0, 51, 17, 0.03, i), c: layer ? 'a' : 'b' }, { d: ray(a, 24, 42, 0.04), c: 'l' },
-      ])),
+      ...[0, Math.PI / 3].flatMap((turn, layer) => [
+        ...ring(3, turn - Math.PI / 2, (a, i) => [{ d: petal(a, 0, 51, 17, 0.03, i), c: layer ? 'a' : 'b' }]),
+        ...ring(3, turn - Math.PI / 2, (a) => [{ d: ray(a, 24, 42, 0.04), c: 'l' }]),
+      ]),
       { d: disc(0, 0, 21, 0.09), c: 'c' },
       ...ring(10, 0.2, (a) => [{ d: ray(a, 12, 18), c: 'l' }]),
       { d: disc(0, 0, 10, 0.04), c: 'l' },
@@ -119,7 +130,7 @@ function draw(kind: FlowerKind): Shape[] {
       ...[-1.15, -0.77, -0.38, 0, 0.38, 0.77, 1.15].map((o): Shape => ({ d: petal(o - Math.PI / 2, -6, 50 - Math.abs(o) * 5, 6), c: 'b' })),
       ...[-0.96, -0.58, -0.19, 0.19, 0.58, 0.96].map((o): Shape => ({ d: petal(o - Math.PI / 2, -6, 44 - Math.abs(o) * 5, 5), c: 'a' })),
       // The green cup, with a prickle at each side of every row
-      ...[[4, 19], [16, 23], [28, 19]].flatMap(([y, w]) => [-1, 1].map((s): Shape => ({ d: `M${s * (w! - 9)} ${y! - 4}L${s * (w! + 7)} ${y! - 7}L${s * (w! - 7)} ${y! + 8}Z`, c: 'c' }))),
+      ...[-1, 1].flatMap((s) => [[4, 19], [16, 23], [28, 19]].map(([y, w]): Shape => ({ d: `M${s * (w! - 9)} ${y! - 4}L${s * (w! + 7)} ${y! - 7}L${s * (w! - 7)} ${y! + 8}Z`, c: 'c' }))),
       { d: 'M-15 -3C-27 14 -22 42 0 47C22 42 27 14 15 -3C6 3 -6 3 -15 -3Z', c: 'c' },
       { d: 'M-19 12Q-9 22 0 12Q9 22 19 12', c: 'l' }, { d: 'M-20 25Q-10 35 0 25Q10 35 20 25', c: 'l' },
     ];
@@ -133,7 +144,7 @@ function draw(kind: FlowerKind): Shape[] {
 }
 const cache = new Map<FlowerKind, Shape[]>();
 export function flower(kind: FlowerKind): Shape[] {
-  if (!cache.has(kind)) cache.set(kind, draw(kind));
+  if (!cache.has(kind)) cache.set(kind, joined(draw(kind)));
   return cache.get(kind)!;
 }
 
@@ -205,22 +216,70 @@ export function growGrass(seed: string, from: number, to: number, ground: number
 /** Grass stays short on any screen. */
 export const grassHeight = (height: number) => Math.max(10, Math.min(24, height * 0.05));
 
-/** The garden of days holds this many plants. After that, each new day replants the oldest spot. */
-export const MEADOW_SIZE = 28;
-export interface Plot { w: number; ground: number; topLeft: number; topRight: number }
+/** Where the month's flowers may stand. The left side is lower, because the words sit there. */
+export interface Plot {
+  w: number;
+  ground: number;
+  topLeft: number;
+  topRight: number;
+  /** The words in the top left corner, as they really came out. No flower reaches them. */
+  words?: { right: number; bottom: number } | undefined;
+}
+export type DayPlant = Plant & { root: number };
+
+/** Steps of 9 across and 20 down through 31 columns and rows. Of all steps, these spread any run of days best, tried on every size. */
+const SPOTS_IN_MONTH = 31, ACROSS = 9, DOWN = 20, GAP = 8;
+
+/** The largest a flower gets, when it is the first of its month. */
+const largest = ({ w, ground, topRight }: Plot) => Math.min(w * 0.42, (ground - topRight) * 0.8) * 0.24;
+/** The highest point at `x` that a flower may touch. It stays on its own side of the words however large it is. */
+function topAt(plot: Plot, x: number): number {
+  const { w, topLeft, topRight, words } = plot, top = topLeft + (topRight - topLeft) * (x / w);
+  return words && x - largest(plot) < words.right + GAP ? Math.max(top, words.bottom + GAP) : top;
+}
+/** How high and how low the middle of a flower of this size may stand at `x`. */
+function reach(plot: Plot, x: number, size: number): [high: number, low: number] {
+  const high = topAt(plot, x) + size;
+  return [high, Math.max(high, plot.ground - Math.max(size * 1.15, 14))];
+}
+/** How large the flowers are when this many share the room. */
+function sizeFor(count: number, plot: Plot): number {
+  const columns = 12, high = Array.from({ length: columns }, (_, i) => Math.max(20, plot.ground - topAt(plot, ((i + 0.5) / columns) * plot.w)));
+  return Math.min(largest(plot), 0.5 * Math.sqrt((plot.w * 0.84 * high.reduce((a, b) => a + b) / columns) / Math.max(1, count)));
+}
 
 /**
- * The plant for one day of a streak. Its spot depends only on its place in the streak,
- * so older flowers stay put as the garden fills in around them.
+ * A spot for every date a month can have: how far across in pixels, and how far down between its highest and lowest (0 to 1).
+ * They settle apart in the room there really is. Which days are finished plays no part, so a spot never changes hands.
  */
-export function plantDay(date: string, index: number, total: number, plot: Plot): Plant & { root: number } {
-  const slot = index % MEADOW_SIZE, rand = seeded(date);
-  const across = (0.5 + slot * 0.618034) % 1;
-  const x = plot.w * (0.09 + across * 0.82);
-  const tall = [0.86, 0.6, 0.36][slot % 3]! + rand() * 0.14;
-  const room = plot.ground - (plot.topLeft + (plot.topRight - plot.topLeft) * across);
-  const unit = Math.min(plot.w * 0.42, (plot.ground - plot.topRight) * 0.8);
-  const root = x + (rand() - 0.5) * unit * 0.2;
-  const r = unit * (0.13 + rand() * 0.04) * (1 + 0.7 / Math.sqrt(total));
-  return { ...growPlant(rand, 'line', [root, plot.ground], x, plot.ground - room * tall, r, unit * 0.8), root };
+function spotsOf(plot: Plot): { x: number; down: number }[] {
+  const { w } = plot, size = sizeFor(SPOTS_IN_MONTH, plot), edge = Math.max(w * 0.08, size * 1.2), apart = size * 2.3;
+  const spots = Array.from({ length: SPOTS_IN_MONTH }, (_, i) => {
+    const x = edge + (((i * ACROSS + 15) % SPOTS_IN_MONTH) + 0.5) / SPOTS_IN_MONTH * (w - edge * 2), [high, low] = reach(plot, x, size);
+    return { x, y: high + (low - high) * (((i * DOWN + 20) % SPOTS_IN_MONTH) + 0.5) / SPOTS_IN_MONTH };
+  });
+  for (let round = 0; round < 80; round++) {
+    for (const [i, a] of spots.entries()) for (const b of spots.slice(i + 1)) {
+      const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 0.1, push = (apart - far) / far / 4;
+      if (push > 0) { a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
+    }
+    for (const p of spots) {
+      p.x = Math.max(edge, Math.min(w - edge, p.x));
+      const [high, low] = reach(plot, p.x, size);
+      p.y = Math.max(high, Math.min(low, p.y));
+    }
+  }
+  return spots.map(({ x, y }) => { const [high, low] = reach(plot, x, size); return { x, down: low > high ? (y - high) / (low - high) : 0 }; });
+}
+
+/** One plant for each day of a month. The flowers start large, and make room for each other as the month fills. */
+export function plantMonth(days: string[], plot: Plot): DayPlant[] {
+  const all = spotsOf(plot), size = sizeFor(days.length, plot);
+  const spots = days.map((day) => { const { x, down } = all[Number(day.slice(8)) - 1]!, [high, low] = reach(plot, x, size); return { x, y: high + (low - high) * down }; });
+  return days.map((day, k) => {
+    const { x, y } = spots[k]!, rand = seeded(day);
+    const near = Math.min(...spots.map((q, j) => (j === k ? Infinity : Math.hypot(q.x - x, q.y - y))));
+    const r = Math.min(size * (0.9 + rand() * 0.1), near * 0.56, (x - 1) / 1.1, (plot.w - x - 1) / 1.1), root = x + (rand() - 0.5) * size;
+    return { ...growPlant(rand, 'line', [root, plot.ground], x, y, r, Math.max(70, size * 4)), root };
+  });
 }

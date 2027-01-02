@@ -3,10 +3,12 @@ import { toDay } from '../../src/lib/dates';
 import { sample } from '../samples';
 import { open } from './fill';
 
-// Recording and a stopped clock would be measured too, so this file uses neither.
-test.use({ trace: 'off' });
+// Recording, a stopped clock and the download for offline use would be measured too, so this file uses none of them.
+// Other tests would be as well: with three more browsers on the same four cores, one month took 20 times as long. So this
+// one runs on its own, with `npm run test:speed`.
+test.use({ trace: 'off', serviceWorkers: 'block' });
 
-test('ten years of pages open fast', async ({ page, browserName }) => {
+test('ten years of pages open fast', { tag: '@alone' }, async ({ page, browserName }) => {
   await open(page, sample('ten-years', toDay(new Date())), null);
   // A phone is slower than this computer.
   if (browserName === 'chromium') await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: 4 });

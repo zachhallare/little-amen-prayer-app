@@ -29,7 +29,7 @@ async function finish(page: Page, line: string) {
 test('moves a page to the trash and brings it back exactly as it was', async ({ page }) => {
   const kept = [page_(0, 'Today'), page_(1, 'Yesterday')];
   await open(page, kept);
-  await expect(page.locator('.plot figcaption')).toHaveText('2 days in a row');
+  await expect(page.locator('.plot figcaption')).toHaveText('2 flowers this December. 2 days in a row.');
   await button(page, 'Delete').click();
   await expect(heading(page, 'Trash')).toBeFocused();
   await expect(rows(page)).toHaveCount(1);
@@ -40,7 +40,7 @@ test('moves a page to the trash and brings it back exactly as it was', async ({ 
   await button(page, /^Restore/).click();
   await expect(heading(page, 'Thursday, December 31')).toBeFocused();
   await expect(page.locator('.kept')).toHaveText('Today');
-  await expect(page.locator('.plot figcaption')).toHaveText('2 days in a row');
+  await expect(page.locator('.plot figcaption')).toHaveText('2 flowers this December. 2 days in a row.');
   const back = (await stored(page)).find((e) => e.entry_date === TODAY)!;
   expect(back).toEqual({ ...kept[0], updated_at: back.updated_at });
 });

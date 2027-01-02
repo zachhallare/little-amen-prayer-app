@@ -1,18 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FeelingId } from '../lib/content';
 import type { Entry } from '../lib/db';
-import { FLOWER_NAME, MEADOW_SIZE, plantDay } from '../lib/garden';
+import { FLOWER_NAME, plantMonth } from '../lib/garden';
 import { gust } from '../lib/breeze';
-import { inARow, type GardenState } from '../lib/streak';
+import { gardenLine, type GardenState } from '../lib/streak';
 import { Heading } from './Journal';
-import { Meadow } from './Meadow';
+import { GardenLine, Meadow } from './Meadow';
 
 const GROUND = 0.8, TOP: [number, number] = [0.42, 0.42];
 /** When each part starts, in milliseconds: water, then light, then growth, then the words. */
 const STARTS = [300, 3700, 4200, 5700];
 
 /** After Amen: the garden is watered, the sky brightens, and the new flower grows. The page is already saved by now. */
-export function Growing({ entry, before, garden, feelings, next, onNext }: { entry: Entry; before: GardenState; garden: GardenState; feelings: Map<string, FeelingId | null>; next: string; onNext: () => void }) {
+export function Growing({ entry, today, garden, first, feelings, next, onNext }: { entry: Entry; today: string; garden: GardenState; first: boolean; feelings: Map<string, FeelingId | null>; next: string; onNext: () => void }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [part, setPart] = useState(calm ? 4 : 0);
   useEffect(() => {
@@ -23,23 +23,18 @@ export function Growing({ entry, before, garden, feelings, next, onNext }: { ent
 
   useEffect(() => { if (part === 4) gust(); }, [part]);
 
-  const day = entry.entry_date, count = garden.days.length;
-  const revived = before.health === 'dry' && garden.days.includes(before.days.at(-1)!);
-  const replaced = before.health === 'dry' && !revived;
-  const words = revived ? `Your garden came back. ${inARow(count)}.`
-    : count === 1 ? 'Your garden has begun.'
-    : `${inARow(count)}. ${FLOWER_NAME[entry.feeling_id!]} joined your garden.`;
+  const day = entry.entry_date;
+  const words = first ? 'Your garden has begun.' : <>{FLOWER_NAME[entry.feeling_id!]} joined your garden. <span className="tally"><GardenLine>{gardenLine(garden, today)}</GardenLine></span></>;
 
   return (
     <main className="scene" data-part={part}>
       <Sky />
-      {replaced && <Meadow garden={before} feelings={feelings} className="old" ground={GROUND} top={TOP} grass={false} />}
-      <Meadow garden={garden} feelings={feelings} dry={revived && part < 2} ground={GROUND} top={TOP}
-        sprout={{ day, feeling: entry.feeling_id, grown: part >= 3 ? 1 : 0, open: part >= 3 }} />
-      <Can day={day} garden={garden} />
+      <Meadow days={garden.days} feelings={feelings} ground={GROUND} top={TOP} sprout={{ day, feeling: entry.feeling_id, grown: part >= 3 ? 1 : 0, open: part >= 3 }} />
+      <Can days={garden.days} />
       <div className="scene-words">
         <Heading>Amen.</Heading>
-        <p role="status">{part >= 4 ? words : ''}</p>
+        {/* The same words hold their place from the start, so the flowers keep clear of them. */}
+        <div><p className="room" aria-hidden="true">{words}</p><p role="status">{part >= 4 && words}</p></div>
       </div>
       <button className="button" type="button" onClick={onNext}>{part >= 4 ? next : 'Skip'}</button>
     </main>
@@ -57,11 +52,6 @@ export function useBox() {
     return () => watch.disconnect();
   }, []);
   return { ref, box };
-}
-
-/** Where the new plant stands, so the water falls on it. */
-function spot(day: string, garden: GardenState, { w, h }: { w: number; h: number }) {
-  return plantDay(day, garden.days.indexOf(day), garden.days.length, { w, ground: h * GROUND, topLeft: h * TOP[0], topRight: h * TOP[1] });
 }
 
 function Sky() {
@@ -86,14 +76,14 @@ const TIP = 750, CROSS = 2400, DROPS = 96;
 /** Where the can is along its path (0 to 1), so each drop falls from the spout and not from where the can started. */
 const along = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
-function Can({ day, garden }: { day: string; garden: GardenState }) {
+function Can({ days }: { days: string[] }) {
   const { ref, box } = useBox();
   return (
     <svg ref={ref} className="garden" aria-hidden="true" {...(box && { viewBox: `0 0 ${box.w} ${box.h}` })}>
       {box && (() => {
         const { w, h } = box, y = h * 0.36, size = Math.min(1.5, Math.max(1, w / 480));
-        // From the first plant to the last, and always over the new one.
-        const roots = [day, ...garden.days.slice(-MEADOW_SIZE)].map((d) => spot(d, garden, box).root);
+        // From the first plant to the last, the new one included.
+        const roots = plantMonth(days, { w, ground: h * GROUND, topLeft: h * TOP[0], topRight: h * TOP[1] }).map((p) => p.root);
         const from = Math.max(20, Math.min(...roots) - 110), to = Math.min(w - 24, Math.max(...roots) + 110);
         return (
           <>

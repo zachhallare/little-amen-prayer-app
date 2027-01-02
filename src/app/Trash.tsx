@@ -6,7 +6,7 @@ import { FLOWER_OF, type FlowerKind } from '../lib/garden';
 import { FlowerIcon } from './Garden';
 import { Icon } from './Icon';
 import { Heading } from './Journal';
-import { Meadow } from './Meadow';
+import { Lawn } from './Meadow';
 
 interface Props {
   today: string;
@@ -31,7 +31,7 @@ export function Trash({ today, pages, writing, month, flower, onRestore, onMonth
       <header className="hero">
         <Heading>Trash</Heading>
         <p className="rubric">{pages.length ? 'Deleted pages stay here for 30 days.' : 'There is nothing here.'}</p>
-        <Meadow garden={{ health: 'new', days: [], canRevive: false }} feelings={new Map()} top={[0.5, 0.5]} />
+        <Lawn />
       </header>
       <div className="body">
         <ul className="lines">

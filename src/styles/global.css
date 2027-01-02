@@ -55,6 +55,8 @@ a { color: inherit; text-decoration-color: var(--rose); text-underline-offset: 0
 .hero h1 { max-width: 11ch; }
 .praying .hero h1, .short .hero h1 { max-width: 7.5ch; font-size: 2.125rem; }
 .hero .rubric { color: var(--on-green-soft); max-width: 16ch; }
+.writing .hero .rubric { max-width: 22ch; }
+.whole { display: inline-block; }
 .body { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; gap: 2rem; width: 100%; max-width: 38rem; margin: 0 auto;
   padding: 2rem max(var(--side), env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); }
 .plain { gap: 1.5rem; max-width: 38rem; margin: 0 auto; padding: max(2.5rem, calc(env(safe-area-inset-top) + 1.5rem)) var(--side) max(1.5rem, env(safe-area-inset-bottom)); }
@@ -235,18 +237,11 @@ summary::-webkit-details-marker { display: none; }
 .butterfly.white .wing { fill: #fffdf6; } .butterfly.white .tip { fill: #b9c4b4; } .butterfly.white .vein { stroke: #c9cdbd; }
 .kind-1 .wing { fill: #b7dcf2; } .kind-1 .tip { fill: #3f79b5; } .kind-1 .vein { stroke: #6fa0c6; }
 
-/* The garden of days. A missed day dries it out; water brings it back. */
-.meadow .day { transition: transform 1400ms var(--out), opacity 900ms; }
-.meadow .stem, .meadow .leaf, .meadow .sepal, .meadow .a, .meadow .b, .meadow .c { transition-property: stroke-dashoffset, stroke, transform, fill; transition-duration: 1100ms; transition-timing-function: var(--out); }
+/* The garden of days: one flower for each finished day of the month */
 .meadow .fresh .leaf { transition-delay: 350ms; }
 .meadow .fresh .bloom { transition-delay: 700ms; }
-.meadow[data-dry='true'] .day:not(.fresh) { --stem: #83795a; --leaf: #6f6749; }
-.meadow[data-dry='true'] .day:not(.fresh) .flower { --a: #a08a68; --b: #86714f; --c: #5d4c37; --l: #5d4c37; }
 .meadow .grass path { transition: fill 1100ms var(--out); }
-.meadow[data-dry='true'] .grass { --grass: #4a4a33; --grass-far: #68643f; }
-.meadow[data-dry='true'] .left { transform: rotate(-26deg) scaleY(0.72); }
-.meadow[data-dry='true'] .right { transform: rotate(24deg) scaleY(0.66); }
-.dry { display: grid; gap: 0.25rem; }
+.aside { display: grid; gap: 0.25rem; }
 /* Garden scenes. Each paints its own sky, hills and grass, the same in light and dark mode. The flowers stand in front of --green to
    --sky-4, so those stay dark enough for every petal. --sky-5 and --sky-6 are a thin glow, lower than any flower. A test checks it. */
 [data-scene='dawn'] { --green: #1f3c46; --sky-2: #29454c; --sky-3: #3b4346; --sky-4: #573b38; --sky-5: #b9704f; --sky-6: #e3a878; --far-hill: #3a5f58; --near-hill: #2f5249; --grass: #2c5846; --grass-far: #45745a; --green-low: #234a3b; }
@@ -289,7 +284,7 @@ svg.rain.far { animation-duration: 1600ms; }
 .coming .flower-icon { width: 2rem; height: 2rem; padding: 0.25rem; border-radius: 50%; background: var(--green); }
 
 /* On phones the garden needs room under the date. */
-@media (max-width: 59.99rem) { .writing .hero { min-height: 25rem; } .writing[data-new='true'] .hero { min-height: 20rem; } }
+@media (max-width: 59.99rem) { .writing .hero { min-height: 25rem; padding-bottom: 12rem; } .writing[data-new='true'] .hero { min-height: 20rem; } }
 
 /* After Amen: water, then light, then growth */
 .scene { --lit: #2f6249; position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; min-height: 100dvh; overflow: hidden; background: var(--green); color: var(--on-green); transition: background-color 1400ms;
@@ -297,7 +292,10 @@ svg.rain.far { animation-duration: 1600ms; }
 .scene > :not(.garden) { position: relative; z-index: 1; }
 .scene-words { display: grid; gap: 0.5rem; text-align: center; max-width: 24rem; }
 .scene h1 { font-size: clamp(3rem, 14vw, 4.5rem); }
-.scene-words p { min-height: 3.5rem; font-size: 1.1875rem; line-height: 1.45; text-wrap: balance; }
+.scene-words > div { display: grid; }
+.scene-words p { grid-area: 1 / 1; font-size: 1.1875rem; line-height: 1.45; text-wrap: balance; }
+.scene-words .tally { display: block; }
+.scene-words .room { visibility: hidden; }
 .scene .button { max-width: 24rem; background: var(--on-green); color: #1d3b2e; }
 .scene .button:hover:not(:disabled) { background: #e6dfcd; }
 .scene :focus-visible { outline-color: var(--on-green); }
@@ -308,7 +306,6 @@ svg.rain.far { animation-duration: 1600ms; }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) .grass { --grass: #5b9c72; --grass-far: #4a8761; }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) { background: var(--lit); }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) .hill { fill: #3b7455; }
-.scene:is([data-part='2'], [data-part='3'], [data-part='4']) .old .day { transform: scaleY(0); opacity: 0; }
 .can { transform: translate(-70px, -40px); opacity: 0; transition: transform 700ms var(--out), opacity 350ms; }
 .tilt { transform-origin: -65px 0; }
 .can-body { fill: #5a8fd8; } .can-dark { fill: #3767ad; }

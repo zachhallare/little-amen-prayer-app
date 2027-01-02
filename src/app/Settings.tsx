@@ -4,7 +4,7 @@ import { Ask } from './Ask';
 import { DriveControls } from './DriveCard';
 import { Icon } from './Icon';
 import { Heading } from './Journal';
-import { Meadow } from './Meadow';
+import { Lawn } from './Meadow';
 import { ReminderForm, useReminder } from './Reminder';
 import type { Drive } from './useDrive';
 
@@ -24,7 +24,7 @@ export function Settings({ pages, deleted, drive, onTrash, onErase, onToday }: P
     <main className="sheet lookback low settings">
       <header className="hero">
         <Heading>Settings</Heading>
-        <Meadow garden={{ health: 'new', days: [], canRevive: false }} feelings={new Map()} top={[0.5, 0.5]} />
+        <Lawn />
       </header>
       <div className="body">
         <DarkMode />

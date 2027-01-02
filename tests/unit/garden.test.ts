@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { clear, flight } from '../../src/lib/butterfly';
-import { grassHeight, growGrass } from '../../src/lib/garden';
+import { FLOWER_OF, flower, grassHeight, growGrass, type FlowerKind } from '../../src/lib/garden';
 
 test('grass covers the whole width, stays short, and looks the same each time', () => {
   const tufts = growGrass('a', 0, 390, 300, 20);
@@ -27,4 +27,13 @@ test('a flight across words is turned down', () => {
   const path = flight({ x: 0, y: 100 }, { x: 300, y: 100 }, 0);
   expect(clear(path, [{ left: 100, top: 90, right: 200, bottom: 110 }], 20)).toBe(false);
   expect(clear(path, [{ left: 100, top: 10, right: 200, bottom: 60 }], 20)).toBe(true);
+});
+
+describe('how flowers are drawn', () => {
+  const KINDS: FlowerKind[] = ['rose', ...Object.values(FLOWER_OF)];
+  test('in few parts, because a full month has 31 of them moving at once', () => {
+    const parts = KINDS.map((k) => flower(k).length);
+    expect(Math.max(...parts)).toBeLessThanOrEqual(18);
+    expect(parts.reduce((a, b) => a + b) / parts.length).toBeLessThan(10);
+  });
 });

@@ -7,7 +7,7 @@ import { LINE_MAX, changeLine, clearOldTrash, db, getEntry, getJournal, pickPray
 import { gust } from '../lib/breeze';
 import { pastDay } from '../lib/past';
 import { sceneOf, type SceneId, type Scenes } from '../lib/scenes';
-import { gardenOn, inARow, type GardenState } from '../lib/streak';
+import { canFillIn, gardenLine, gardenOn, type GardenState } from '../lib/streak';
 import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { setTheme } from '../lib/theme';
@@ -15,7 +15,7 @@ import { FlowerIcon, Garden } from './Garden';
 import { DriveCard, DriveReturn } from './DriveCard';
 import { Growing } from './Growing';
 import { Icon } from './Icon';
-import { Meadow } from './Meadow';
+import { GardenLine, Meadow } from './Meadow';
 import { Month } from './Month';
 import { Reminder } from './Reminder';
 import { ScenePicker, lookUpScenes, useScenes } from './Scene';
@@ -38,7 +38,6 @@ export function Journal() {
   const [entry, setEntry] = useState<Entry>();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trash, setTrash] = useState<Entry[]>([]);
-  const [before, setBefore] = useState<GardenState>();
   const [month, setMonth] = useState(() => monthOf(day));
   /** Whether someone is changing the line of the open page. */
   const [editing, setEditing] = useState(false);
@@ -119,7 +118,8 @@ export function Journal() {
   }, [step, day]);
 
   const today = toDay(new Date());
-  const garden = useMemo(() => gardenOn(today, kept.keys()), [today, kept]);
+  // Yesterday grows in the garden of its own month, even on the 1st.
+  const garden = useMemo(() => gardenOn(today, kept.keys(), monthOf(day)), [today, kept, day]);
   const feelings = useMemo(() => new Map(entries.map((e) => [e.entry_date, e.feeling_id])), [entries]);
   const open = useCallback((d: string) => void openDay(d).catch(() => setStep('blocked')), [openDay]);
   const past = useMemo(() => { const found = pastDay(today, kept); return found && { when: found.when, entry: entries.find((e) => e.entry_date === found.day)! }; }, [today, kept, entries]);
@@ -148,7 +148,6 @@ export function Journal() {
 
   function amen(e: Entry) {
     openedOn.current = today;
-    setBefore(garden);
     setEntry(e);
     setEntries((all) => [...all.filter((x) => x.entry_date !== e.entry_date), e]);
     setTrash((all) => all.filter((x) => x.entry_date !== e.entry_date));
@@ -196,9 +195,9 @@ export function Journal() {
       {step === 'loading' && <main className="sheet plain" aria-busy="true"><p className="small">Opening your journal</p></main>}
       {step === 'blocked' && <Blocked />}
       {step === 'install' && <Install onSkip={() => void openDay(day).catch(() => setStep('blocked'))} />}
-      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} feelings={feelings} onOpen={open} day={day} entry={entry} deleted={trash.some((e) => e.entry_date === day)} onRestore={() => restore(day)} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
+      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} about={kept.size ? gardenLine(garden, today) : undefined} missed={day === today && canFillIn(today, kept.keys())} feelings={feelings} onOpen={open} day={day} entry={entry} deleted={trash.some((e) => e.entry_date === day)} onRestore={() => restore(day)} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
       {step === 'pray' && entry && <Pray entry={entry} onBack={() => setStep('write')} onAmen={amen} />}
-      {step === 'grow' && entry && before && <Growing entry={entry} before={before} garden={garden} feelings={feelings} next={showsWeek ? 'See your week' : "See today's page"} onNext={() => setStep(showsWeek ? 'week' : 'done')} />}
+      {step === 'grow' && entry && <Growing entry={entry} today={today} garden={garden} first={kept.size === 1} feelings={feelings} next={showsWeek ? 'See your week' : "See today's page"} onNext={() => setStep(showsWeek ? 'week' : 'done')} />}
       {step === 'done' && entry && (
         <Done key={entry.id} scenes={scenes} days={kept.size} onScene={choose} drive={drive} week={strip} entry={entry} past={entry.entry_date === today ? past : undefined} garden={garden} feelings={feelings}
           missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
@@ -247,7 +246,7 @@ function Install({ onSkip }: { onSkip: () => void }) {
 
 type Feelings = Map<string, FeelingId | null>;
 
-function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onOpen, onRestore }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; feelings: Feelings; onOpen: (day: string) => void; entry: Entry | undefined; deleted: boolean; onPray: (e: Entry) => void; onRestore: () => Promise<void> }) {
+function Write({ drive, day, week, garden, about, missed, feelings, entry, deleted, onPray, onOpen, onRestore }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; about: string | undefined; missed: boolean; feelings: Feelings; onOpen: (day: string) => void; entry: Entry | undefined; deleted: boolean; onPray: (e: Entry) => void; onRestore: () => Promise<void> }) {
   const [feeling, setFeeling] = useState<FeelingId | null>(entry?.feeling_id ?? null);
   const [line, setLine] = useState(entry?.line_text ?? '');
   const [asked, setAsked] = useState(false);
@@ -298,21 +297,16 @@ function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onO
   }
 
   return (
-    <main className="sheet writing" data-new={garden.health === 'new'}>
+    <main className="sheet writing" data-new={!garden.days.length}>
       <header className="hero">
         <Heading>{longDay(day).replace(/ (\d+)$/, '\u00a0$1')}</Heading>
-        {garden.health === 'alive' && <p className="rubric">{inARow(garden.days.length)}.</p>}
-        <Meadow garden={garden} feelings={feelings} sprout={{ day, feeling, grown }} butterflies />
+        {about && <p className="rubric"><GardenLine>{about}</GardenLine></p>}
+        <Meadow days={garden.days} feelings={feelings} sprout={{ day, feeling, grown }} butterflies />
       </header>
       <div className="body">
       {week}
       {deleted && <Deleted writing={Boolean(text)} onRestore={onRestore} />}
-      {garden.health === 'dry' && (
-        <div className="dry">
-          <p>Your garden dried out. {garden.canRevive ? 'Fill in yesterday to bring it back.' : 'Pray today to grow a new one.'} Your lines are safe.</p>
-          {garden.canRevive && day === toDay(new Date()) && <button className="soft" type="button" onClick={() => onOpen(shiftDay(day, -1))}><Icon name="edit" />Fill in yesterday</button>}
-        </div>
-      )}
+      {missed && <button className="soft" type="button" onClick={() => onOpen(shiftDay(day, -1))}><Icon name="edit" />Fill in yesterday</button>}
       <fieldset className="feelings">
         <legend>How are you?</legend>
         <div>
@@ -347,7 +341,7 @@ function Write({ drive, day, week, garden, feelings, entry, deleted, onPray, onO
 function Deleted({ writing, onRestore }: { writing: boolean; onRestore: () => Promise<void> }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className="dry">
+    <div className="aside">
       <p>You deleted a page from this day. A new one will replace it.</p>
       {failed && <p className="notice" role="alert">This page could not be restored. Please try again.</p>}
       <button className="soft" type="button" onClick={() => { setFailed(false); onRestore().catch(() => setFailed(true)); }}><Icon name="restore" />{writing ? 'Restore it instead of this line' : 'Restore it'}</button>
@@ -482,12 +476,10 @@ function Done({ scenes, days, onScene, drive, entry, past, week, garden, feeling
       {past && <Past when={past.when} entry={past.entry} onOpen={onOpen} />}
       {entry.entry_date === today && (
         <section className="scenes" aria-label="Your garden">
-          {garden.days.length > 1 && (
-            <figure className="plot" data-scene={scene}>
-              <div><Meadow garden={garden} feelings={feelings} top={[0.24, 0.24]} scene={scene} /></div>
-              <figcaption>{inARow(garden.days.length)}</figcaption>
-            </figure>
-          )}
+          <figure className="plot" data-scene={scene}>
+            <div><Meadow days={garden.days} feelings={feelings} top={[0.12, 0.12]} scene={scene} /></div>
+            <figcaption><GardenLine>{gardenLine(garden, today)}</GardenLine></figcaption>
+          </figure>
           <ScenePicker scenes={scenes} days={days} flower={FLOWER_OF[entry.feeling_id!]} onChoose={onScene} />
         </section>
       )}

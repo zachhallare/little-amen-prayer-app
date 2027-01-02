@@ -3,7 +3,7 @@ import type { FeelingId } from '../src/lib/content';
 import { shiftDay } from '../src/lib/dates';
 import type { Entry } from '../src/lib/db';
 
-export const SAMPLES = ['demo', 'worst', 'empty', 'one', 'ten-years', 'trash'] as const;
+export const SAMPLES = ['demo', 'full', 'missed-1', 'missed-3', 'missed-7', 'worst', 'empty', 'one', 'ten-years', 'trash'] as const;
 export type Sample = (typeof SAMPLES)[number];
 
 // Written out, because the test runner cannot open the prayers file that comes with the real list.
@@ -30,12 +30,21 @@ export const HARD_LINES = [
   '.',
 ];
 
-export function sample(kind: Sample, today: string): Entry[] {
+/** With `finished`, today's page is there too. */
+export function sample(kind: Sample, today: string, finished = false): Entry[] {
+  const pages = made(kind, today);
+  return finished && !pages.some((e) => e.entry_date === today) ? [page(today, 1, KIND[1]!), ...pages] : pages;
+}
+function made(kind: Sample, today: string): Entry[] {
   const back = (n: number) => shiftDay(today, -n);
   switch (kind) {
     case 'empty': return [];
     case 'one': return [page(today, 1, 'I passed the exam.')];
     case 'demo': return Array.from({ length: 75 }, (_, n) => n).filter((n) => n && n % 6 && n % 11 && n !== 3 && n !== 4).map((n) => page(back(n), n * 5, KIND[n % 5]!));
+    // Every day for two months, up to yesterday.
+    case 'full': return Array.from({ length: 62 }, (_, n) => page(back(n + 1), n * 5, KIND[n % 5]!));
+    // Every day for a month, and then this many days without a page.
+    case 'missed-1': case 'missed-3': case 'missed-7': return Array.from({ length: 31 }, (_, n) => page(back(n + 1 + Number(kind.at(-1))), n * 5, KIND[n % 5]!));
     // Every hard line this week, then a long gap with whole months empty, then one page from years ago.
     case 'worst': return [...HARD_LINES.map((line, n) => page(back(n + 1), n, line)), page(back(130), 3, HARD_LINES[1]!), page(back(2400), 6, HARD_LINES[0]!)];
     // Today is finished, last year's line is long, and every hard line is in the trash with fewer and fewer days left.

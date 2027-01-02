@@ -88,7 +88,7 @@ async function keep(page: Page, ...ago: number[]) {
 
 test('after Amen the garden is watered, then the sky brightens, then it grows', async ({ page }) => {
   await keep(page, 1, 2);
-  await expect(page.getByText('2 days in a row.')).toBeVisible();
+  await expect(page.getByText('2 flowers this December. 2 days in a row.')).toBeVisible();
   await write(page);
   await next(page);
   for (let i = 0; i < 3; i++) await next(page);
@@ -97,31 +97,9 @@ test('after Amen the garden is watered, then the sky brightens, then it grows', 
     new MutationObserver(() => { const p = document.querySelector('.scene')?.getAttribute('data-part'); if (p && seen.at(-1) !== p) seen.push(p); }).observe(document.body, { subtree: true, childList: true, attributes: true });
   });
   await page.getByRole('button', { name: 'Amen', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('3 days in a row. A marigold joined your garden.', { timeout: 12_000 });
+  await expect(page.getByRole('status')).toHaveText('A marigold joined your garden. 3 flowers this December. 3 days in a row.', { timeout: 12_000 });
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(['0', '1', '2', '3', '4']);
   await expect(page.locator('.scene .bloom[data-on="true"]')).toHaveCount(3);
-});
-
-test('a missed day dries the garden, and filling it in brings it back', async ({ page }) => {
-  await keep(page, 2, 3, 4);
-  await expect(page.locator('.hero .meadow')).toHaveAttribute('data-dry', 'true');
-  await page.getByRole('button', { name: 'Fill in yesterday' }).click();
-  await write(page);
-  await prayToEnd(page);
-  await page.getByRole('button', { name: "Open today's page" }).click();
-  await expect(page.getByText('4 days in a row.')).toBeVisible();
-  await expect(page.locator('.hero .meadow')).toHaveAttribute('data-dry', 'false');
-});
-
-test('a longer gap starts a new garden and keeps the old lines', async ({ page }) => {
-  await keep(page, 5, 6);
-  await expect(page.getByText('Pray today to grow a new one.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Fill in yesterday' })).toHaveCount(0);
-  await write(page);
-  await prayToEnd(page);
-  await expect(page.locator('.plot')).toHaveCount(0);
-  await page.getByRole('button', { name: /, Guilty$/ }).click();
-  await expect(page.getByText('Line 5')).toBeVisible();
 });
 
 test('shows nine feelings, three by three, all on one phone screen', async ({ page }) => {
@@ -147,7 +125,7 @@ for (const [feeling, kind, flower] of [['Joyful', 'daffodil', 'A daffodil'], ['P
     await next(page);
     for (let i = 0; i < 3; i++) await next(page);
     await page.getByRole('button', { name: 'Amen', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText(`2 days in a row. ${flower} joined your garden.`, { timeout: 12_000 });
+    await expect(page.getByRole('status')).toHaveText(`${flower} joined your garden. 2 flowers this December. 2 days in a row.`, { timeout: 12_000 });
     await page.getByRole('button', { name: "See today's page" }).click();
     await page.reload();
     await expect(page.getByRole('button', { name: new RegExp(`, ${feeling}$`) })).toBeVisible();
@@ -187,15 +165,6 @@ for (const [size, line] of [['short', 'Hm.'], ['long', 'We moved the last boxes 
     }
   });
 }
-
-test('a dry garden has no butterflies, and a growing one does', async ({ page }) => {
-  await keep(page, 2, 3, 4);
-  await expect(page.locator('.hero .meadow')).toHaveAttribute('data-dry', 'true');
-  await expect(page.locator('.butterfly')).toHaveCount(0);
-  await keep(page, 1);
-  await expect(page.locator('.butterfly[data-state="rest"]').first()).toBeAttached({ timeout: 25_000 });
-  await page.getByRole('radio', { name: 'Joyful' }).check(); // The page still answers underneath.
-});
 
 test('says what is missing instead of moving on', async ({ page }) => {
   await open(page);
@@ -311,7 +280,7 @@ for (const scheme of ['light', 'dark'] as const) {
     }
     test('writing', async ({ page }) => { await open(page); await noProblems(page); });
     test('praying', async ({ page }) => { await open(page); await write(page, 'Anxious', 'w'.repeat(200)); await noProblems(page); });
-    test('a dry garden', async ({ page }) => { await keep(page, 2, 3); await noProblems(page); });
+    test('after a missed day', async ({ page }) => { await keep(page, 2, 3); await noProblems(page); });
     test('growing', async ({ page }) => {
       await keep(page, 1, 2, 3);
       await write(page, 'Anxious');

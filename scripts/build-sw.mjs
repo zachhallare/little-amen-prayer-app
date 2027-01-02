@@ -25,6 +25,7 @@ self.addEventListener('activate', (e) => e.waitUntil(
 ));
 // A new version never takes over while someone is looking at any page of the site.
 self.addEventListener('message', (e) => {
+  if (e.data === 'claim') e.waitUntil(self.clients.claim());
   if (e.data === 'update') e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => { if (!all.some((c) => c.visibilityState === 'visible')) return self.skipWaiting(); }));
 });
 self.addEventListener('fetch', (e) => {
