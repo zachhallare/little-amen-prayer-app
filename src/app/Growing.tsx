@@ -1,37 +1,45 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FeelingId } from '../lib/content';
 import type { Entry } from '../lib/db';
 import { FLOWER_NAME, type Bed } from '../lib/garden';
 import { placeOf } from '../lib/glide';
 import { gust } from '../lib/breeze';
-import { gardenLine, type GardenState } from '../lib/streak';
+import type { Background } from '../lib/backgrounds';
+import { gardenLine, type GardenState, type Rain } from '../lib/streak';
 import { Heading } from './Journal';
 import { GardenLine, Meadow } from './Meadow';
 
 const GROUND = 0.8;
 /** When each part starts, in milliseconds: water, then light, then growth, then the words. */
 const STARTS = [300, 3700, 4200, 5700];
+/** The same on a day when it rained: the rain stops, then the rainbow, growth and the words. And once it has stopped already. */
+const AFTER_RAIN = [900, 1800, 2600, 4100], DRY = [0, 0, 500, 2000];
 
-/** After Amen: the garden is watered, the sky brightens, and the new flower grows. The page is already saved by now. */
-export function Growing({ entry, today, garden, first, feelings, next, onNext }: { entry: Entry; today: string; garden: GardenState; first: boolean; feelings: Map<string, FeelingId | null>; next: string; onNext: () => void }) {
+/**
+ * After Amen: the garden is watered, the sky brightens, and the new flower grows. The page is already saved by now.
+ * On a day when it rained, the rain did the watering. It stops, and the background comes back with a rainbow.
+ */
+export function Growing({ entry, today, garden, first, feelings, rain, rained, background, next, onNext }: { entry: Entry; today: string; garden: GardenState; first: boolean; feelings: Map<string, FeelingId | null>; /** What fell until now. */ rain: Rain | undefined; /** Whether rain stopped today, with this page or an earlier one. */ rained: boolean; background: Background; next: string; onNext: () => void }) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const [part, setPart] = useState(calm ? 4 : 0);
   useEffect(() => {
     if (calm) return;
-    const timers = STARTS.map((ms, i) => setTimeout(() => setPart(i + 1), ms));
+    const timers = (rain ? AFTER_RAIN : rained ? DRY : STARTS).map((ms, i) => setTimeout(() => setPart(i + 1), ms));
     return () => timers.forEach(clearTimeout);
-  }, [calm]);
+  }, [calm, rain, rained]);
 
   useEffect(() => { if (part === 4) gust(); }, [part]);
+  const falling = part === 0 ? rain : undefined, bow = part >= 2;
+  const weather = useMemo(() => (rained ? { rain: part < 4 ? rain : undefined, over: !falling, bow } : undefined), [rained, rain, part, falling, bow]);
 
   const day = entry.entry_date;
   const words = first ? 'Your garden has begun.' : <>{FLOWER_NAME[entry.feeling_id!]} joined your garden. <span className="tally"><GardenLine>{gardenLine(garden, today)}</GardenLine></span></>;
 
   return (
-    <main className="scene" data-part={part}>
-      <Sky />
-      <Meadow days={garden.days} feelings={feelings} ground={GROUND} top={0.42} sprout={{ day, feeling: entry.feeling_id, grown: part >= 3 ? 1 : 0, open: part >= 3 }}>
-        {(bed, { w }, h) => <Can bed={bed} w={w} h={h} />}
+    <main className="scene" data-part={part} {...(rained && { 'data-sky': background, 'data-rain': falling })}>
+      {!rained && <Sky />}
+      <Meadow days={garden.days} feelings={feelings} ground={GROUND} top={0.42} background={rained ? background : undefined} weather={weather} sprout={{ day, feeling: entry.feeling_id, grown: part >= 3 ? 1 : 0, open: part >= 3 }}>
+        {(bed, { w }, h) => !rained && <Can bed={bed} w={w} h={h} />}
       </Meadow>
       <div className="scene-words">
         <Heading>Amen.</Heading>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clear, flight } from '../../src/lib/butterfly';
+import { castOf, clear, flight, roomFor } from '../../src/lib/butterfly';
 import { FLOWER_OF, flower, grassHeight, growGrass, type FlowerKind } from '../../src/lib/garden';
 
 test('grass covers the whole width, stays short, and looks the same each time', () => {
@@ -36,4 +36,13 @@ describe('how flowers are drawn', () => {
     expect(Math.max(...parts)).toBeLessThanOrEqual(18);
     expect(parts.reduce((a, b) => a + b) / parts.length).toBeLessThan(10);
   });
+});
+
+test('a butterfly and a bee join in turn, up to three of each', () => {
+  expect([0, 1, 2, 3].map((n) => castOf(n))).toEqual([[], ['butterfly kind-0'], ['butterfly kind-0', 'bee'], ['butterfly kind-0', 'bee', 'butterfly kind-1']]);
+  expect(castOf(6)).toEqual(['butterfly kind-0', 'bee', 'butterfly kind-1', 'bee', 'butterfly kind-2', 'bee']);
+  expect(castOf(60)).toEqual(castOf(6));
+});
+test('one flower is always left free, except in a garden with only one', () => {
+  expect([0, 1, 2, 3, 7, 11].map(roomFor)).toEqual([0, 1, 1, 2, 6, 10]);
 });

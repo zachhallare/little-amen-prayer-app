@@ -6,7 +6,8 @@ import { db } from '../lib/db';
 import { SAMPLES, sample, type Sample } from '../../tests/samples';
 
 const PAGES: Record<Sample, string> = {
-  demo: 'Most days', full: 'Every day', 'missed-1': 'Missed 1 day', 'missed-3': 'Missed 3 days', 'missed-7': 'Missed 7 days',
+  demo: 'Most days', full: 'Every day', 'missed-1': 'Missed 1 day: light rain', 'missed-3': 'Missed 3 days: heavy rain', 'missed-7': 'Missed 7 days: storm',
+  'row-2': '2 in a row: 1 visitor', 'row-4': '4 in a row: 2 visitors', 'row-7': '7 in a row: 3 visitors', 'row-14': '14 in a row: 4 visitors', 'row-21': '21 in a row: 5 visitors', 'row-30': '30 in a row: 6 visitors',
   worst: 'Hard lines', empty: 'No pages', one: 'One page', 'ten-years': 'Ten years', trash: 'Full trash',
 };
 const WHEN: Record<string, [name: string, fits: (date: Date) => boolean]> = {

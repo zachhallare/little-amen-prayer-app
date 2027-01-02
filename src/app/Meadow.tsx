@@ -1,11 +1,12 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { startButterflies, textIn, type Area } from '../lib/butterfly';
+import { startVisitors, textIn, type Area } from '../lib/butterfly';
 import type { FeelingId } from '../lib/content';
 import { FLOWER_OF, grassHeight, growGrass, loopGrass, plantMonth, type Bed, type DayPlant, type Plot, type Tuft } from '../lib/garden';
 import { startGlide, type Glide } from '../lib/glide';
 import type { Background } from '../lib/backgrounds';
 import { Head, Stem, groundLift } from './Garden';
 import { Backdrop } from './Background';
+import type { Weather } from './Weather';
 
 interface Props {
   /** The finished days that stand here, from one month or one week. */
@@ -20,11 +21,14 @@ interface Props {
   top?: number;
   /** The name of the place, for a garden that glides to the newest flower when it is first seen. Without it, it is there at once. */
   glide?: string;
-  butterflies?: boolean;
+  /** How many butterflies and bees come. */
+  visitors?: number;
   /** Someone tapped the flower of this finished day. */
   onPick?: (day: string) => void;
   /** What stands still behind the garden while it moves. Left out, the page is plain green. */
-  background?: Background;
+  background?: Background | undefined;
+  /** The rain or the rainbow over that background. */
+  weather?: Weather | undefined;
   /** Something drawn in front of the flowers, where they really stand. */
   children?: (bed: Bed, plot: Plot, h: number) => ReactNode;
 }
@@ -36,7 +40,7 @@ const NO_DAYS: string[] = [];
  * The garden of days: one plant for each finished day, by date. Each plant is a drawing of its own, so the garden can move
  * without being drawn again. A month that does not fit is wider than the screen, and then it can be dragged.
  */
-export function Meadow({ days, feelings, sprout, className = '', ground, top = 0.4, glide, butterflies = false, onPick, background, children }: Props) {
+export function Meadow({ days, feelings, sprout, className = '', ground, top = 0.4, glide, visitors = 0, onPick, background, weather, children }: Props) {
   const ref = useRef<HTMLDivElement>(null), motion = useRef<Glide>(null), picked = useRef(onPick);
   useEffect(() => { picked.current = onPick; });
   const [size, setSize] = useState<Size>();
@@ -58,8 +62,8 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
     return () => watch.disconnect();
   }, [count]);
 
-  const visited = butterflies && days.some((d) => d !== sprout?.day);
-  useEffect(() => (visited ? startButterflies(ref.current!) : undefined), [visited]);
+  const coming = days.some((d) => d !== sprout?.day) ? visitors : 0;
+  useEffect(() => (coming ? startVisitors(ref.current!, coming) : undefined), [coming]);
 
   const fresh = sprout?.day;
   const plot = useMemo<Plot | undefined>(() => size && { w: size.w, ground: ground ? size.h * ground : size.h - size.lift, top: size.h * top, words: size.words }, [size, ground, top]);
@@ -80,12 +84,12 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
 
   return (
     <>
-    {background && size && plot && <Backdrop background={background} w={size.w} h={size.h} ground={plot.ground} words={size.lines} />}
+    {background && size && plot && <Backdrop background={background} w={size.w} h={size.h} ground={plot.ground} words={size.lines} weather={weather} />}
     <div ref={ref} className={`garden meadow ${className}`} aria-hidden="true" data-wide={wide || undefined} data-pick={Boolean(onPick) || undefined}>
       {bed && plot && plants.map(({ day, plant }) => (day === fresh
         ? <Day key={day} day={day} plant={plant} reach={bed.reach} ground={plot.ground} feeling={sprout!.feeling} grown={sprout!.grown} open={sprout!.open ?? false} fresh />
         : <Day key={day} day={day} plant={plant} reach={bed.reach} ground={plot.ground} feeling={feelings.get(day) ?? null} grown={1} open />))}
-      {size && plot && grass && <Turf tufts={grass.tufts} from={wide ? -tall * 2 : 0} to={plot.w + (wide ? grass.period + tall * 2 : 0)} ground={plot.ground} high={tall * 1.5} h={size.h} lawn={!ground} />}
+      {size && plot && grass && <Turf tufts={grass.tufts} from={wide ? -tall * 2 : 0} to={plot.w + (wide ? grass.period + tall * 2 : 0)} ground={plot.ground} high={tall * 1.5} h={size.h} lawn={!ground || Boolean(background)} />}
     </div>
     {bed && plot && size && children?.(bed, plot, size.h)}
     </>

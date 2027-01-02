@@ -3,7 +3,7 @@ import type { FeelingId } from '../src/lib/content';
 import { shiftDay } from '../src/lib/dates';
 import type { Entry } from '../src/lib/db';
 
-export const SAMPLES = ['demo', 'full', 'missed-1', 'missed-3', 'missed-7', 'worst', 'empty', 'one', 'ten-years', 'trash'] as const;
+export const SAMPLES = ['demo', 'full', 'missed-1', 'missed-3', 'missed-7', 'row-2', 'row-4', 'row-7', 'row-14', 'row-21', 'row-30', 'worst', 'empty', 'one', 'ten-years', 'trash'] as const;
 export type Sample = (typeof SAMPLES)[number];
 
 // Written out, because the test runner cannot open the prayers file that comes with the real list.
@@ -43,6 +43,8 @@ function made(kind: Sample, today: string): Entry[] {
     case 'demo': return Array.from({ length: 75 }, (_, n) => n).filter((n) => n && n % 6 && n % 11 && n !== 3 && n !== 4).map((n) => page(back(n), n * 5, KIND[n % 5]!));
     // Every day for two months, up to yesterday.
     case 'full': return Array.from({ length: 62 }, (_, n) => page(back(n + 1), n * 5, KIND[n % 5]!));
+    // This many days in a row, up to yesterday. Each has one butterfly or bee more than the one before it.
+    case 'row-2': case 'row-4': case 'row-7': case 'row-14': case 'row-21': case 'row-30': return Array.from({ length: Number(kind.slice(4)) }, (_, n) => page(back(n + 1), n * 5, KIND[n % 5]!));
     // Every day for a month, and then this many days without a page.
     case 'missed-1': case 'missed-3': case 'missed-7': return Array.from({ length: 31 }, (_, n) => page(back(n + 1 + Number(kind.at(-1))), n * 5, KIND[n % 5]!));
     // Every hard line this week, then a long gap with whole months empty, then one page from years ago.

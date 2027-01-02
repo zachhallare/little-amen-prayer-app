@@ -1,9 +1,10 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BUD, FLOWER_OF, LEAF, LEAF_VEIN, SEPAL, flower, grassHeight, growGrass, plantGarden, type FlowerKind, swayOf, type Plant, type Role } from '../lib/garden';
-import { startButterflies, textIn, type Area } from '../lib/butterfly';
+import { startVisitors, textIn, type Area } from '../lib/butterfly';
 import type { FeelingId } from '../lib/content';
 import type { Background } from '../lib/backgrounds';
 import { Backdrop } from './Background';
+import type { Weather } from './Weather';
 
 export const Flower = memo(function Flower({ kind }: { kind: FlowerKind }) {
   return <g className={`flower f-${kind}`}>{flower(kind).map((s, i) => <path key={i} d={s.d} className={s.c} />)}</g>;
@@ -70,13 +71,16 @@ interface Props {
   label?: string;
   /** When given, the garden stands above this text, so no stem reaches the words. */
   words?: RefObject<HTMLElement | null>;
-  /** Only a finished page has one. */
+  /** Only a finished page has these three. */
   background?: Background;
+  weather?: Weather | undefined;
+  /** How many butterflies and bees come. */
+  visitors?: number;
 }
 
 interface Size { w: number; h: number; top: number; ground: number; lines: Area[] }
 
-export function Garden({ seed, feeling, grown, open, label, words, background }: Props) {
+export function Garden({ seed, feeling, grown, open, label, words, background, weather, visitors = 0 }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<Size>();
 
@@ -119,14 +123,14 @@ export function Garden({ seed, feeling, grown, open, label, words, background }:
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setReady(true)));
     return () => cancelAnimationFrame(id);
   }, [plants.length]);
-  // Butterflies come only to a finished page, never while someone prays.
-  const finished = Boolean(words) && plants.length > 0;
-  useEffect(() => (finished ? startButterflies(ref.current!) : undefined), [finished]);
+  // Visitors come only to a finished page, never while someone prays.
+  const coming = words && plants.length > 0 ? visitors : 0;
+  useEffect(() => (coming ? startVisitors(ref.current!, coming) : undefined), [coming]);
   const up = ready ? grown : 0;
 
   return (
     <>
-    {background && size && <Backdrop background={background} w={size.w} h={size.h} ground={size.ground} words={size.lines} />}
+    {background && size && <Backdrop background={background} w={size.w} h={size.h} ground={size.ground} words={size.lines} weather={weather} />}
     <svg ref={ref} className="garden" {...(size && { viewBox: `0 0 ${size.w} ${size.h}` })} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       {plants.map((p, i) => <g key={i} className={`wait-${i}`} data-sway={swayOf(p)}><Stem plant={p} up={up} /></g>)}
       {size && <Grass seed={seed} w={size.w} h={size.h} ground={size.ground} />}

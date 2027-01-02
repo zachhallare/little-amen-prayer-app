@@ -2,6 +2,10 @@ import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { sample } from '../samples';
 import { open } from './fill';
 
+// A failed test keeps its pictures, but no copy of the page at every step. In Safari's engine such a copy takes up to 100 ms,
+// and a mouse that waits that long before it lets go is holding the garden, not flicking it.
+test.use({ trace: { mode: 'retain-on-failure', snapshots: false } });
+
 /** Where each plant stands on the screen, how far it leans, and whether it is drawn. */
 interface Look { at: Record<string, number>; lean: number[]; seen: string[]; moving: boolean; w: number }
 const look = (page: Page, where = '.hero') => page.locator(`${where} .meadow`).evaluate((garden): Look => {

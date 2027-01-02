@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadPrayers } from '../../src/lib/content';
 import { daysIn, fullDay, shiftDay, shiftMonth, toDay } from '../../src/lib/dates';
-import { JournalDB, getEntry, pickPrayer, putEntry } from '../../src/lib/db';
+import { JournalDB, changeLine, getEntry, pickPrayer, putDraft, putEntry, restoreEntry, trashEntry } from '../../src/lib/db';
 
 let db: JournalDB;
 let n = 0;
@@ -81,5 +81,27 @@ describe('choosing a prayer', () => {
     }
     expect(new Set(seen.slice(0, all)).size).toBe(all);
     expect(seen[all]).toBe(seen[0]);
+  });
+});
+
+describe('the time a page was made', () => {
+  const at = (when: string) => { const time = new Date(when).getTime(); vi.spyOn(Date, 'now').mockReturnValue(time); return time; };
+  afterEach(() => { vi.restoreAllMocks(); });
+  const day = '2026-12-29';
+
+  it('is when it was finished, also when its line was begun the day before', async () => {
+    at('2026-12-29T22:00:00');
+    await putDraft(day, { line_text: 'Too tired to pray' }, db);
+    const finished = at('2026-12-30T08:00:00');
+    expect((await putEntry(day, { status: 'saved', prayed: true }, db)).created_at).toBe(finished);
+  });
+  it('stays the same when the line is changed, or the page is deleted and restored', async () => {
+    const finished = at('2026-12-29T22:00:00');
+    const page = await putEntry(day, { feeling_id: 'sad', line_text: 'First', status: 'saved' }, db);
+    at('2026-12-30T08:00:00');
+    expect((await changeLine(page, 'Second', db)).created_at).toBe(finished);
+    await trashEntry(day, db);
+    expect((await restoreEntry(day, db)).created_at).toBe(finished);
+    expect((await putEntry(day, { status: 'saved' }, db)).created_at).toBe(finished);
   });
 });

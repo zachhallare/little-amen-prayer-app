@@ -95,7 +95,9 @@ export async function putEntry(day: string, change: Change, d = db): Promise<Ent
       updated_at: 0,
       ...(old && { behind: old }),
     };
-    const entry: Entry = { ...page, ...change, updated_at: later(old) };
+    // A page is made when it is finished, not when its line was begun. rainedOn in streak.ts counts on it.
+    const finished = change.status === 'saved' && page.status === 'draft';
+    const entry: Entry = { ...page, ...change, updated_at: later(old), ...(finished && { created_at: Date.now() }) };
     return swap(old, entry.status === 'draft' && behind ? { ...entry, behind } : entry, d);
   });
 }

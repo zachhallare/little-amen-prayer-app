@@ -2,7 +2,10 @@ import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 
 import type { Area } from '../lib/butterfly';
 import { swayOf, type FlowerKind, type Plant } from '../lib/garden';
 import { CHOICES, SNOW_STEP, auroraOf, chooseBackground, chosenBackground, cloudsOf, flakesOf, paintSky, shown, starsOf, type Background, type Choice } from '../lib/backgrounds';
+import { mixed } from '../lib/weather';
+import type { Rain as RainKind } from '../lib/streak';
 import { Flower, Stem } from './Garden';
+import { Bands, Hills, Rain, Rainbow, type Weather } from './Weather';
 import { report } from './errors';
 
 /** Trouble with a background must never stand between someone and their page, so it simply follows the clock then. */
@@ -29,46 +32,51 @@ export function useBackground() {
   return { choice, background: shown(choice, new Date()), setChoice, choose };
 }
 
-/** The bar above an installed app takes the color of the sky while one is shown, and gets its own color back afterwards. */
-export function useBar(background: Background | undefined) {
+/** The bar above an installed app takes the color of the sky while one is shown, or of its rain clouds, and gets its own color back afterwards. */
+export function useBar(background: Background | undefined, rain?: RainKind) {
   useEffect(() => {
-    const hero = background && document.querySelector('.hero');
+    const hero = background && document.querySelector(':is(.hero, .scene)[data-sky]');
     if (!hero) return;
-    const sky = getComputedStyle(hero).getPropertyValue('--green').trim();
+    const color = (name: string) => getComputedStyle(hero).getPropertyValue(name).trim();
+    const sky = rain ? mixed(color('--green'), color('--near-bank'), 0.7) : color('--green');
     const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((bar) => [bar, bar.content] as const);
     for (const [bar] of bars) bar.content = sky;
     return () => { for (const [bar, was] of bars) bar.content = was; };
-  }, [background]);
+  }, [background, rain]);
 }
 
 interface Place { w: number; h: number; ground: number }
-const NO_WORDS: Area[] = [];
+const NO_WORDS: Area[] = [], CLEAR: Weather = {};
 
 /**
  * Everything behind the flowers. It stands still while the garden is dragged. Clouds, snow, stars and northern lights are layers
- * of their own that are only moved or faded, so nothing is drawn again while they do.
+ * of their own that are only moved or faded, so nothing is drawn again while they do. Rain covers all of it.
  */
-export const Backdrop = memo(function Backdrop({ background, w, h, ground, words = NO_WORDS }: Place & { background: Background; /** Every line of text in front of the sky. */ words?: Area[] | undefined }) {
+export const Backdrop = memo(function Backdrop({ background, w, h, ground, words = NO_WORDS, weather = CLEAR }: Place & { background: Background; /** Every line of text in front of the sky. */ words?: Area[] | undefined; weather?: Weather | undefined }) {
   const sky = useMemo(() => paintSky(w, ground), [w, ground]);
   const stars = useMemo(() => (background === 'night' || background === 'lights' ? starsOf(w, ground, words) : []), [background, w, ground, words]);
+  const { rain, over, bow } = weather, size = { w, h, ground };
+  if (rain && over === undefined) return <Rain rain={rain} sky={sky} {...size} words={words} />;
   return (
     <>
       <svg key={background} className="sky" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-        <Land sky={sky} />
+        <Bands sky={sky} />
+        {bow === undefined && <Hills sky={sky} />}
         {/* Under the northern lights the stars stand still, so only the lights move. */}
         {background === 'lights' && <Stars stars={stars} />}
       </svg>
+      {bow !== undefined && <><Rainbow {...size} words={words} out={bow} /><svg key={`${background} hills`} className="sky" viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><Hills sky={sky} /></svg></>}
       {background === 'night' && [0, 1, 2].map((g) => (
         <svg key={g} className={`sky glimmer-${g}`} viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><Stars stars={stars.filter((s) => s.group === g)} /></svg>
       ))}
       {background === 'sunny' && <Clouds w={w} ground={ground} words={words} />}
       {background === 'snow' && <Snowfall w={w} ground={ground} />}
       {background === 'lights' && <Aurora w={w} ground={ground} />}
+      {rain && <Rain rain={rain} sky={sky} {...size} words={words} over={over ?? false} />}
     </>
   );
 });
 type Sky = Omit<Place, 'h'>;
-const Land = ({ sky }: { sky: ReturnType<typeof paintSky> }) => <>{sky.bands.map((d, i) => <path key={i} className={`s${i + 2}`} d={d} />)}{sky.hills.map((d, i) => <path key={d} className={i ? 'near-hill' : 'far-hill'} d={d} />)}</>;
 const Stars = ({ stars, size = 1 }: { stars: ReturnType<typeof starsOf>; size?: number }) => <g className="stars">{stars.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r * size} />)}</g>;
 
 /** Pixels a second. The high row is further away, so it is slower. */
@@ -107,7 +115,7 @@ function Scene({ id }: { id: Background }) {
   return (
     <>
       <path className="air" d={`M0 0H${W}V${H}H0Z`} />
-      <Land sky={SKY} />
+      <Bands sky={SKY} /><Hills sky={SKY} />
       {(id === 'night' || id === 'lights') && <Stars stars={STARS} size={1.3} />}
       {id === 'lights' && VEILS.map((veil, i) => <Curtain key={i} veil={veil} />)}
       {id === 'sunny' && CLOUDS.map((row) => <path key={row.kind} className={`cloud ${row.kind}`} transform={`translate(0 ${row.top})`} d={row.d} />)}

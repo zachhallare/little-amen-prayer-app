@@ -14,11 +14,12 @@ interface Props {
   entries: Entry[];
   /** Finished days and their feelings. */
   feelings: Map<string, FeelingId | null>;
+  visitors: number;
   onOpen: (day: string) => void;
 }
 
 /** Sunday's look back: the flowers of the last seven days, and the line written on each. */
-export function YourWeek({ today, entries, feelings, onOpen }: Props) {
+export function YourWeek({ today, entries, feelings, visitors, onOpen }: Props) {
   const rows = useMemo(() => weekRows(today, new Set(feelings.keys())), [today, feelings]);
   const lines = useMemo(() => new Map(entries.filter((e) => e.entry_date > shiftDay(today, -7) && e.status === 'saved').map((e) => [e.entry_date, e.line_text])), [entries, today]);
   const days = useMemo(() => rows.flatMap((r) => (r.kind === 'page' ? r.day : [])), [rows]);
@@ -28,7 +29,7 @@ export function YourWeek({ today, entries, feelings, onOpen }: Props) {
       <header className="hero">
         <Heading>Your week</Heading>
         <p className="rubric">{weekSpan(today)}</p>
-        <Meadow days={days} feelings={feelings} top={0.43} butterflies />
+        <Meadow days={days} feelings={feelings} top={0.43} visitors={visitors} />
       </header>
       <div className="body">
         <ol className="lines">

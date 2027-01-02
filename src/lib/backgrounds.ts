@@ -1,6 +1,6 @@
 /** The backgrounds behind the garden: which one shows, and how each is drawn. Their colours are in global.css. */
 import type { Area } from './butterfly';
-import { shiftDay, toDay } from './dates';
+import { dayNumber, shiftDay, toDay } from './dates';
 import { db, type JournalDB } from './db';
 import { seeded } from './garden';
 
@@ -22,7 +22,7 @@ const DAWN = 5, SUNNY = 9, DUSK = 17, NIGHT = 20;
 
 /** One night in each seven, never the same weekday for long. Everyone sees them on the same night. */
 export function hasLights(night: string): boolean {
-  const [y, m, d] = night.split('-').map(Number), count = Math.floor(Date.UTC(y!, m! - 1, d!) / 86_400_000);
+  const count = dayNumber(night);
   return count % 7 === Math.floor(seeded(`lights ${Math.floor(count / 7)}`)() * 7);
 }
 /** From December 24 to January 6. */
@@ -76,26 +76,28 @@ export function starsOf(w: number, ground: number, words: Area[] = []): Star[] {
   return stars;
 }
 
+/** One long cloud with round tops and a flat underside at `base`. */
+export function cloud(x: number, base: number, l: number): string {
+  const h = l * 0.24, bar = h * 0.2, hump = (cx: number, rx: number, ry: number) => `M${n(cx - rx)} ${n(base - bar)}A${n(rx)} ${n(ry)} 0 0 1 ${n(cx + rx)} ${n(base - bar)}Z`;
+  return `M${n(x + bar)} ${n(base - bar * 2)}H${n(x + l - bar)}A${n(bar)} ${n(bar)} 0 0 1 ${n(x + l - bar)} ${n(base)}H${n(x + bar)}A${n(bar)} ${n(bar)} 0 0 1 ${n(x + bar)} ${n(base - bar * 2)}Z`
+    + hump(x + l * 0.3, l * 0.17, h * 0.5) + hump(x + l * 0.53, l * 0.2, h * 0.8) + hump(x + l * 0.76, l * 0.14, h * 0.42);
+}
+
 /** One row of clouds, `height` high from `top`. It is the same again after `period` pixels, so it can drift forever by moving one drawing. */
 export interface CloudRow { kind: 'high' | 'low'; top: number; height: number; width: number; period: number; d: string }
-/** Lines at least this tall have letters of 24 pixels or more, and are easy to read in front of a high cloud. */
-const LARGE = 27.5;
+/** Letters of 24 pixels or more are easy to read in front of a high cloud. Where only the height of a line is known, this is how tall it is then. */
+const isLarge = (a: Area) => (a.letters === undefined ? a.bottom - a.top >= 27.5 : a.letters >= 24);
 /** Long clouds with a flat underside. The high row is smaller and further away, and never behind small words. The low row is lighter, and never behind any. */
 export function cloudsOf(w: number, ground: number, words: Area[] = []): CloudRow[] {
   const size = Math.min(1.7, Math.max(0.2, Math.min(ground / 340, w / 300)));
-  const inSky = words.filter((a) => a.top < ground), small = inSky.filter((a) => a.bottom - a.top < LARGE);
+  const inSky = words.filter((a) => a.top < ground), small = inSky.filter((a) => !isLarge(a));
   const above = Math.min(...small.map((a) => a.top)) - 4, under = Math.max(0, ...inSky.map((a) => a.bottom + 4));
   return ([{ kind: 'high', at: 0.07, to: Math.min(ground * 0.33, above), long: 92 }, { kind: 'low', at: Math.max(0.4, under / ground), to: ground * Math.max(0.7, Math.min(0.8, under / ground + 0.2)), long: 150 }] as const).flatMap(({ kind, at, to, long }) => {
     const rand = seeded(`${kind} clouds`), wide = long * size, high = wide * 0.3, height = to - ground * at;
     if (height < high) return [];
     const count = Math.max(2, Math.round((w * 1.15) / (wide * 2.1))), period = Math.ceil(Math.max(w, count * wide * 1.9)), width = w + period;
-    const one = (x: number, base: number, l: number): string => {
-      const h = l * 0.24, bar = h * 0.2, hump = (cx: number, rx: number, ry: number) => `M${n(cx - rx)} ${n(base - bar)}A${n(rx)} ${n(ry)} 0 0 1 ${n(cx + rx)} ${n(base - bar)}Z`;
-      return `M${n(x + bar)} ${n(base - bar * 2)}H${n(x + l - bar)}A${n(bar)} ${n(bar)} 0 0 1 ${n(x + l - bar)} ${n(base)}H${n(x + bar)}A${n(bar)} ${n(bar)} 0 0 1 ${n(x + bar)} ${n(base - bar * 2)}Z`
-        + hump(x + l * 0.3, l * 0.17, h * 0.5) + hump(x + l * 0.53, l * 0.2, h * 0.8) + hump(x + l * 0.76, l * 0.14, h * 0.42);
-    };
     const clouds = Array.from({ length: count }, (_, i) => ({ x: ((i + 0.1 + rand() * 0.45) / count) * period, base: high + rand() * Math.max(0, height - high), l: wide * (0.75 + rand() * 0.5) }));
-    const d = clouds.flatMap((c) => [-1, 0, 1, 2].map((k) => c.x + k * period).filter((x) => x < width && x + c.l > 0).map((x) => one(x, c.base, c.l))).join('');
+    const d = clouds.flatMap((c) => [-1, 0, 1, 2].map((k) => c.x + k * period).filter((x) => x < width && x + c.l > 0).map((x) => cloud(x, c.base, c.l))).join('');
     return [{ kind, top: n(ground * at), height: n(height), width, period, d }];
   });
 }

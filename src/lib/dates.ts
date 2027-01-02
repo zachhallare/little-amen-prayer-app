@@ -34,6 +34,12 @@ export function besides(days: Iterable<string>, day: string): [before?: string, 
   return [before, after];
 }
 
+/** Days as plain numbers, one apart, whatever the clocks did in between. */
+export function dayNumber(day: string): number {
+  const [y, m, d] = day.split('-').map(Number);
+  return Date.UTC(y!, m! - 1, d!) / 86_400_000;
+}
+
 /** Months are plain text too (2026-12), so they sort and compare like days. */
 export const monthOf = (day: string) => day.slice(0, 7);
 export const monthName = (month: string) => fromDay(`${month}-01`).toLocaleDateString('en', { month: 'long' });

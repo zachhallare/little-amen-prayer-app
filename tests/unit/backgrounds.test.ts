@@ -195,6 +195,9 @@ describe('the drawings', () => {
     expect(cloudsOf(390, 340, opening).map((r) => r.kind)).toEqual(['high', 'low']);
     expect(cloudsOf(390, 340, finished).map((r) => r.kind)).toEqual(['high', 'low']);
     expect(cloudsOf(390, 340, tiny)).toEqual([]);
+    // Small letters can stand on a tall line, as the ones after Amen do. Their own size decides.
+    const after = { ...line(118, 28), letters: 19 };
+    for (const row of cloudsOf(390, 675, [line(40, 80), after])) expect(row.top + row.height <= after.top || row.top >= after.bottom, `${row.kind} clouds and the words after Amen`).toBe(true);
     // Words on the grass are not in front of the sky.
     expect(cloudsOf(390, 340, [...finished, line(350, 50), line(410, 24)])).toEqual(cloudsOf(390, 340, finished));
   });

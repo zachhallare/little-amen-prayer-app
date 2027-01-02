@@ -7,6 +7,7 @@
 :root {
   color-scheme: light dark;
   --green: #1d3b2e;
+  --prayers: var(--green); /* Stays the green of the prayer pages where a background changes --green. */
   --green-low: #17302a;
   --on-green: #f7f1e3;
   --on-green-soft: #c4d1bf;
@@ -55,7 +56,7 @@ a { color: inherit; text-decoration-color: var(--rose); text-underline-offset: 0
 .hero h1 { max-width: 11ch; }
 .praying .hero h1, .short .hero h1 { max-width: 7.5ch; font-size: 2.125rem; }
 .hero .rubric { color: var(--on-green-soft); max-width: 16ch; }
-.writing .hero .rubric { max-width: 22ch; }
+.writing .hero .rubric { max-width: 22ch; } .writing .hero[data-rain] .rubric { max-width: 30ch; }
 .whole { display: inline-block; }
 .body { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; gap: 2rem; width: 100%; max-width: 38rem; margin: 0 auto;
   padding: 2rem max(var(--side), env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left)); }
@@ -229,16 +230,19 @@ summary::-webkit-details-marker { display: none; }
 .f-tulip { --a: #fadae0; --b: #f0b6c3; --c: #dc90a4; --l: #c9798f; }
 .f-thistle { --a: #e07fbc; --b: #b8478f; --c: #86ad78; --l: #3f6647; }
 
-/* Butterflies rest behind the words and never catch a tap */
-.butterfly { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; font-size: 1.125rem; }
-.hero > .butterfly { position: absolute; z-index: 0; font-size: 1.25rem; }
-.butterfly svg { position: absolute; top: -1em; width: 1em; height: 1.8em; overflow: visible; transform-origin: 0 55%; }
-.butterfly .left { transform: scaleX(-1); }
-.butterfly .torso { left: -0.36em; width: 0.72em; }
+/* Butterflies and bees rest behind the words and never catch a tap */
+.visitor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; font-size: 1.125rem; }
+.hero > .visitor { position: absolute; z-index: 0; font-size: 1.25rem; }
+.visitor svg { position: absolute; top: -1em; width: 1em; height: 1.8em; overflow: visible; transform-origin: 0 55%; }
+.visitor .left { transform: scaleX(-1); }
+.visitor .torso { left: -0.36em; width: 0.72em; }
 .butterfly .wing { fill: #fff4da; } .butterfly .tip { fill: #ee8a2a; }
-.butterfly .vein { fill: none; stroke: #b89b6c; stroke-width: 0.9; stroke-linecap: round; }
-.butterfly .torso path { fill: #4a3526; } .butterfly .torso .feeler { fill: none; stroke: #d9c9a8; stroke-width: 0.9; stroke-linecap: round; }
-.kind-1 .wing { fill: #b7dcf2; } .kind-1 .tip { fill: #3f79b5; } .kind-1 .vein { stroke: #6fa0c6; }
+.visitor .vein { fill: none; stroke: #b89b6c; stroke-width: 0.9; stroke-linecap: round; }
+.visitor .torso path { fill: #4a3526; } .visitor .torso .feeler { fill: none; stroke: #d9c9a8; stroke-width: 0.9; stroke-linecap: round; }
+.kind-1 .wing { fill: #d3ecfb; } .kind-1 .tip { fill: #3f79b5; } .kind-1 .vein { stroke: #6fa0c6; }
+.kind-2 .wing { fill: #cdeeb0; } .kind-2 .tip { fill: #2f7f5f; } .kind-2 .vein { stroke: #7fae72; }
+.bee .wing { fill: #eef4f2; } .bee .vein { stroke: #93aab0; }
+.bee .torso .gold { fill: #f4b63a; } .bee .torso .fur { fill: #b9722a; }
 
 /* The garden of days: one flower for each finished day of the month. Each is a drawing of its own, so a wide garden moves without being drawn again. */
 .meadow svg { position: absolute; max-width: none; overflow: visible; }
@@ -262,9 +266,9 @@ summary::-webkit-details-marker { display: none; }
 [data-sky='snow'] { --green: #23384b; --sky-2: #283e52; --sky-3: #2c4357; --sky-4: #30465a; --sky-5: #6d8494; --sky-6: #a7b9c4; --far-hill: #cfdbe1; --near-hill: #e9f0f2; --grass: #25484a; --grass-far: #a9c3c6; --green-low: #1e3c3f; }
 [data-sky='night'] { --green: #0f1b32; --sky-2: #14233d; --sky-3: #1a2c49; --sky-4: #203654; --sky-5: #294462; --sky-6: #34526e; --far-hill: #1b3541; --near-hill: #152c35; --grass: #1a3b39; --grass-far: #2a5350; --green-low: #14302f; }
 [data-sky='lights'] { --green: #0c182c; --sky-2: #0f1f35; --sky-3: #12263d; --sky-4: #163047; --sky-5: #1d4553; --sky-6: #286061; --far-hill: #163039; --near-hill: #11262e; --grass: #183a37; --grass-far: #28534c; --green-low: #122e2b; --veil: #174c44; --rim: #4fae8d; }
-:is([data-sky='sunny'] .garden, .view[data-sky='sunny']) { --stem: #2b6440; --leaf: #2d6a42; } [data-sky='sunny'] .vein { stroke: #17452b; }
+:is([data-sky='sunny'] .garden, .view[data-sky='sunny']) { --stem: #2b6440; --leaf: #2d6a42; } [data-sky='sunny'] .leaf .vein { stroke: #17452b; }
 .sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 500ms var(--out); }
-@starting-style { .sky { opacity: 0; } }
+@starting-style { .sky { opacity: 0; } .scene > .rain { opacity: 1; } }
 .hero > .sky { position: absolute; z-index: 0; }
 .s2 { fill: var(--sky-2); } .s3 { fill: var(--sky-3); } .s4 { fill: var(--sky-4); } .s5 { fill: var(--sky-5); } .s6 { fill: var(--sky-6); }
 .far-hill { fill: var(--far-hill); } .near-hill { fill: var(--near-hill); } .lawn { fill: var(--grass); } .air { fill: var(--green); }
@@ -287,6 +291,34 @@ svg.clouds { inset: auto; left: 0; max-width: none; animation: drift linear infi
 svg[class*='veil'] { inset: 0 auto auto; max-width: none; transform-origin: 50% 90%; animation: veil 17s ease-in-out infinite alternate; }
 svg.veil-0 { animation-duration: 23s; animation-delay: -9s; }
 @keyframes veil { from { transform: translateX(-2.5%) skewX(-1.5deg) scaleY(0.95); opacity: 0.65; } to { transform: translateX(2.5%) skewX(1.5deg) scaleY(1.04); } }
+/* Rain: a grey veil over the background, clouds across its top, and the drops, darker and heavier the longer someone was away. The
+   background under it keeps its own colors, so every sky still looks like itself. Flowers stand in front, so all of it stays dark. */
+[data-rain='light'] { --rain: #2b3b47; --cover: 42%; --far-bank: #44545f; --near-bank: #394954; --drop: #b9d0de; }
+[data-rain='heavy'] { --rain: #212e39; --cover: 62%; --far-bank: #384752; --near-bank: #2e3c47; --drop: #a9c1d1; }
+[data-rain='storm'] { --rain: #18222c; --cover: 78%; --far-bank: #2e3b46; --near-bank: #24303a; --drop: #9ab2c3; }
+.rain > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.veil { fill: var(--rain); fill-opacity: var(--cover); }
+.far-bank { fill: color-mix(in srgb, var(--green), var(--far-bank) 70%); } .near-bank { fill: color-mix(in srgb, var(--green), var(--near-bank) 70%); }
+[data-rain] .grass .front { fill: color-mix(in srgb, var(--grass), var(--rain) 25%); } [data-rain] .grass .back { fill: color-mix(in srgb, var(--grass-far), var(--rain) 40%); }
+/* Under a grey sky the deep leaves of a sunny day would disappear. */
+[data-sky='sunny'][data-rain] .garden { --stem: #86a681; --leaf: #6d9270; }
+/* The drops start one step higher and fall by one. The step is RAIN_STEP in weather.ts. */
+.rain > .drops { inset: auto auto auto 0; max-width: none; animation: pour 0.72s linear infinite; }
+.drops path { fill: none; stroke: var(--drop); stroke-linecap: round; }
+.drops-0 { opacity: 0.34; } .drops-1 { opacity: 0.5; }
+[data-rain='light'] > .drops { animation-duration: 1s; } [data-rain='storm'] > .drops { animation-duration: 0.58s; }
+[data-rain] > .drops-0 { animation-duration: 1.02s; } [data-rain='light'] > .drops-0 { animation-duration: 1.45s; } [data-rain='storm'] > .drops-0 { animation-duration: 0.82s; }
+@keyframes pour { to { transform: translate(var(--lean), 320px); } }
+/* A storm far away. Its glow comes up slowly, the bolt shows inside it, and both fade again, once in 16 seconds. Never a flash. */
+.glow path { fill: #e4e2c4; fill-opacity: 0.06; } .bolt path { fill: #f3e7ba; }
+.glow { opacity: 0.8; animation: glow 16s ease-in-out infinite; } .bolt { opacity: 0.85; animation: bolt 16s ease-in-out infinite; }
+@keyframes glow { 0%, 18% { opacity: 0; } 32% { opacity: 1; } 38% { opacity: 1; } 62%, 100% { opacity: 0; } }
+@keyframes bolt { 0%, 24% { opacity: 0; } 31% { opacity: 1; } 36% { opacity: 1; } 50%, 100% { opacity: 0; } }
+/* After Amen the drops stop first, and then the clouds open. */
+.rain { transition: opacity 1500ms 250ms var(--out); } .rain[data-over] { opacity: 0; }
+.drops { transition: opacity 500ms; } .rain[data-over] .drops { opacity: 0; }
+/* The rainbow stands between the sky and the hills, faint enough for every petal. */
+.bow { opacity: 0.5; transition: opacity 2000ms var(--out); } .bow[data-out='false'] { opacity: 0; } .bow path { fill: none; }
 .plot { margin: 0; border-radius: 1.25rem; overflow: hidden; background: var(--green); color: var(--on-green); }
 .plot > div { position: relative; height: 13rem; overflow: hidden; }
 /* One pixel over the grass, so the sky never shows between them. */
@@ -307,12 +339,14 @@ svg.veil-0 { animation-duration: 23s; animation-delay: -9s; }
 .views input:focus-visible ~ span { outline: 2px solid var(--rose); outline-offset: 3px; border-radius: 0.125rem; }
 
 /* On phones the garden needs room under the date. */
-@media (max-width: 59.99rem) { .writing .hero { min-height: 25rem; padding-bottom: 12rem; } .writing[data-new='true'] .hero { min-height: 20rem; } }
+@media (max-width: 59.99rem) { .writing .hero { min-height: 25rem; padding-bottom: 12rem; } .writing[data-new='true'] .hero { min-height: 20rem; }
+  /* One line more while it rains */
+  .writing .hero[data-rain] { min-height: 26.75rem; } .writing[data-new='true'] .hero[data-rain] { min-height: 21.75rem; } }
 
 /* After Amen: water, then light, then growth */
 .scene { --lit: #2f6249; position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: center; min-height: 100dvh; overflow: hidden; background: var(--green); color: var(--on-green); transition: background-color 1400ms;
   padding: max(3rem, calc(env(safe-area-inset-top) + 2rem)) 1.5rem max(1.5rem, env(safe-area-inset-bottom)); }
-.scene > :not(.garden) { position: relative; z-index: 1; }
+.scene > :not(.garden, .sky) { position: relative; z-index: 1; }
 .scene-words { display: grid; gap: 0.5rem; text-align: center; max-width: 24rem; }
 .scene h1 { font-size: clamp(3rem, 14vw, 4.5rem); }
 .scene-words > div { display: grid; }
@@ -325,9 +359,13 @@ svg.veil-0 { animation-duration: 23s; animation-delay: -9s; }
 .hill { fill: #234838; transition: fill 1400ms; }
 .soil { fill: #5b4634; transition: fill 1600ms 700ms; }
 .scene:not([data-part='0']) .soil { fill: #3a2b20; }
-.scene .grass { --grass: #346550; --grass-far: #2b5644; }
-.scene:is([data-part='2'], [data-part='3'], [data-part='4']) .grass { --grass: #5b9c72; --grass-far: #4a8761; }
-.scene:is([data-part='2'], [data-part='3'], [data-part='4']) { background: var(--lit); }
+.scene:not([data-sky]) .grass { --grass: #346550; --grass-far: #2b5644; }
+.scene:not([data-sky]):is([data-part='2'], [data-part='3'], [data-part='4']) .grass { --grass: #5b9c72; --grass-far: #4a8761; }
+.scene:not([data-sky]):is([data-part='2'], [data-part='3'], [data-part='4']) { background: var(--lit); }
+/* On a day when it rained, the scene has the sky of the other pages, and comes out of the green of the prayers. Its leaves change with the light. */
+.scene[data-sky]::after { content: ''; position: absolute; inset: 0; background: var(--prayers); opacity: 0; pointer-events: none; animation: lift 450ms var(--out); }
+@keyframes lift { from { opacity: 1; } }
+.scene[data-sky] .stem { transition: stroke-dashoffset 1100ms var(--out), stroke 1100ms var(--out); } .scene[data-sky] .leaf { transition: transform 700ms var(--out), fill 1100ms var(--out); }
 .scene:is([data-part='2'], [data-part='3'], [data-part='4']) .hill { fill: #3b7455; }
 .can { transform: translate(-70px, -40px); opacity: 0; transition: transform 700ms var(--out), opacity 350ms; }
 .tilt { transform-origin: -65px 0; }
@@ -482,7 +520,7 @@ svg.veil-0 { animation-duration: 23s; animation-delay: -9s; }
   .hero, .finished .hero, .front .hero, .short .hero { position: sticky; top: 0; height: 100dvh; min-height: 34rem; padding: 3rem 3.5rem; }
   .hero h1, .praying .hero h1, .short .hero h1 { font-size: 3.5rem; }
   .writing .hero .garden { --ground: 1.5; }
-  .hero > .butterfly { font-size: 1.75rem; }
+  .hero > .visitor { font-size: 1.75rem; }
   .bed { min-height: 0; padding-bottom: 0.875rem; }
   .bed .label { max-width: none; }
   .bed .garden { display: none; }

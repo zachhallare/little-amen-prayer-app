@@ -5,6 +5,7 @@ import { open } from './fill';
 const line = (page: Page) => page.locator('.hero .rubric'), card = (page: Page) => page.locator('.plot figcaption');
 const flowers = (page: Page, where = '.hero') => page.locator(`${where} .meadow .bloom[data-on="true"]`);
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' });
+const RAIN = 'It rained while you were away. Rain helps a garden grow.';
 /** Pages on these days of December, seen on Thursday the 31st unless the test says otherwise. */
 const december = (...days: number[]) => days.map((d, n) => ({ ...sample('one', `2026-12-${String(d).padStart(2, '0')}`)[0]!, feeling_id: (['joyful', 'sad', 'tired'] as const)[n % 3]!, line_text: `Line ${d}` }));
 async function pray(page: Page) {
@@ -20,7 +21,7 @@ test.describe('the month', () => {
 
   test('missed days take no flower away, and the line counts the row only from two', async ({ page }) => {
     await open(page, december(3, 9, 10, 11, 20, 28));
-    await expect(line(page)).toHaveText('6 flowers this December.');
+    await expect(line(page)).toHaveText(`6 flowers this December. ${RAIN}`);
     await expect(flowers(page)).toHaveCount(6);
     await expect(button(page, 'Fill in yesterday')).toHaveCount(0); // The day before was missed as well.
     await pray(page);
@@ -34,7 +35,7 @@ test.describe('the month', () => {
 
   test('yesterday can still be filled in, and then it was not missed', async ({ page }) => {
     await open(page, december(27, 28, 29));
-    await expect(line(page)).toHaveText('3 flowers this December.');
+    await expect(line(page)).toHaveText(`3 flowers this December. ${RAIN}`);
     await button(page, 'Fill in yesterday').click();
     await pray(page);
     await expect(page.getByRole('status')).toHaveText('A marigold joined your garden. 4 flowers this December. 4 days in a row.');
@@ -55,9 +56,9 @@ test.describe('the month', () => {
 
   test('on the 1st, yesterday still grows in the garden of its own month', async ({ page }) => {
     await open(page, december(29, 30), '2027-01-01');
-    await expect(line(page)).toHaveText('A fresh garden for January.');
+    await expect(line(page)).toHaveText(`A fresh garden for January. ${RAIN}`);
     await button(page, 'Fill in yesterday').click();
-    await expect(line(page)).toHaveText('2 flowers in December.');
+    await expect(line(page)).toHaveText(`2 flowers in December. ${RAIN}`);
     await pray(page);
     await expect(page.getByRole('status')).toHaveText('A marigold joined your garden. 3 flowers in December. 3 days in a row.');
     await expect(flowers(page, '.scene')).toHaveCount(3);
@@ -144,7 +145,7 @@ test('in the breeze on arrival every plant stays fixed at its root', async ({ pa
 });
 
 test('butterflies come to the garden, and the page still answers underneath', async ({ page }) => {
-  await open(page, december(28, 30));
+  await open(page, december(28, 29, 30));
   await expect(page.locator('.butterfly[data-state="rest"]').first()).toBeAttached({ timeout: 25_000 });
   await page.getByRole('radio', { name: 'Joyful' }).check();
 });
