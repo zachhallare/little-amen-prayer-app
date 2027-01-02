@@ -1,11 +1,12 @@
 # Little Amen
 
-A one-line prayer journal for Catholic students and young adults. Pick how you feel, write one line about your day, and pray a traditional prayer that fits, followed by three Hail Marys and a Glory Be.
+A one-line prayer journal for Catholic students and young adults. Pick how you feel, write one line about your day, and pray a traditional prayer that fits, followed by the Our Father, three Hail Marys and the Glory Be.
 
 **Live at https://little-amen.pages.dev**
 
 It is a simple web app made for phones first. It can be added to the home screen and works offline.
 
+- **Flowers that open as you pray.** The day's big flower waits as a bud and opens with the Our Father. Each Hail Mary opens a rose, and "Amen" opens the rest.
 - **A garden each month.** Each day with a finished page is one flower, chosen by that day's feeling, in a row or not. On the 1st a fresh garden starts, and older months stay in the month view. The line above it says "18 flowers this January. 5 days in a row." After the last "Amen", a watering can crosses the garden, the sky brightens, and the new flower grows.
 - **Garden scenes.** Days of prayer open new looks for the garden: Dawn at 3, blue butterflies at 7, Dusk at 14, Rain at 21, white butterflies at 30 and a starry night at 40. The days do not have to be in a row, and a scene that is open stays open. They show on finished pages and the garden card. Writing and praying stay green.
 - **A garden wider than the screen.** About 11 flowers fit on a phone and stand still. With more, the garden grows wider instead of crowded: it glides once to the newest flower, and then a finger or a mouse can drag it, both ways and around.
@@ -30,15 +31,15 @@ As of January 2, 2027, the app is online for testing. It has not launched.
 - **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is online.
 - **Online since January 1, 2027:** garden scenes, and the quiet "Need to talk to someone?" link for Lonely, Guilty and Angry too, not only Sad and Anxious.
 - **Online since January 2, 2027:** the monthly garden, where a missed day removes no flower.
-- **Online since January 2, 2027, too:** the wide garden, on the opening page, after "Amen" and on the garden card.
-- **Built on January 2, 2027:** the card for each day, and the prayer on finished pages.
-- **Speed test:** it failed on GitHub (718 to 1,248 ms to open the month in Safari's engine, and the limit is 500). The cause was in the test. It pressed the button 0.2 seconds after loading, while a browser without a graphics chip was still drawing the opening page for the first time, and that drawing was counted as the month's. The test now waits for the opening page, measures it on its own, and keeps the limits of 500 and 300 ms. It passes on a computer. The next run on GitHub has to confirm it.
-- **Next, in this order:** the Our Father in every day's prayers, then six free backgrounds in place of the scenes that unlock, then rain, butterflies and bees, then sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
+- **Online since January 2, 2027, too:** the wide garden, on the opening page, after "Amen" and on the garden card, then the card for each day and the prayer on finished pages.
+- **Built on January 2, 2027:** the Our Father in every day's prayers.
+- **Speed test:** it failed on GitHub until January 2, 2027, because it counted the first drawing of the opening page as the month's. It now waits for that and passes there: the month opens in 86 ms in Safari's engine, and the limit is 500.
+- **Next, in this order:** six free backgrounds in place of the scenes that unlock, then rain, butterflies and bees, then sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
 - **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
-- **Before launch:** check all 900 prayers against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`. Have a qualified person check Terms and Privacy, and confirm that the 10 prayers marked "Believed public domain, to be confirmed" are free to use.
-- **Done:** all 900 prayers, 100 for each feeling.
+- **Before launch:** check all 900 prayers and the Our Father against a prayer book and have a priest review them, run the iPhone storage test, and add a rate limit for `/api/google/`. Have a qualified person check Terms and Privacy, and confirm that the 10 prayers marked "Believed public domain, to be confirmed" are free to use.
+- **Done:** all 900 prayers, 100 for each feeling, and the Our Father for every day.
 - **Visits and error reports:** Umami counts visits to the public pages, and Sentry hears about errors. They are built and tested, and their accounts are set up as in [docs/watching-setup.md](docs/watching-setup.md). They are online, and both services accept what the live site sends. What they show still has to be checked in their dashboards.
 
 ## Run it
@@ -83,7 +84,7 @@ The version in a report is the code in the name of that page's script. Sentry fi
 
 ```
 npm run check      # types
-npm test           # storage, dates, prayers, the month's garden and where its flowers stand, garden scenes, swaying and gliding, swiping the card, reminders, past lines, trash, deleting everything, sign-in, feedback, error reports and joining copies
+npm test           # storage, dates, prayers and their order, the month's garden and where its flowers stand, garden scenes, swaying and gliding, swiping the card, reminders, past lines, trash, deleting everything, sign-in, feedback, error reports and joining copies
 npx playwright install chromium webkit
 npm run build && npm run test:e2e
 npm run test:speed # on its own, because it measures time
@@ -105,7 +106,8 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/app/offline.ts`: offline support, and new versions. The journal moves to a new version by itself, only in the background, with today's page finished and nothing open on it, and while no other tab is in use. Otherwise the new version starts once every tab is closed.
 - `src/lib/theme.ts`: keeps the dark mode choice in `localStorage`, because the colors must be known before the page is drawn. `public/theme.js` shows them. The two lists of dark colors in `src/styles/global.css` must stay the same, and a test checks it.
 - `src/lib/past.ts`: picks the past line for today's page
-- `src/lib/garden.ts`: draws every flower and the grass. Each feeling has its own, and each Hail Mary opens a rose. `plantMonth` lets the month's flowers stand by date, the 1st at the left, decides when the garden becomes wider than the screen, and keeps all of them below the words.
+- `src/lib/order.ts`: the order of a day's prayers, and which flowers each one opens.
+- `src/lib/garden.ts`: draws every flower and the grass. Each feeling has its own. `plantMonth` lets the month's flowers stand by date, the 1st at the left, decides when the garden becomes wider than the screen, and keeps all of them below the words.
 - `src/lib/glide.ts`: the glide to the newest flower, dragging, sliding on after a flick, the loop, and which flower a tap touches. Each plant is a drawing of its own that is only moved, never drawn again, and only the plants in sight are shown.
 - `src/lib/scenes.ts`: the garden scenes: the day each one opens, what this device remembers (`scenes` and `scene` in the settings table, never in Google Drive), and the sky, stars and rain. `src/app/Scene.tsx` shows them and the choice. Their colors are the `data-scene` rules in `global.css`. A test checks that every flower and word stands out against them.
 - `src/lib/streak.ts`: works out a month's garden, the days in a row and the line about them, from the finished days alone.
@@ -118,7 +120,7 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `server/google.ts`: the sign-in. `server/reminder.ts`: the same calendar file at a real address, because an iPhone home screen app may not open a file made by the page. It gets a time and a date and keeps nothing. `server/feedback.ts`: the feedback form. These three are the only server code, and none receives journal text. Cloudflare runs them through `functions/api/`.
 - `tests/samples.ts`: the made-up journals for `?data=` and the tests. `src/app/Samples.tsx` is the switch.
 - `docs/google-setup.md`: how to switch on Google sign-in. `docs/feedback-setup.md`: the same for the feedback form. `docs/watching-setup.md`: the same for visits and error reports.
-- `src/content/prayers.json`: the 900 prayers, 100 for each feeling, each with its source. `reviewed_by` says who has read each one: Zach has read all 900. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
+- `src/content/prayers.json`: the 900 prayers, 100 for each feeling, and the Our Father, each with its source. The Our Father was one for Angry until January 2027, so it is marked `retired` there, and `order.ts` adds it to every day. Never delete a retired prayer, because older pages still show it. `reviewed_by` says who has read each one: Zach has read all of them except `brotherly-love`, which was added for Angry on January 2, 2027. No priest has reviewed any of them. The build leaves `reviewed_by` and `reviewed_on` out, so visitors never download them, and it stops if they get through. The app loads this file in the background, so the journal does not wait for it, and the offline copy includes it.
 - `src/lib/content.ts`: the 9 feelings, in the order of the grid. Never change an id, because saved pages use it. Guilty keeps its old id, `sorry`.
 - `src/layouts/Site.astro`: the header, breadcrumb data, start button and footer around every public page. Its styles are in `src/styles/site.css`, which the journal does not load.
 - `src/lib/site.ts`: the owner, the minimum age, the date on Terms and Privacy, and the list of public pages. The menus and the sitemap are made from that list. Change the date whenever the meaning of Terms or Privacy changes.

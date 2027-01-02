@@ -11,7 +11,7 @@ async function pray(page: Page) {
   await page.getByRole('radio', { name: 'Grateful' }).check();
   await page.locator('#line').fill('A walk after dinner.');
   await button(page, 'Pray').click();
-  for (let i = 0; i < 4; i++) await button(page, 'Next').click();
+  for (let i = 0; i < 5; i++) await button(page, 'Next').click();
   await button(page, 'Amen').click();
 }
 

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { FEELINGS, GLORY_BE, HAIL_MARY, HEAVY, feelingLabel, loadPrayers, prayerById, type FeelingId } from '../lib/content';
+import { FEELINGS, HEAVY, feelingLabel, loadPrayers, prayerById, type FeelingId } from '../lib/content';
 import { fullDay, longDay, monthName, monthOf, shiftDay, toDay } from '../lib/dates';
 import { FLOWER_OF } from '../lib/garden';
-import { LINE_MAX, changeLine, clearOldTrash, db, getEntry, getJournal, pickPrayer, putDraft, putEntry, restoreEntry, trashEntry, type Entry } from '../lib/db';
+import { LINE_MAX, changeLine, clearOldTrash, db, getEntry, getJournal, prayerFor, putDraft, putEntry, restoreEntry, trashEntry, type Entry } from '../lib/db';
 import { gust } from '../lib/breeze';
 import { pastDay } from '../lib/past';
 import { sceneOf, type SceneId, type Scenes } from '../lib/scenes';
 import { canFillIn, gardenLine, gardenOn, type GardenState } from '../lib/streak';
+import { opened, prayersOf } from '../lib/order';
 import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { setTheme } from '../lib/theme';
@@ -329,10 +330,9 @@ function Write({ drive, day, week, garden, about, missed, feelings, entry, delet
     if (!feeling || !text) return;
     setBusy(true);
     try {
-      await loadPrayers();
-      const same = entry?.prayer_id && entry.feeling_id === feeling ? entry.prayer_id : (await pickPrayer(feeling, day)).id;
+      const prayer = await prayerFor(entry, feeling, day);
       dirty.current = false;
-      onPray(await putEntry(day, { feeling_id: feeling, line_text: text, prayer_id: same }));
+      onPray(await putEntry(day, { feeling_id: feeling, line_text: text, prayer_id: prayer.id }));
       void askToKeepStorage();
     } catch (error) { report(error); setFailed(true); setBusy(false); }
   }
@@ -443,12 +443,12 @@ function EditLine({ entry, onSaved, onClose }: { entry: Entry; onSaved: (e: Entr
 }
 
 function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onAmen: (e: Entry) => void }) {
-  const [said, setSaid] = useState(-1); // -1 is the chosen prayer, 0 to 2 the Hail Marys, 3 the Glory Be
+  const [said, setSaid] = useState(0); // How many prayers have been said
   const [turning, setTurning] = useState(false);
   const [failed, setFailed] = useState(false);
-  const prayer = prayerById(entry.prayer_id!)!;
-  const title = said < 0 ? prayer.title : said < 3 ? 'Hail Mary' : 'Glory Be';
-  const body = said < 0 ? prayer.body : said < 3 ? HAIL_MARY : GLORY_BE;
+  const prayers = useMemo(() => prayersOf(prayerById(entry.prayer_id!)!), [entry.prayer_id]);
+  const prayer = prayers[said]!, last = said === prayers.length - 1, done = turning ? prayers.length : said;
+  const open = opened(prayers, done);
   const heavy = entry.feeling_id !== null && HEAVY.includes(entry.feeling_id);
 
   async function amen() {
@@ -466,21 +466,20 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
   return (
     <main className="sheet praying">
       <header className="hero">
-        <Heading>{title}</Heading>
-        <p className="rubric">{said < 0 ? 'Read it slowly.' : said < 3 ? `${said + 1} of 3` : 'To finish'}</p>
-        <Garden seed={entry.entry_date} feeling={entry.feeling_id} grown={1} label={`${turning ? 4 : Math.max(said, 0)} of 4 prayers said`}
-          open={(role) => role === 'line' || (role === 'glory' ? turning : said > role)} />
+        <Heading>{prayer.title}</Heading>
+        <p className="rubric">{prayer.note}</p>
+        <Garden seed={entry.entry_date} feeling={entry.feeling_id} grown={1} label={`${done} of ${prayers.length} prayers said`} open={(role) => open.includes(role)} />
       </header>
       <div className="body">
-      <div className="prayer" key={said}>{body.map((p) => <p key={p}>{p}</p>)}</div>
-      {said < 0 && <p className="small">{prayer.source}</p>}
-      {said < 0 && heavy && <a className="soft" href="/talk/"><Icon name="talk" />Need to talk to someone?</a>}
+      <div className="prayer" key={said}>{prayer.body.map((p) => <p key={p}>{p}</p>)}</div>
+      {prayer.source && <p className="small">{prayer.source}</p>}
+      {said === 0 && heavy && <a className="soft" href="/talk/"><Icon name="talk" />Need to talk to someone?</a>}
       <div className="stack actions">
         {failed && <p className="notice" role="alert">Your page could not be saved. Press Amen again.</p>}
-        <button className="button" type="button" disabled={turning} onClick={() => (said === 3 ? void amen() : setSaid(said + 1))}>
-          {said === 3 ? 'Amen' : 'Next'}
+        <button className="button" type="button" disabled={turning} onClick={() => (last ? void amen() : setSaid(said + 1))}>
+          {last ? 'Amen' : 'Next'}
         </button>
-        <button className="soft" type="button" disabled={turning} onClick={() => (said < 0 ? onBack() : setSaid(said - 1))}><Icon name="back" />Back</button>
+        <button className="soft" type="button" disabled={turning} onClick={() => (said ? setSaid(said - 1) : onBack())}><Icon name="back" />Back</button>
       </div>
       </div>
     </main>

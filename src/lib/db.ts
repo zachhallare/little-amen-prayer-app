@@ -177,3 +177,9 @@ export async function pickPrayer(feeling: FeelingId, day: string, d = db): Promi
   for (const e of past) if (e.prayer_id && e.entry_date !== day) lastSeen.set(e.prayer_id, e.entry_date);
   return [...choices].sort((a, b) => (lastSeen.get(a.id) ?? '').localeCompare(lastSeen.get(b.id) ?? ''))[0]!;
 }
+
+/** The prayer for a page that is being written: the one it has already, unless the feeling changed or that prayer has been retired since. */
+export async function prayerFor(entry: Entry | undefined, feeling: FeelingId, day: string, d = db): Promise<Prayer> {
+  const own = entry?.feeling_id === feeling ? (await loadPrayers()).find((p) => p.id === entry.prayer_id) : undefined;
+  return own && !own.retired ? own : pickPrayer(feeling, day, d);
+}

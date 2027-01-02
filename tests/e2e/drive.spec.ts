@@ -30,7 +30,7 @@ async function finish(page: Page, line: string) {
   await page.getByRole('radio', { name: 'Grateful' }).check();
   await page.locator('#line').fill(line);
   await page.getByRole('button', { name: 'Pray', exact: true }).click();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   for (const n of [1, 2, 3]) { await expect(page.getByText(`${n} of 3`)).toBeVisible(); await page.getByRole('button', { name: 'Next', exact: true }).click(); }
   await page.getByRole('button', { name: 'Amen', exact: true }).click();
   await page.getByRole('button', { name: "See today's page" }).click();

@@ -153,7 +153,7 @@ export const LEAF_VEIN = 'M4 0Q50 -6 88 -1';
 export const BUD = 'M0 22C-15 20 -17 -2 0 -26C17 -2 15 20 0 22Z';
 export const SEPAL = 'M0 24C-17 22 -19 4 -13 -8Q-7 6 0 -4Q7 6 13 -8C19 4 17 22 0 24Z';
 
-/** Which prayer opens a plant: your line, one of the three Hail Marys, or the Glory Be. */
+/** Which prayer opens a plant: 'line', the day's big flower, opens with the Our Father, 0 to 2 with the Hail Marys, and 'glory' with Amen. See order.ts. */
 export type Role = 'line' | 0 | 1 | 2 | 'glory';
 export interface Leaf { x: number; y: number; angle: number; size: number; at: number }
 export interface Plant { role: Role; stem: string; x: number; y: number; r: number; turn: number; leaves: Leaf[] }

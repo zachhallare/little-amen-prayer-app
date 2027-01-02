@@ -120,6 +120,7 @@
 .site .jumps { min-height: 0; gap: 1rem; padding-bottom: 2.25rem; }
 .site .jumps h1 { max-width: 12ch; }
 .jumps > p { max-width: 30rem; color: var(--on-green-soft); }
+.jumps > p a { color: var(--on-green); text-decoration-color: currentColor; }
 .jumps nav { margin-top: 0.75rem; }
 .jumps .nine a { min-height: 2.75rem; border-radius: 1rem; text-decoration: none; }
 .jumps .nine .flower-icon { background: var(--grass); }

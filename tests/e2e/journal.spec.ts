@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { sample } from '../samples';
+import { open as fill } from './fill';
 
 // A Wednesday, because Sundays also show Your week, which has its own tests.
 const NOW = new Date('2026-12-30T10:00:00').getTime();
@@ -24,6 +26,8 @@ async function write(page: Page, feeling = 'Grateful', line = LINE) {
 }
 async function prayToEnd(page: Page) {
   await next(page);
+  await expect(page.getByRole('heading', { name: 'Our Father' })).toBeVisible();
+  await next(page);
   for (const n of [1, 2, 3]) {
     await expect(page.getByText(`${n} of 3`)).toBeVisible();
     await next(page);
@@ -42,15 +46,40 @@ test('goes from a feeling to Amen, and the page is still there after a reload', 
   await expect(page.getByText(LINE)).toBeVisible();
 });
 
-test('opens one rose for each Hail Mary', async ({ page }) => {
+test('the big flower waits as a bud and opens with the Our Father, each Hail Mary opens a rose, and Amen the rest', async ({ page }) => {
   await open(page);
   await write(page);
-  await next(page);
-  for (const n of [0, 1, 2]) {
-    await expect(page.getByRole('img', { name: `${n} of 4 prayers said` })).toBeVisible();
-    await expect(page.locator('.hero .bloom[data-on="true"] .f-rose')).toHaveCount(n);
-    await next(page);
+  const garden = (said: number) => expect(page.getByRole('img', { name: `${said} of 6 prayers said` })).toBeVisible();
+  const open_ = (kind: string) => page.locator(`.hero .bloom[data-on="true"] .f-${kind}`), buds = page.locator('.hero .bud[data-on="true"]');
+  const order = [/./, 'Our Father', 'Hail Mary', 'Hail Mary', 'Hail Mary', 'Glory Be'];
+  for (const [said, title] of order.entries()) {
+    const heading = page.getByRole('heading', { level: 1, name: title });
+    await expect(heading).toBeVisible();
+    if (title !== order[said - 1]) await expect(heading, 'a screen reader says the new prayer').toBeFocused();
+    await garden(said);
+    await expect(open_('marigold')).toHaveCount(said > 1 ? 1 : 0);
+    await expect(open_('rose')).toHaveCount(Math.max(0, said - 2));
+    await expect(buds).toHaveCount(7 - Math.max(0, said - 1));
+    if (title === 'Our Father') await expect(page.locator('.prayer p')).toHaveText(['Our Father, who art in heaven, hallowed be Thy name:', 'Thy kingdom come; Thy will be done on earth as it is in heaven.', 'Give us this day our daily bread; and forgive us our trespasses as we forgive those who trespass against us:', 'and lead us not into temptation, but deliver us from evil.']);
+    if (said < 5) await next(page);
   }
+  // Back leads through the same prayers, and closes what they opened.
+  for (const said of [4, 3, 2, 1]) { await page.getByRole('button', { name: 'Back' }).click(); await garden(said); }
+  await expect(open_('marigold')).toHaveCount(0);
+  for (let i = 0; i < 4; i++) await next(page);
+  await page.getByRole('button', { name: 'Amen', exact: true }).click();
+  await garden(6);
+  await expect(open_('marigold')).toHaveCount(4);
+  await expect(open_('rose')).toHaveCount(3);
+});
+
+test('an Angry page that was begun with the Our Father gets another prayer, so nobody prays it twice', async ({ page }) => {
+  const page_ = { ...sample('one', '2026-12-30')[0]!, feeling_id: 'angry' as const, prayer_id: 'our-father', status: 'draft' as const, prayed: false, line_text: 'The bus left without me.' };
+  await fill(page, [page_], '2026-12-30');
+  await page.getByRole('button', { name: 'Pray' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(/Our Father/);
+  await next(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Our Father');
 });
 
 test('opens a kept day from the week, and keeps the last letters typed before leaving', async ({ page }) => {
@@ -91,7 +120,7 @@ test('after Amen the garden is watered, then the sky brightens, then it grows', 
   await expect(page.getByText('2 flowers this December. 2 days in a row.')).toBeVisible();
   await write(page);
   await next(page);
-  for (let i = 0; i < 3; i++) await next(page);
+  for (let i = 0; i < 4; i++) await next(page);
   await page.evaluate(() => {
     const seen: string[] = []; (window as unknown as { seen: string[] }).seen = seen;
     new MutationObserver(() => { const p = document.querySelector('.scene')?.getAttribute('data-part'); if (p && seen.at(-1) !== p) seen.push(p); }).observe(document.body, { subtree: true, childList: true, attributes: true });
@@ -123,7 +152,7 @@ for (const [feeling, kind, flower] of [['Joyful', 'daffodil', 'A daffodil'], ['P
     await write(page, feeling);
     await expect(page.locator('.prayer p').first()).toBeVisible();
     await next(page);
-    for (let i = 0; i < 3; i++) await next(page);
+    for (let i = 0; i < 4; i++) await next(page);
     await page.getByRole('button', { name: 'Amen', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText(`${flower} joined your garden. 2 flowers this December. 2 days in a row.`, { timeout: 12_000 });
     await page.getByRole('button', { name: "See today's page" }).click();
@@ -285,7 +314,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await keep(page, 1, 2, 3);
       await write(page, 'Anxious');
       await next(page);
-      for (let i = 0; i < 3; i++) await next(page);
+      for (let i = 0; i < 4; i++) await next(page);
       await page.getByRole('button', { name: 'Amen', exact: true }).click();
       await expect(page.getByRole('button', { name: "See today's page" })).toBeVisible();
       await noProblems(page);

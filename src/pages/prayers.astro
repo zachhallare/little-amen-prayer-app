@@ -5,11 +5,13 @@ import FlowerIcon from '../components/FlowerIcon.astro';
 import Icon from '../components/Icon.astro';
 import Onward from '../components/Onward.astro';
 import all from '../content/prayers.json';
-import { FEELINGS, type FeelingId, type Prayer } from '../lib/content';
+import { FEELINGS, OUR_FATHER, type FeelingId, type Prayer } from '../lib/content';
 import { FLOWER_NAME, FLOWER_OF } from '../lib/garden';
 const prayers = (all as Prayer[]).filter((p) => !p.retired);
+/** Prayed after the prayer for the feeling, whatever it was. */
+const daily = (all as Prayer[]).find((p) => p.id === OUR_FATHER)!;
 /** One to read in full for each feeling. */
-const READ: Record<FeelingId, string> = { joyful: 'psalm-150', grateful: 'psalm-99', peaceful: 'psalm-130', tired: 'come-to-me', anxious: 'psalm-22', lonely: 'psalm-138', sad: 'psalm-12', angry: 'our-father', sorry: 'psalm-50' };
+const READ: Record<FeelingId, string> = { joyful: 'psalm-150', grateful: 'psalm-99', peaceful: 'psalm-130', tired: 'come-to-me', anxious: 'psalm-22', lonely: 'psalm-138', sad: 'psalm-12', angry: 'psalm-140', sorry: 'psalm-50' };
 const BIBLE = 'Douay-Rheims Bible, Challoner revision';
 /** Where to find a prayer, without what its heading already says. */
 const place = (p: Prayer) => { const at = p.source.startsWith(BIBLE) ? p.source.slice(BIBLE.length + 2) : p.source; return at && !p.title.startsWith(at) ? at : ''; };
@@ -18,14 +20,13 @@ const groups = FEELINGS.map((f) => {
   if (!read) throw new Error(`No prayer to show for ${f.id}`);
   return { ...f, own, read, lists: [['From the Bible', own.filter((p) => p.source.startsWith(BIBLE))], ['From prayer books and the saints', own.filter((p) => !p.source.startsWith(BIBLE))]] as [string, Prayer[]][] };
 });
-const each = groups.every((g) => g.own.length === groups[0]!.own.length) ? groups[0]!.own.length : 0;
 ---
 <Site page="prayers" title="The prayers | Little Amen" description="Psalms, Bible passages and old Catholic prayers for nine feelings. Read one for each, and see every title and where it comes from.">
   <main class="broad">
     <header class="hero band jumps">
       <Crumbs page="prayers" />
       <h1>A prayer for the day you had</h1>
-      <p>{prayers.length} prayers{each > 0 && `, ${each} for each feeling`}. The app gives you the one you have not seen for the longest time.</p>
+      <p>{prayers.length} prayers for nine feelings. The app gives you the one you have not seen for the longest time. The <a href="#every-day">Our Father</a> follows it, every day.</p>
       <nav aria-label="Feelings"><ul class="nine">{FEELINGS.map((f) => <li><a href={`#${f.id}`}><FlowerIcon kind={FLOWER_OF[f.id]} />{f.label}</a></li>)}</ul></nav>
     </header>
     {groups.map((g) => (
@@ -42,6 +43,15 @@ const each = groups.every((g) => g.own.length === groups[0]!.own.length) ? group
         </div>
       </section>
     ))}
+    <section class="feeling" id="every-day" aria-labelledby="every-day-name">
+      <header><FlowerIcon kind="rose" /><h2 id="every-day-name">Every day</h2><p class="small">After the prayer for your feeling</p></header>
+      <div>
+        <h3>{daily.title}</h3>
+        <div class="prayer">{daily.body.map((line) => <p>{line}</p>)}</div>
+        <p class="small">{daily.source}</p>
+        <p>Then come three Hail Marys and the Glory&nbsp;Be.</p>
+      </div>
+    </section>
     <section class="sources">
       <h2>Where they come from</h2>
       <div>

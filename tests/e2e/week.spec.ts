@@ -15,7 +15,7 @@ async function pray(page: Page, line: string) {
   await page.getByRole('radio', { name: 'Peaceful' }).check();
   await page.getByLabel('One line about your day').fill(line);
   await page.getByRole('button', { name: 'Pray', exact: true }).click();
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Amen', exact: true }).click();
 }
 

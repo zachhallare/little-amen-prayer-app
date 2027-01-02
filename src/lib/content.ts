@@ -22,7 +22,7 @@ export interface Prayer {
   body: string[];
   source: string;
   rights_basis: string;
-  /** Retired prayers stay here so old entries can still show them. */
+  /** Nobody is given a retired prayer any more. It stays here, so old entries can still show it. */
   retired: boolean;
 }
 
@@ -36,6 +36,8 @@ export async function loadPrayers(): Promise<Prayer[]> {
 export const prayerById = (id: string) => prayers.find((p) => p.id === id);
 export const feelingLabel = (id: FeelingId) => FEELINGS.find((f) => f.id === id)!.label;
 
+/** Prayed every day since January 2027. Before that it was one of the prayers for Angry, so it is retired there, and its words stay in the list. */
+export const OUR_FATHER = 'our-father';
 export const HAIL_MARY = [
   'Hail Mary, full of grace, the Lord is with thee.',
   'Blessed art thou among women, and blessed is the fruit of thy womb, Jesus.',

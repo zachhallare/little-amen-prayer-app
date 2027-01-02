@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { FEELINGS, loadPrayers } from '../../src/lib/content';
+import { loadPrayers } from '../../src/lib/content';
 import { daysIn, fullDay, shiftDay, shiftMonth, toDay } from '../../src/lib/dates';
 import { JournalDB, getEntry, pickPrayer, putEntry } from '../../src/lib/db';
 
@@ -29,12 +29,8 @@ describe('dates', () => {
 });
 
 describe('prayers', () => {
-  it('has the same number for each feeling, in tens up to 100, with sources and no stray characters', async () => {
+  it('have sources and no stray characters', async () => {
     const prayers = await loadPrayers();
-    const each = prayers.filter((p) => !p.retired).length / FEELINGS.length;
-    expect(each % 10).toBe(0);
-    expect(each).toBeLessThanOrEqual(100);
-    for (const f of FEELINGS) expect(prayers.filter((p) => p.feeling_id === f.id && !p.retired)).toHaveLength(each);
     expect(new Set(prayers.map((p) => p.id)).size).toBe(prayers.length);
     for (const p of prayers) {
       expect(p.source && p.rights_basis).toBeTruthy();

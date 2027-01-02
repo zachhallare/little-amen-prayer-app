@@ -20,6 +20,7 @@ async function finish(page: Page, line: string) {
   await page.getByRole('radio', { name: 'Grateful' }).check();
   await page.locator('#line').fill(line);
   await button(page, 'Pray').click();
+  await button(page, 'Next').click();
   for (const n of [1, 2, 3]) { await button(page, 'Next').click(); await expect(page.getByText(`${n} of 3`)).toBeVisible(); }
   await button(page, 'Next').click();
   await button(page, 'Amen').click();

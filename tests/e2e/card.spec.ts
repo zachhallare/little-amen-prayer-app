@@ -9,7 +9,7 @@ import { open, stored } from './fill';
 test.beforeEach(({ page }) => { page.on('pageerror', (e) => { throw e; }); });
 
 const PRAYERS = JSON.parse(readFileSync('src/content/prayers.json', 'utf8')) as Prayer[];
-const prayerOf = (e: Entry) => PRAYERS.find((p) => p.feeling_id === e.feeling_id)!;
+const prayerOf = (e: Entry) => PRAYERS.find((p) => p.feeling_id === e.feeling_id && !p.retired)!;
 /** The made-up pages, each with a prayer for its feeling. */
 const prayed = (pages: Entry[]) => pages.map((e) => ({ ...e, prayer_id: prayerOf(e).id }));
 const TODAY = '2026-12-31';
@@ -362,43 +362,71 @@ test.describe('the page of a finished day', () => {
     await expect(shown.locator('.prayer p')).toHaveText(prayer.body);
     await expect(shown).toContainText(prayer.source);
   });
+
+  test('an older Angry page still shows the Our Father', async ({ page }) => {
+    const old = '2026-12-23', prayer = PRAYERS.find((p) => p.id === 'our-father')!;
+    await open(page, pages.map((e) => (e.entry_date === old ? { ...e, feeling_id: 'angry' as const, prayer_id: prayer.id } : e)));
+    await seeMonth(page);
+    await day(page, old).click();
+    await expect(now(page)).toContainText('Prayer: The Our Father');
+    await button(page, 'Open this page').click();
+    await expect(page.locator('.prayed .prayer p')).toHaveText(prayer.body);
+    await expect(page.locator('.finished .bloom[data-on="true"] .f-thistle')).toHaveCount(4);
+  });
 });
 
 test.describe('for everyone', () => {
-  for (const scheme of ['light', 'dark'] as const) {
-    test(`every hard line fits, and nothing moves with reduced motion, ${scheme}`, async ({ page }) => {
-      test.slow();
-      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-      await open(page, prayed(sample('worst', TODAY)));
-      await seeMonth(page);
-      await day(page, '2026-12-30').click();
-      expect(await where(page)).toEqual({ x: 0, y: 0 });
-      for (let n = 0; n < HARD_LINES.length; n++) {
-        await expect(page.locator('.pane[data-at="0"] .wrote')).toHaveText(HARD_LINES[n]!);
-        for (const [width, size] of [[320, '100%'], [390, '100%'], [1280, '100%'], [320, '200%']] as const) {
-          await page.setViewportSize({ width, height: 640 });
-          await page.evaluate((v) => { document.documentElement.style.fontSize = v; }, size);
-          const fits = await page.evaluate(() => {
-            const pane = document.querySelector('.pane[data-at="0"]')!, all = [...document.querySelectorAll('.daycard .foot button, .shut')].map((b) => b.getBoundingClientRect());
-            return { page: document.documentElement.scrollWidth - innerWidth, pane: pane.scrollWidth - pane.clientWidth, buttons: all.every((b) => b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && b.height >= 44 && b.width >= 44), high: document.querySelector('.daycard')!.getBoundingClientRect().top };
-          });
-          expect(fits, `line ${n} at ${width}px, ${size}`).toMatchObject({ page: 0, pane: 0, buttons: true });
-          expect(fits.high).toBeGreaterThan(20);
-        }
-        if (n < 3) expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
-        if (n < HARD_LINES.length - 1) await button(page, 'Earlier day').click();
-        expect((await where(page)).x).toBe(0);
+  /** The card of the newest hard line, with reduced motion on. */
+  async function hard(page: Page, colorScheme: 'light' | 'dark' = 'light') {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await open(page, prayed(sample('worst', TODAY)));
+    await seeMonth(page);
+    await day(page, '2026-12-30').click();
+    await expect(now(page).locator('.wrote')).toHaveText(HARD_LINES[0]!);
+  }
+
+  test('every hard line fits, on a small phone, with large text and on a computer', async ({ page }) => {
+    test.slow();
+    await hard(page);
+    for (let n = 0; n < HARD_LINES.length; n++) {
+      await expect(now(page).locator('.wrote')).toHaveText(HARD_LINES[n]!);
+      for (const [width, size] of [[320, '100%'], [390, '100%'], [1280, '100%'], [320, '200%']] as const) {
+        await page.setViewportSize({ width, height: 640 });
+        await page.evaluate((v) => { document.documentElement.style.fontSize = v; }, size);
+        const fits = await page.evaluate(() => {
+          const pane = document.querySelector('.pane[data-at="0"]')!, all = [...document.querySelectorAll('.daycard .foot button, .shut')].map((b) => b.getBoundingClientRect());
+          return { page: document.documentElement.scrollWidth - innerWidth, pane: pane.scrollWidth - pane.clientWidth, buttons: all.every((b) => b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight && b.height >= 44 && b.width >= 44), high: document.querySelector('.daycard')!.getBoundingClientRect().top };
+        });
+        expect(fits, `line ${n} at ${width}px, ${size}`).toMatchObject({ page: 0, pane: 0, buttons: true });
+        expect(fits.high).toBeGreaterThan(20);
       }
-      await page.setViewportSize({ width: 390, height: 740 });
-      await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-      await drag(page, 120, 0, 120); // Dragging still works.
-      expect((await where(page)).x).toBeCloseTo(120, 0);
-      await page.mouse.up();
-      expect((await where(page)).x).toBe(0);
-      await page.keyboard.press('Escape');
-      await expect(card(page)).toHaveCount(0);
+      if (n < HARD_LINES.length - 1) await button(page, 'Earlier day').click();
+    }
+  });
+
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`is accessible, ${scheme}`, async ({ page }) => {
+      await hard(page, scheme);
+      for (let n = 0; n < 3; n++) {
+        await expect(now(page).locator('.wrote')).toHaveText(HARD_LINES[n]!);
+        expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+        await button(page, 'Earlier day').click();
+      }
     });
   }
+
+  test('with reduced motion everything is there at once, and dragging still works', async ({ page }) => {
+    await hard(page);
+    expect(await where(page)).toEqual({ x: 0, y: 0 });
+    await button(page, 'Earlier day').click();
+    expect((await where(page)).x).toBe(0);
+    await drag(page, 120, 0, 120);
+    expect((await where(page)).x).toBeCloseTo(120, 0);
+    await page.mouse.up();
+    expect((await where(page)).x).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(card(page)).toHaveCount(0);
+  });
 
   test('a finger reads a long line, and pulls the card down from its first row', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Playwright has no finger in this engine. Test it on a real iPhone.');

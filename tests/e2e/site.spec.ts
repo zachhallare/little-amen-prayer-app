@@ -132,11 +132,18 @@ test('no contact button on the contact page, and no start button while someone n
   await expect(page.locator('.bar')).toHaveCount(0);
 });
 
-test('shows a whole prayer and every title for each feeling', async ({ page }) => {
+test('shows a whole prayer and every title for each feeling, and the prayer of every day', async ({ page }) => {
   await page.goto(PAGES.prayers.href);
-  await expect(page.locator('main section[id] h2')).toHaveCount(9);
-  await expect(page.locator('main .prayer')).toHaveCount(9);
+  await expect(page.locator('main section[id] h2')).toHaveCount(10);
+  await expect(page.locator('main .prayer')).toHaveCount(10);
   await expect(page.locator('main .titles li')).toHaveCount(900);
+  await expect(page.getByText('900 prayers for nine feelings.')).toBeVisible();
+  await expect(page.locator('#angry summary')).toHaveText('All 100 for Angry');
+  await expect(page.locator('#angry h3')).toHaveText('Psalm 140 (141)');
+  await expect(page.locator('#angry .titles li').filter({ hasText: /^The Our Father/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Our Father' }).click();
+  await expect(page.locator('#every-day')).toBeInViewport();
+  await expect(page.locator('#every-day .prayer')).toContainText('Our Father, who art in heaven');
 });
 
 test('plain writing: no em dashes, nothing left to fill in', async ({ page }) => {

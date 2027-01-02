@@ -244,7 +244,7 @@ test('after Amen the newest flower is in sight, and the card glides when it is f
   await page.getByRole('radio', { name: 'Grateful' }).check();
   await page.locator('#line').fill('A walk after dinner.');
   await page.getByRole('button', { name: 'Pray' }).click();
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Amen' }).click();
   await expect(page.locator('.scene .meadow .day')).toHaveCount(30);
   const scene = await look(page, '.scene');

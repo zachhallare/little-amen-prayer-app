@@ -766,7 +766,7 @@
     "rights_basis": "Public domain",
     "reviewed_by": "Zach",
     "reviewed_on": "2026-12-31",
-    "retired": false
+    "retired": true
   },
   {
     "id": "be-kind-one-to-another",
@@ -11753,6 +11753,20 @@
     "rights_basis": "Public domain",
     "reviewed_by": "Zach",
     "reviewed_on": "2026-12-31",
+    "retired": false
+  },
+  {
+    "id": "brotherly-love",
+    "feeling_id": "angry",
+    "title": "Brotherly love",
+    "body": [
+      "Take, O Lord, from our hearts all jealousy, indignation, wrath and contention, and whatsoever may hurt charity, and lessen brotherly love.",
+      "Have mercy, O Lord, have mercy on those that crave thy mercy; give grace to them that stand in need thereof; and grant that we may be worthy to enjoy thy grace, and that we may attain to life everlasting. Amen."
+    ],
+    "source": "The Following of Christ (The Imitation of Christ) by Thomas a Kempis, translated by Richard Challoner, Book 4, Chapter 9",
+    "rights_basis": "Public domain, this edition printed 1819",
+    "reviewed_by": null,
+    "reviewed_on": null,
     "retired": false
   },
   {
