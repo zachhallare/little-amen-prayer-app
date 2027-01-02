@@ -20,14 +20,15 @@ It is a simple web app made for phones first. It can be added to the home screen
 
 ## Status
 
-As of January 1, 2027, the app is online for testing. It has not launched.
+As of January 2, 2027, the app is online for testing. It has not launched.
 
 - **Public pages:** Home, How it works, The prayers, Questions, About, Contact, Terms, Privacy, an install guide, Need to talk to someone, and the 404 page. They are online. They share a header, breadcrumbs, a start button that stays in reach, and a sitemap.
 - **Feedback form:** on the Contact page. It is built and tested. Its accounts are set up as in [docs/feedback-setup.md](docs/feedback-setup.md). It is online, and a real message and its reply address were checked on January 1, 2027.
 - **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is online.
 - **Online since January 1, 2027:** garden scenes, and the quiet "Need to talk to someone?" link for Lonely, Guilty and Angry too, not only Sad and Anxious.
-- **Built on January 1, 2027, not online yet:** the monthly garden, which waits for Zach's OK.
-- **Next, in this order:** six free backgrounds in place of the scenes that unlock, then rain, butterflies and bees, then sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
+- **Online since January 2, 2027:** the monthly garden, where a missed day removes no flower.
+- **Known problem:** on January 2, 2027 the speed test failed on GitHub (905 ms to open the month in Safari's engine, and the limit is 500), which kept the other browser tests from running there.
+- **Next, in this order:** a wide garden that can be dragged, a preview of each day, and the Our Father in every day's prayers, then six free backgrounds in place of the scenes that unlock, then rain, butterflies and bees, then sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
 - **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
