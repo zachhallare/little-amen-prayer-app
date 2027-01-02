@@ -19,18 +19,20 @@ interface Props {
   onOpen: (day: string) => void;
   /** Only when the trash holds something. */
   onTrash: (() => void) | undefined;
+  /** Lets the garden of this month grow again. Only a month that is over has this. */
+  onPlay: () => void;
 }
 
 const SUNDAY_FIRST = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'].map((d) => fromDay(d).toLocaleDateString('en', { weekday: 'short' }));
 
 /** One month of the journal. A finished day shows its flower and opens its card. A missed day looks the same as a day still to come. */
-export function Month({ month, today, feelings, marked, onMonth, onPick, onOpen, onTrash }: Props) {
+export function Month({ month, today, feelings, marked, onMonth, onPick, onOpen, onTrash, onPlay }: Props) {
   const heading = useRef<HTMLHeadingElement>(null), earlier = useRef<HTMLButtonElement>(null), later = useRef<HTMLButtonElement>(null);
   const last = monthOf(today);
   const first = useMemo(() => { let d = today; for (const key of feelings.keys()) if (key < d) d = key; return monthOf(d); }, [feelings, today]);
   const days = useMemo(() => daysIn(month), [month]);
   const years = Array.from({ length: Number(last.slice(0, 4)) - Number(first.slice(0, 4)) + 1 }, (_, i) => String(Number(last.slice(0, 4)) - i));
-  const empty = !days.some((d) => feelings.has(d));
+  const empty = !days.some((d) => feelings.has(d)), latest = feelings.get(days.findLast((d) => feelings.get(d)) ?? '');
 
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0); }, []);
   // An arrow that has reached the end hands over to the other one, so the keyboard is never left nowhere.
@@ -86,6 +88,7 @@ export function Month({ month, today, feelings, marked, onMonth, onPick, onOpen,
           })}
         </ol>
         <p className="quiet" role="status">{empty ? (month === last ? `The first flower of ${monthName(month)} can grow today.` : `${monthName(month)} was a quiet month. Gardens rest too.`) : ''}</p>
+        {latest && month < last && <button className="soft" type="button" onClick={onPlay}><FlowerIcon kind={FLOWER_OF[latest]} />Watch {monthName(month)} grow</button>}
       </div>
       <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>
       {onTrash && <button className="soft" type="button" onClick={onTrash}><Icon name="bin" />Trash</button>}

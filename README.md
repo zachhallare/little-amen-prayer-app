@@ -17,6 +17,7 @@ It is a simple web app made for phones first. It can be added to the home screen
 - **A card for each day.** Tap a flower, in the month or in the garden, and a card slides up with the date, the feeling, the whole line and the name of the prayer. Swipe or use the arrows for the day before or after. "Open this page" leads to the page, where the line can be changed or deleted, and going back shows the same card.
 - **The prayer of that day.** A finished page shows the prayer that was prayed with it, and where it is from.
 - **Your week.** On Sundays, after "Amen", the last seven days come back: their flowers in a garden and the line from each. Days without a page are "quiet days". It is worked out on the device and never stored or sent.
+- **A month summary.** The first time the app opens in a new month, last month plays once before the writing page, in about 15 seconds. Its garden grows again flower by flower, then the flowers gather into bunches, like "9 tulips for peaceful days". Every feeling is treated the same: the bunches stand in the order the feelings first came, never by how many there are, with no chart and no score. It never shows a line. It can be skipped from the first moment, and it stays away when last month has fewer than 3 pages. In the month view, "Watch December grow" plays any past month again. It is worked out on the device and never sent.
 - **Past lines.** After "Amen", today's page shows the line from this day last year, a month ago or a week ago, whichever comes first. Tap it to open that page.
 - **A trash.** Deleted pages can be restored for 30 days, on any device that uses the same Google Drive. After that their words are removed for good.
 - **A daily reminder.** Pick a time and add it to Google, Apple or Outlook Calendar. The calendar does the reminding, so there are no emails and nothing for the app to send.
@@ -37,6 +38,7 @@ As of January 2, 2027, the app is online for testing. It has not launched.
 - **Online since January 2, 2027, as well:** the Our Father in every day's prayers.
 - **Also online since January 2, 2027:** the six backgrounds and "Time of day". They replace the garden scenes that unlocked by days of prayer. Dawn, Dusk or Starry night stays for anyone who had chosen it, and every other choice becomes "Time of day".
 - **Online since January 2, 2027, and the newest:** rain, the rainbow, bees and the count of visitors.
+- **Built on January 2, 2027, not online yet:** the month summary.
 - **Speed test:** it failed on GitHub until January 2, 2027, because it counted the first drawing of the opening page as the month's. It now waits for that and passes there: the month opens in 86 ms in Safari's engine, and the limit is 500.
 - **Next, in this order:** sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
@@ -88,7 +90,7 @@ The version in a report is the code in the name of that page's script. Sentry fi
 
 ```
 npm run check      # types
-npm test           # storage, dates, prayers and their order, the month's garden and where its flowers stand, which background shows when, rain and visitors, swaying and gliding, swiping the card, reminders, past lines, trash, deleting everything, sign-in, feedback, error reports and joining copies
+npm test           # storage, dates, prayers and their order, the month's garden and where its flowers stand, the month summary, which background shows when, rain and visitors, swaying and gliding, swiping the card, reminders, past lines, trash, deleting everything, sign-in, feedback, error reports and joining copies
 npx playwright install chromium webkit
 npm run build && npm run test:e2e
 npm run test:speed # on its own, because it measures time
@@ -96,7 +98,7 @@ npm run test:speed # on its own, because it measures time
 
 `test:speed` opens ten years of pages and has limits of 500 and 300 ms, and 2 seconds for the first drawing of the opening page. Other tests running beside it take the computer's time, so `test:e2e` leaves it out. GitHub runs it, the Chrome tests and the tests in Safari's engine as three separate jobs, so one that fails does not stop the others.
 
-To see the app with awkward pages, run `npm run dev` and open http://localhost:4321/app/?data=demo. The first list at the top picks the pages: most days, every day, 1, 3 or 7 missed days for each kind of rain, 2, 4, 7, 14, 21 or 30 days in a row for one more visitor each, hard lines, none, one, ten years of them, or a full trash. The second moves the clock: to a Sunday for "Your week", the 1st for a fresh garden, or the 31st for a full one. "Every day" with today finished shows 6, 11, 18 and 31 flowers on those days of the month. The third says whether today is finished. The fourth moves the clock to the morning, the day, the evening or the night, to a night with northern lights, or to a day at Christmas, so "Time of day" shows each background. To see the scene after "Amen" on a rainy day, pick missed days and pray the page. These live in a separate sample journal, so your own pages are never touched, and none of it is in the live app.
+To see the app with awkward pages, run `npm run dev` and open http://localhost:4321/app/?data=demo. The first list at the top picks the pages: most days, every day, 1, 3 or 7 missed days for each kind of rain, 2, 4, 7, 14, 21 or 30 days in a row for one more visitor each, hard lines, none, one, ten years of them, or a full trash. The second moves the clock: to a Sunday for "Your week", the 1st for a fresh garden, or the 31st for a full one. "Every day" with today finished shows 6, 11, 18 and 31 flowers on those days of the month. The third says whether today is finished. The fourth moves the clock to the morning, the day, the evening or the night, to a night with northern lights, or to a day at Christmas, so "Time of day" shows each background. The fifth plays last month first, so nobody has to wait for a new month: http://localhost:4321/app/?data=full&on=first&look=play. To see the scene after "Amen" on a rainy day, pick missed days and pray the page. These live in a separate sample journal, so your own pages are never touched, and none of it is in the live app.
 
 ## Where things are
 
@@ -104,6 +106,7 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/app/Month.tsx`: the month of flowers. It works from the pages already in memory, so it opens at once.
 - `src/app/DayCard.tsx`: the card of one day, over the month or the garden. `src/lib/sheet.ts` moves it: sliding up, following the hand, sliding on after a swipe, and coming back. The browser's Back button leads from a page to the card it was opened from (`openFromCard` in `Journal.tsx`).
 - `src/app/YourWeek.tsx`: Sunday's look back. `src/lib/week.ts` decides when it shows and how quiet days are worded.
+- `src/app/Recap.tsx`: the month summary. `src/lib/recap.ts` decides when it plays, which flowers belong together, the words under each bunch and when everything moves. The last month that played is remembered on this device (`summary` in the settings table), never in Google Drive. With reduced motion, or where the bunches need more than one screen, it is a still picture.
 - `src/app/Trash.tsx`: deleted pages and the days they have left. The rules are in `src/lib/db.ts`. A deleted page waits behind a half-written line for the same day until that line is finished.
 - `src/app/Settings.tsx`: settings, and the page after everything is deleted. `src/app/Ask.tsx` asks before anything that cannot be undone.
 - `src/app/Icon.tsx`: the thin drawn icons on the smaller buttons (`.soft` in `global.css`). Red is only for a button that cannot be undone.

@@ -144,6 +144,13 @@ describe('flowers and words stay easy to see', () => {
     // Every flower is drawn the same way, so none gets an outline to stand out. Its own colors do it.
     for (const [name, ...colors] of petals) for (const petal of colors) for (const sky of ['green', 'sky-2', 'sky-3', 'sky-4', 'cloud', 'cloud-low']) expect(apart(petal, c[sky]!), `${name} on ${sky}`).toBeGreaterThan(0.14);
   });
+  test('the month summary has small words all over the sky, so sunny is deeper there', () => {
+    const c = { ...list(/\[data-sky='sunny'\] \{([^}]*)\}/), ...list(/\.recap\[data-sky='sunny'\] \{([^}]*)\}/) };
+    for (const sky of ['green', 'sky-2', 'sky-3', 'sky-4']) {
+      expect(contrast(c['on-green-soft']!, c[sky]!), `small words on ${sky}`).toBeGreaterThan(4.5);
+      for (const [name, ...colors] of petals) for (const petal of colors) expect(apart(petal, c[sky]!), `${name} on ${sky}`).toBeGreaterThan(0.14);
+    }
+  });
 });
 
 describe('the drawings', () => {

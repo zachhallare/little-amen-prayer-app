@@ -9,6 +9,7 @@ import { pastDay } from '../lib/past';
 import type { Background, Choice } from '../lib/backgrounds';
 import { RAIN_WORDS, canFillIn, gardenLine, gardenOn, rainOn, rainedOn, visitorsOn, type GardenState, type Rain } from '../lib/streak';
 import { opened, prayersOf } from '../lib/order';
+import { lookBack } from '../lib/recap';
 import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { setTheme } from '../lib/theme';
@@ -20,6 +21,7 @@ import { Growing } from './Growing';
 import { Icon } from './Icon';
 import { GardenLine, Meadow } from './Meadow';
 import { Month } from './Month';
+import { Recap } from './Recap';
 import { Reminder } from './Reminder';
 import { Erased, Settings, type Leftover } from './Settings';
 import { Trash } from './Trash';
@@ -32,7 +34,7 @@ import { useDrive, type Drive } from './useDrive';
 /** What the browser remembers about a page, so its Back button and the phone's lead to the card that the page was opened from. */
 interface Spot { card?: { day: string; on: string; month: string | undefined }; page?: string; month?: boolean }
 
-type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'month' | 'week' | 'trash' | 'settings' | 'erased';
+type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'recap' | 'month' | 'week' | 'trash' | 'settings' | 'erased';
 
 // Read once at the start, because the address is tidied straight after signing in.
 const backFromGoogle = new URLSearchParams(location.search).has('google');
@@ -45,6 +47,8 @@ export function Journal() {
   const [trash, setTrash] = useState<Entry[]>([]);
   const [month, setMonth] = useState(() => monthOf(day));
   const [card, setCard] = useState<Card>();
+  /** The month that plays again, and whether it was asked for in the month view. */
+  const [recap, setRecap] = useState<{ month: string; asked: boolean }>();
   /** Whether someone is changing the line of the open page. */
   const [editing, setEditing] = useState(false);
   /** The date when this page was opened. */
@@ -65,12 +69,15 @@ export function Journal() {
   const rain = useMemo(() => rainOn(since, [...kept.keys()].filter((d) => d !== day)), [since, kept, day]);
   const rained = useMemo(() => rainedOn(today, pages.values()), [today, pages]);
   const visitors = useMemo(() => (rainOn(since, kept.keys()) ? 0 : visitorsOn(today, kept.keys())), [since, today, kept]);
-  useBar(step === 'write' || step === 'done' || (step === 'grow' && rained) ? background : undefined, step === 'write' ? rain : undefined);
+  useBar(step === 'write' || step === 'done' || step === 'recap' || (step === 'grow' && rained) ? background : undefined, step === 'write' ? rain : undefined);
 
-  const openDay = useCallback(async (next: string) => {
+  /** With `first`, the app was only just opened, so last month may play before the page. */
+  const openDay = useCallback(async (next: string, first = false) => {
     const today = toDay(new Date());
     // The background is known before the page shows, so it never opens with one and then changes.
     const [found, journal, chosen] = await Promise.all([getEntry(next), getJournal(today), lookUpChoice()]);
+    // Trouble with looking back must never stand between someone and their page.
+    const back = first ? await lookBack(today, journal.entries.flatMap((e) => (e.status === 'saved' && e.feeling_id ? e.entry_date : []))).catch(report) : undefined;
     openedOn.current = today;
     setSince(today);
     setChoice(chosen);
@@ -79,7 +86,8 @@ export function Journal() {
     setEntries(journal.entries);
     setTrash(journal.trash);
     setCard(undefined);
-    setStep(found?.status === 'saved' ? 'done' : 'write');
+    if (back) setRecap({ month: back, asked: false });
+    setStep(back ? 'recap' : found?.status === 'saved' ? 'done' : 'write');
   }, [setChoice]);
 
   useEffect(() => {
@@ -89,7 +97,7 @@ export function Journal() {
       // On iPhone, the home screen app has its own storage, so installing has to come before writing.
       const signedIn = backFromGoogle || Boolean(await db.settings.get('google'));
       if (empty && !signedIn && isIos() && !isStandalone()) setStep('install');
-      else await openDay(toDay(new Date()));
+      else await openDay(toDay(new Date()), !backFromGoogle);
       void loadPrayers().catch(() => undefined); // Ready before anyone presses Pray, which tries again if this fails.
       await clearOldTrash().catch(() => undefined); // Old pages are already hidden, and the next start tries again.
     })().catch((error) => { report(error); setStep('blocked'); });
@@ -120,7 +128,7 @@ export function Journal() {
   useEffect(() => {
     const check = () => {
       const now = toDay(new Date());
-      if (document.visibilityState === 'visible' && ['done', 'grow', 'month', 'week', 'trash'].includes(step) && openedOn.current !== now && !editing) void openDay(now);
+      if (document.visibilityState === 'visible' && ['done', 'grow', 'recap', 'month', 'week', 'trash'].includes(step) && openedOn.current !== now && !editing) void openDay(now, true);
     };
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
@@ -248,7 +256,9 @@ export function Journal() {
         <Done key={entry.id} background={background} rainbow={rained} visitors={visitors} choice={choice} onChoose={choose} drive={drive} week={strip} entry={entry} past={entry.entry_date === today ? past : undefined} garden={garden} feelings={feelings}
           missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onPick={pick} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
       )}
-      {step === 'month' && <Month month={month} today={today} feelings={kept} marked={card?.day} onMonth={setMonth} onPick={pick} onOpen={open} onTrash={trash.length ? openTrash : undefined} />}
+      {step === 'month' && <Month month={month} today={today} feelings={kept} marked={card?.day} onMonth={setMonth} onPick={pick} onOpen={open} onTrash={trash.length ? openTrash : undefined} onPlay={() => { setCard(undefined); setRecap({ month, asked: true }); setStep('recap'); }} />}
+      {step === 'recap' && recap && <Recap key={recap.month} month={recap.month} feelings={kept} background={background} next={recap.asked ? `Back to ${monthName(recap.month)}` : entry?.status === 'saved' ? "See today's page" : "Open today's page"}
+        onNext={() => (recap.asked ? setStep('month') : open(toDay(new Date())))} />}
       {step === 'week' && <YourWeek today={today} entries={entries} feelings={kept} visitors={visitors} onOpen={open} />}
       {step === 'trash' && <Trash today={today} pages={trash} writing={new Set(entries.filter((e) => e.status === 'draft' && e.line_text.trim()).map((e) => e.entry_date))}
         month={kept.size ? month : undefined} flower={worn(-1)} onRestore={restore} onMonth={() => setStep('month')} onOpen={open} />}

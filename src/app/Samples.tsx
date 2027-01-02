@@ -36,7 +36,7 @@ export async function showSamples(): Promise<void> {
   if (db.name !== 'little-amen-samples') throw new Error('Samples never go into the real journal');
   const query = new URLSearchParams(location.search);
   const pick = <T extends string>(name: string, from: readonly T[]) => from.find((v) => v === query.get(name)) ?? from[0]!;
-  const data = pick('data', SAMPLES), on = pick('on', Object.keys(WHEN)), page = pick('page', ['open', 'finished']), at = pick('at', Object.keys(HOUR));
+  const data = pick('data', SAMPLES), on = pick('on', Object.keys(WHEN)), page = pick('page', ['open', 'finished']), at = pick('at', Object.keys(HOUR)), look = pick('look', ['no', 'play']);
 
   // The clock moves ahead to the next day that fits both lists. A day without snow or northern lights for years shows what it has.
   const Real = Date, [, hour, brings] = HOUR[at]!;
@@ -53,6 +53,8 @@ export async function showSamples(): Promise<void> {
     static override now() { return Real.now() + ahead; }
   } as DateConstructor;
 
+  // Last month plays only when it is asked for, or it would stand in front of everything else each time.
+  await db.settings.put({ key: 'summary', value: look === 'play' ? '' : '9999-12' });
   await db.entries.clear();
   // Each page gets a prayer for its feeling. Every seventh has none, like a page from before prayers were kept.
   const prayers = await loadPrayers();
@@ -76,5 +78,6 @@ export async function showSamples(): Promise<void> {
   list('on', on, Object.entries(WHEN).map(([id, [text]]) => [id, text]));
   list('page', page, [['open', 'Today is open'], ['finished', 'Today is finished']]);
   list('at', at, Object.entries(HOUR).map(([id, [text]]) => [id, text]));
+  list('look', look, [['no', 'Last month has played'], ['play', 'Last month plays first']]);
   document.body.prepend(bar);
 }

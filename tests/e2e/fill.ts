@@ -1,19 +1,27 @@
 import { expect, type Page } from '@playwright/test';
 import type { Entry } from '../../src/lib/db';
 
-/** Opens the journal with these pages already in it. The clock stands still at ten in the morning of `today`, or runs as usual without one. */
-export async function open(page: Page, entries: Entry[], today: string | null = '2026-12-31') {
+/**
+ * Opens the journal with these pages already in it. The clock stands still at ten in the morning of `today`, or runs as usual without one.
+ * Last month has already played, so the page is there at once, unless `plays` is set.
+ */
+export async function open(page: Page, entries: Entry[], today: string | null = '2026-12-31', plays = false) {
   if (today) await page.clock.setFixedTime(new Date(`${today}T10:00:00`));
   await page.goto('/app/');
   const skip = page.getByRole('button', { name: 'Write in the browser anyway' });
   await expect(skip.or(page.getByLabel('One line about your day'))).toBeVisible();
   await fill(page, entries);
+  if (!plays) await page.evaluate(played);
   await page.reload();
-  await expect(page.locator('.sheet:not([aria-busy])')).toBeVisible();
+  await expect(page.locator(plays ? '.recap' : '.sheet:not([aria-busy])')).toBeVisible();
   if (await skip.isVisible()) await skip.click();
 }
 
-/** Runs in the browser. */
+/** These two run in the browser. */
+export const played = () => new Promise<void>((done) => {
+  const req = indexedDB.open('little-amen');
+  req.onsuccess = () => { const tx = req.result.transaction('settings', 'readwrite'); tx.objectStore('settings').put({ key: 'summary', value: '9999-12' }); tx.oncomplete = () => { req.result.close(); done(); }; };
+});
 const write = (list: Entry[]) => new Promise<void>((done, fail) => {
   const req = indexedDB.open('little-amen');
   req.onsuccess = () => {

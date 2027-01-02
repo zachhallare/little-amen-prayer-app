@@ -11,6 +11,11 @@ export const FLOWER_NAME: Record<FeelingId, string> = {
   anxious: 'A daisy', grateful: 'A marigold', tired: 'A poppy', sad: 'An iris', lonely: 'A forget-me-not', sorry: 'A violet',
   joyful: 'A daffodil', peaceful: 'A tulip', angry: 'A thistle',
 };
+/** The same flowers, when there are more of them. */
+export const FLOWERS: Record<FeelingId, string> = {
+  anxious: 'daisies', grateful: 'marigolds', tired: 'poppies', sad: 'irises', lonely: 'forget-me-nots', sorry: 'violets',
+  joyful: 'daffodils', peaceful: 'tulips', angry: 'thistles',
+};
 
 /** a and b are the petal colours, c the centre, l a fine line. */
 export interface Shape { d: string; c: 'a' | 'b' | 'c' | 'l' }
@@ -224,6 +229,8 @@ export interface Plot {
   top: number;
   /** Where the words above them end, as they really came out. Any flower can pass under the words, so all of them stay below. */
   words?: number | undefined;
+  /** Every flower in sight at once, however many there are. They are smaller instead of the garden being wider. */
+  whole?: boolean;
 }
 export type DayPlant = Plant & { root: number };
 /** The month's garden, with the 1st at the left. A wide one is a loop, `length` pixels around, and comes to rest `rest` pixels along. */
@@ -238,8 +245,8 @@ const LEAN_SIN = Math.sin(Math.PI / 18);
 export function plantMonth(days: string[], plot: Plot): Bed {
   const { w, ground, words } = plot, top = Math.max(plot.top, words ? words + GAP : 0), room = ground - top, count = days.length;
   const full = Math.min(w * 0.0745, room * 0.21, 48), largest = Math.min(full * 1.35, room * 0.3);
-  const fit = Math.round(w / (full * APART)), wide = count > fit;
-  const size = wide ? full : full + Math.max(0, largest - full) * (1 - Math.max(0, count - 1) / (fit - 1));
+  const fit = Math.round(w / (full * APART)), many = count > fit, wide = many && !plot.whole;
+  const size = wide ? full : many ? Math.min(full, (w * 1.1) / (count + 1.5)) : full + Math.max(0, largest - full) * (1 - Math.max(0, count - 1) / (fit - 1));
   const edge = size * (wide ? 1.3 : 1.15), gap = wide ? size * APART : Math.min((w - edge * 2) / Math.max(1, count - 1), size * 2.6);
   const from = wide ? edge : (w - gap * (count - 1)) / 2;
   const high = Math.max(top, ground - size * TALLEST) + size, low = Math.max(high, ground - Math.max(size * 1.15, 14));

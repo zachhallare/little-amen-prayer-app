@@ -97,7 +97,7 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
 }
 
 /** The grass in front. It stands in whatever is drawn behind it, or on a lawn of its own. */
-const Turf = memo(function Turf({ tufts, from, to, ground, high, h, lawn }: { tufts: Tuft[]; from: number; to: number; ground: number; high: number; h: number; lawn: boolean }) {
+export const Turf = memo(function Turf({ tufts, from, to, ground, high, h, lawn }: { tufts: Tuft[]; from: number; to: number; ground: number; high: number; h: number; lawn: boolean }) {
   const top = ground - high, size = { width: to - from, height: h - top };
   return (
     <svg className="turf" {...size} style={{ left: from, top }} viewBox={`${from} ${top} ${size.width} ${size.height}`}>
