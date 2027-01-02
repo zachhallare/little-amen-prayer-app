@@ -23,11 +23,13 @@ const SLOW = 2;
 const middle = async (page: Page, where = '.hero') => { const b = (await page.locator(`${where} .meadow`).boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height * 0.7 }; };
 /** The next frame has been drawn. */
 const drawn = (page: Page) => page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); }));
-async function throwIt(page: Page, by: number, where = '.hero') {
+/** With `held`, the mouse rests before it lets go, so the garden does not slide on, however fast the computer is. */
+async function throwIt(page: Page, by: number, where = '.hero', held = 0) {
   const { x, y } = await middle(page, where);
   await page.mouse.move(x - by / 2, y);
   await page.mouse.down();
   await page.mouse.move(x + by / 2, y, { steps: 6 });
+  await page.waitForTimeout(held);
   await page.mouse.up();
 }
 /** A real finger on the garden. Only Chrome has one here. */
@@ -261,7 +263,7 @@ test('after Amen the newest flower is in sight, and the card glides when it is f
   await glided(page, '30', '.plot');
   const card = await look(page, '.plot');
   expect(card.at['30']).toBeGreaterThan(card.w - 60);
-  await throwIt(page, 100, '.plot');
+  await throwIt(page, 100, '.plot', 150);
   await settled(page, '.plot');
   expect((await look(page, '.plot')).at['30'] ?? Infinity).toBeGreaterThan(card.at['30']!);
 });

@@ -24,6 +24,9 @@ const press = (page: Page, button: string) => page.evaluate((label) => new Promi
   look();
 }), button);
 
+/** How long after loading the opening page is really drawn. Until then the browser gives no new picture, and a button pressed any sooner would wait for that one too. */
+const ready = (page: Page) => page.evaluate(() => new Promise<number>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done(performance.now()))); }));
+
 /** GitHub shows these lines on the run's own page, where no sign-in is needed to read them. */
 const say = (line: string) => console.log(`${process.env['CI'] ? '::notice title=Speed::' : ''}${line}`);
 const told = (t: Timing) => `${Math.round(t.drawn)} ms (in the page after ${Math.round(t.placed)}, longest pause ${Math.round(t.busy)}, pressed ${Math.round(t.at)} after loading)`;
@@ -35,9 +38,10 @@ test('ten years of pages open fast', { tag: '@alone' }, async ({ page, browser, 
     // A phone is slower than this computer.
     if (browserName === 'chromium') await (await on.context().newCDPSession(on)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
     if (rest) await on.waitForTimeout(rest);
+    const drawn = await ready(on);
     const opened = await press(on, 'See all of'), turned = await press(on, 'Earlier month');
-    say(`${browserName}, 3,650 pages, ${visit}: month opened in ${told(opened)}, next month in ${told(turned)}`);
-    return { opened: opened.drawn, turned: turned.drawn };
+    say(`${browserName}, 3,650 pages, ${visit}: opening page drawn ${Math.round(drawn)} ms after loading, month opened in ${told(opened)}, next month in ${told(turned)}`);
+    return { drawn, opened: opened.drawn, turned: turned.drawn };
   };
   const first = await look(page, 'first visit');
   // The same again in a browser that has drawn it before, and once the page has come to rest, to tell a slow month from a slow start.
@@ -46,6 +50,7 @@ test('ten years of pages open fast', { tag: '@alone' }, async ({ page, browser, 
     await look(await context.newPage(), visit, rest);
     await context.close();
   }
+  expect.soft(first.drawn).toBeLessThan(2000);
   expect.soft(first.opened).toBeLessThan(500);
   expect.soft(first.turned).toBeLessThan(300);
   await page.getByLabel('Year').selectOption('2020');
