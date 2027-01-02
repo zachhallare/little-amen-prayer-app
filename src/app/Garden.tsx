@@ -56,8 +56,8 @@ export const Grass = memo(function Grass({ seed, w, h, ground, lawn = true }: { 
 });
 
 /** How far the ground sits above the bottom edge. Each page sets it in rem with --ground. */
-export function groundLift(svg: SVGSVGElement): number {
-  return (parseFloat(getComputedStyle(svg).getPropertyValue('--ground')) || 1) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+export function groundLift(garden: Element): number {
+  return (parseFloat(getComputedStyle(garden).getPropertyValue('--ground')) || 1) * parseFloat(getComputedStyle(document.documentElement).fontSize);
 }
 
 interface Props {

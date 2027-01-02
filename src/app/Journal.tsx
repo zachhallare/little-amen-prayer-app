@@ -301,7 +301,7 @@ function Write({ drive, day, week, garden, about, missed, feelings, entry, delet
       <header className="hero">
         <Heading>{longDay(day).replace(/ (\d+)$/, '\u00a0$1')}</Heading>
         {about && <p className="rubric"><GardenLine>{about}</GardenLine></p>}
-        <Meadow days={garden.days} feelings={feelings} sprout={{ day, feeling, grown }} butterflies />
+        <Meadow days={garden.days} feelings={feelings} sprout={{ day, feeling, grown }} glide="page" butterflies />
       </header>
       <div className="body">
       {week}
@@ -477,7 +477,7 @@ function Done({ scenes, days, onScene, drive, entry, past, week, garden, feeling
       {entry.entry_date === today && (
         <section className="scenes" aria-label="Your garden">
           <figure className="plot" data-scene={scene}>
-            <div><Meadow days={garden.days} feelings={feelings} top={[0.12, 0.12]} scene={scene} /></div>
+            <div><Meadow days={garden.days} feelings={feelings} top={0.12} glide="card" scene={scene} /></div>
             <figcaption><GardenLine>{gardenLine(garden, today)}</GardenLine></figcaption>
           </figure>
           <ScenePicker scenes={scenes} days={days} flower={FLOWER_OF[entry.feeling_id!]} onChoose={onScene} />

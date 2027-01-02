@@ -198,7 +198,7 @@ summary::-webkit-details-marker { display: none; }
 .bed .garden { --ground: 0.3; }
 .grass .front { fill: var(--grass); }
 .grass .back { fill: var(--grass-far); }
-.stem { fill: none; stroke: var(--stem); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 1; transition: stroke-dashoffset 1100ms var(--out); }
+.stem { fill: none; stroke: var(--stem); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1 2; transition: stroke-dashoffset 1100ms var(--out); }
 .leaf { fill: var(--leaf); transform: scale(0); transition: transform 700ms var(--out); }
 .leaf[data-on='true'] { transform: none; }
 .vein { fill: none; stroke: var(--green); stroke-width: 3; }
@@ -237,7 +237,11 @@ summary::-webkit-details-marker { display: none; }
 .butterfly.white .wing { fill: #fffdf6; } .butterfly.white .tip { fill: #b9c4b4; } .butterfly.white .vein { stroke: #c9cdbd; }
 .kind-1 .wing { fill: #b7dcf2; } .kind-1 .tip { fill: #3f79b5; } .kind-1 .vein { stroke: #6fa0c6; }
 
-/* The garden of days: one flower for each finished day of the month */
+/* The garden of days: one flower for each finished day of the month. Each is a drawing of its own, so a wide garden moves without being drawn again. */
+.meadow svg { position: absolute; max-width: none; overflow: visible; }
+.meadow[data-wide] { pointer-events: auto; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
+.meadow[data-wide]:active { cursor: grabbing; }
+.meadow[data-wide] .day, .meadow[data-wide] .turf { will-change: transform; }
 .meadow .fresh .leaf { transition-delay: 350ms; }
 .meadow .fresh .bloom { transition-delay: 700ms; }
 .meadow .grass path { transition: fill 1100ms var(--out); }

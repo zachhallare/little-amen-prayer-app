@@ -8,6 +8,7 @@ It is a simple web app made for phones first. It can be added to the home screen
 
 - **A garden each month.** Each day with a finished page is one flower, chosen by that day's feeling, in a row or not. On the 1st a fresh garden starts, and older months stay in the month view. The line above it says "18 flowers this January. 5 days in a row." After the last "Amen", a watering can crosses the garden, the sky brightens, and the new flower grows.
 - **Garden scenes.** Days of prayer open new looks for the garden: Dawn at 3, blue butterflies at 7, Dusk at 14, Rain at 21, white butterflies at 30 and a starry night at 40. The days do not have to be in a row, and a scene that is open stays open. They show on finished pages and the garden card. Writing and praying stay green.
+- **A garden wider than the screen.** About 11 flowers fit on a phone and stand still. With more, the garden grows wider instead of crowded: it glides once to the newest flower, and then a finger or a mouse can drag it, both ways and around.
 - **Flowers that move.** They sway when a mouse or finger brushes past, and stay still for people who turn off motion.
 - **A month of flowers.** "See all of December" opens the month, where each finished day shows its flower. Tap one to open that page, then change its line or delete it. Move between months with the arrows, or between years with the year.
 - **Your week.** On Sundays, after "Amen", the last seven days come back: their flowers in a garden and the line from each. Days without a page are "quiet days". It is worked out on the device and never stored or sent.
@@ -27,8 +28,9 @@ As of January 2, 2027, the app is online for testing. It has not launched.
 - **Built:** the daily flow with 9 feelings, the garden with grass and butterflies, Google sign-in and the Google Drive copy, the month of flowers, changing a finished line, and "Your week". The daily reminder, past lines and the trash are online too. Settings, with dark mode and "Delete everything", is online.
 - **Online since January 1, 2027:** garden scenes, and the quiet "Need to talk to someone?" link for Lonely, Guilty and Angry too, not only Sad and Anxious.
 - **Online since January 2, 2027:** the monthly garden, where a missed day removes no flower.
-- **Known problem:** on January 2, 2027 the speed test failed on GitHub (905 ms to open the month in Safari's engine, and the limit is 500), which kept the other browser tests from running there.
-- **Next, in this order:** a wide garden that can be dragged, a preview of each day, and the Our Father in every day's prayers, then six free backgrounds in place of the scenes that unlock, then rain, butterflies and bees, then sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
+- **Built on January 2, 2027:** the wide garden, on the opening page, after "Amen" and on the garden card.
+- **Known problem:** the speed test fails on GitHub (905 and 1,248 ms to open the month in Safari's engine on January 2, 2027, and the limit is 500). It passes on a computer, and the cause is not known yet. It now runs in a job of its own, so it no longer stops the other browser tests, and it shows where its time goes on the run's page.
+- **Next, in this order:** a preview of each day, and the Our Father in every day's prayers, then six free backgrounds in place of the scenes that unlock, then rain, butterflies and bees, then sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
 - **Still to test:** an iPhone, the whole daily flow in airplane mode on Android, and adding the reminder on real phones. On an iPhone, check that the Apple button opens the calendar from the home screen app. In Google Calendar on Android, check that the event still repeats daily. Also delete a made-up page on one device and check that it reaches the trash on another through real Google Drive. Try "Delete everything" with a real Google account only on a device whose pages are made up.
 - **Before friends test:** publish the Google project. Until then only listed test users can sign in, and Google signs them out after 7 days.
@@ -78,15 +80,15 @@ The version in a report is the code in the name of that page's script. Sentry fi
 
 ```
 npm run check      # types
-npm test           # storage, dates, prayers, the month's garden, garden scenes, swaying, reminders, past lines, trash, deleting everything, sign-in, feedback, error reports and joining copies
+npm test           # storage, dates, prayers, the month's garden and where its flowers stand, garden scenes, swaying and gliding, reminders, past lines, trash, deleting everything, sign-in, feedback, error reports and joining copies
 npx playwright install chromium webkit
 npm run build && npm run test:e2e
 npm run test:speed # on its own, because it measures time
 ```
 
-`test:speed` opens ten years of pages and has limits of 500 and 300 ms. Other tests running beside it take the computer's time, so `test:e2e` leaves it out. GitHub runs both, one after the other.
+`test:speed` opens ten years of pages and has limits of 500 and 300 ms. Other tests running beside it take the computer's time, so `test:e2e` leaves it out. GitHub runs it, the Chrome tests and the tests in Safari's engine as three separate jobs, so one that fails does not stop the others.
 
-To see the app with awkward pages, run `npm run dev` and open http://localhost:4321/app/?data=demo. The first list at the top picks the pages: most days, every day, 1, 3 or 7 missed days, hard lines, none, one, ten years of them, or a full trash. The second moves the clock: to a Sunday for "Your week", the 1st for a fresh garden, or the 31st for a full one. The third says whether today is finished. These live in a separate sample journal, so your own pages are never touched, and none of it is in the live app.
+To see the app with awkward pages, run `npm run dev` and open http://localhost:4321/app/?data=demo. The first list at the top picks the pages: most days, every day, 1, 3 or 7 missed days, hard lines, none, one, ten years of them, or a full trash. The second moves the clock: to a Sunday for "Your week", the 1st for a fresh garden, or the 31st for a full one. "Every day" with today finished shows 6, 11, 18 and 31 flowers on those days of the month. The third says whether today is finished. These live in a separate sample journal, so your own pages are never touched, and none of it is in the live app.
 
 ## Where things are
 
@@ -99,12 +101,13 @@ To see the app with awkward pages, run `npm run dev` and open http://localhost:4
 - `src/app/offline.ts`: offline support, and new versions. The journal moves to a new version by itself, only in the background, with today's page finished and nothing open on it, and while no other tab is in use. Otherwise the new version starts once every tab is closed.
 - `src/lib/theme.ts`: keeps the dark mode choice in `localStorage`, because the colors must be known before the page is drawn. `public/theme.js` shows them. The two lists of dark colors in `src/styles/global.css` must stay the same, and a test checks it.
 - `src/lib/past.ts`: picks the past line for today's page
-- `src/lib/garden.ts`: draws every flower and the grass. Each feeling has its own, and each Hail Mary opens a rose. `plantMonth` gives every date its own spot, so filling in a day moves no other flower, and keeps 31 of them clear of the words.
+- `src/lib/garden.ts`: draws every flower and the grass. Each feeling has its own, and each Hail Mary opens a rose. `plantMonth` lets the month's flowers stand by date, the 1st at the left, decides when the garden becomes wider than the screen, and keeps all of them below the words.
+- `src/lib/glide.ts`: the glide to the newest flower, dragging, sliding on after a flick, and the loop. Each plant is a drawing of its own that is only moved, never drawn again, and only the plants in sight are shown.
 - `src/lib/scenes.ts`: the garden scenes: the day each one opens, what this device remembers (`scenes` and `scene` in the settings table, never in Google Drive), and the sky, stars and rain. `src/app/Scene.tsx` shows them and the choice. Their colors are the `data-scene` rules in `global.css`. A test checks that every flower and word stands out against them.
 - `src/lib/streak.ts`: works out a month's garden, the days in a row and the line about them, from the finished days alone.
 - `src/lib/breeze.ts`: makes the flowers and grass sway. `src/app/still.ts` starts it on the pages without the journal.
 - `src/lib/butterfly.ts`: one or two butterflies that rest on open flowers and leave when something comes near. They keep clear of the words. A butterfly scene brings three of one color.
-- `src/app/Growing.tsx`: the scene after Amen (water, light, growth). `src/app/Meadow.tsx` draws one plant for each finished day, and measures the words so that none is covered.
+- `src/app/Growing.tsx`: the scene after Amen (water, light, growth). `src/app/Meadow.tsx` draws one plant for each finished day, and measures the words so that none is covered. The opening page, the scene after Amen and the garden card all use it.
 - `src/lib/db.ts`: on-device storage. Never edit a released database version, add a new one.
 - `src/lib/drive.ts`: saves finished pages to Google Drive and joins them with this device. "Delete everything" is here too (`eraseAll`), so that a save that is still running can never put pages back. `src/app/useDrive.ts` and `src/app/DriveCard.tsx` are its screens.
 - `src/lib/reminder.ts`: writes the calendar file and the Google Calendar link. `src/app/Reminder.tsx` is its screen.

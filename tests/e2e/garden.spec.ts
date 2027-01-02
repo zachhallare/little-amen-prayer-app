@@ -88,6 +88,7 @@ test.describe('the month', () => {
         return page.locator(home).evaluate((el) => {
           const range = document.createRange(), at = el.getBoundingClientRect();
           const words = [...el.querySelectorAll('h1, p')].flatMap((p) => { range.selectNodeContents(p); return [...range.getClientRects()]; });
+          const end = Math.max(...words.map((w) => w.bottom));
           // Along the drawn outline, because the box around a turned flower is larger than the flower.
           const outline = (bloom: Element) => [...bloom.querySelectorAll('path')].flatMap((p) => {
             const m = p.getScreenCTM()!, points: DOMPoint[] = [];
@@ -103,7 +104,8 @@ test.describe('the month', () => {
             }
             return points;
           });
-          return [...el.querySelectorAll('.meadow .bloom')].map(outline).filter((points) => points.some((p) => p.x < at.left || p.x > at.right || p.y < at.top || p.y > at.bottom || words.some((w) => p.x > w.left && p.x < w.right && p.y > w.top && p.y < w.bottom))).length;
+          // The garden can be dragged, so every flower may pass under every word. All of them stay below the last line.
+          return [...el.querySelectorAll('.meadow .bloom')].map(outline).filter((points) => points.some((p) => p.y < Math.max(at.top, end) || p.y > at.bottom)).length;
         });
       };
       await expect(line(page)).toHaveText('30 flowers this January. 62 days in a row.');
@@ -120,17 +122,18 @@ test.describe('the month', () => {
   }
 });
 
-test('in a gust every plant stays fixed at its root', async ({ page }) => {
-  await open(page, sample('full', '2027-01-31'), '2027-01-31');
+test('in the breeze on arrival every plant stays fixed at its root', async ({ page }) => {
+  await open(page, december(20, 21, 22, 23, 24, 25, 26, 27, 28, 29));
   const most = await page.evaluate(() => new Promise<{ angle: number; slip: number }>((done) => {
     let angle = 0, slip = 0;
     const end = performance.now() + 4000;
     const look = () => {
-      for (const el of document.querySelectorAll<SVGGElement>('.hero .day[transform]')) {
-        const [x, y] = el.dataset['sway']!.split(' ').map(Number) as [number, number], now = el.getCTM()!, home = (el.parentElement as unknown as SVGSVGElement).getCTM()!;
-        const root = new DOMPoint(x, y), a = root.matrixTransform(now), b = root.matrixTransform(home);
-        angle = Math.max(angle, Math.abs(Math.atan2(now.b, now.a) * 57.3));
-        slip = Math.max(slip, Math.hypot(a.x - b.x, a.y - b.y));
+      for (const el of document.querySelectorAll<SVGSVGElement>('.hero .day')) {
+        const turned = parseFloat(el.style.rotate || '0');
+        if (!turned) continue;
+        const [x, y] = el.querySelector('.stem')!.getAttribute('d')!.slice(1).split('C')[0]!.split(' ').map(Number) as [number, number], [ox, oy] = getComputedStyle(el).transformOrigin.split(' ').map(parseFloat) as [number, number], box = el.viewBox.baseVal;
+        angle = Math.max(angle, Math.abs(turned));
+        slip = Math.max(slip, Math.hypot(x - box.x - ox, y - box.y - oy));
       }
       if (performance.now() < end) requestAnimationFrame(look); else done({ angle, slip });
     };
@@ -148,13 +151,14 @@ test('butterflies come to the garden, and the page still answers underneath', as
 
 test('the garden is there with no connection', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'Its engine cannot load a page again while offline here.');
-  await open(page, december(28, 29, 30));
+  await open(page, sample('full', '2026-12-31'));
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await context.setOffline(true);
   await page.reload();
-  await expect(line(page)).toHaveText('3 flowers this December. 3 days in a row.');
-  await expect(flowers(page)).toHaveCount(3);
+  await expect(line(page)).toHaveText('30 flowers this December. 62 days in a row.');
+  await expect(flowers(page)).toHaveCount(30);
+  await expect(page.locator('.hero .meadow')).toHaveAttribute('data-wide');
   await pray(page);
   await button(page, 'Skip').click();
-  await expect(card(page)).toHaveText('4 flowers this December. 4 days in a row.');
+  await expect(card(page)).toHaveText('31 flowers this December. 63 days in a row.');
 });

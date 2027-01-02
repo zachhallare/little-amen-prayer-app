@@ -4,7 +4,7 @@
  * the words, never catches a tap, and picks a way in that does not cross any text. A flower can be landed on when its
  * group has data-perch, which holds the size of the flower.
  */
-import { calm, nearness } from './breeze';
+import { calm, nearness, reachOf, standOf, unitsOf } from './breeze';
 
 export interface Step { x: number; y: number; turn: number }
 export interface Area { left: number; top: number; right: number; bottom: number }
@@ -51,8 +51,8 @@ const DRAWING = `<svg class="right" viewBox="0 -22 22 40">${WING}</svg><svg clas
 const place = (s: Step) => `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotate(${s.turn.toFixed(1)}deg)`;
 
 /** Starts the visits for one garden. Returns a function that ends them. */
-export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, first = FIRST, second = SECOND, away = AWAY }: Visits = {}): () => void {
-  const home = svg.parentElement!;
+export function startButterflies(garden: HTMLElement | SVGSVGElement, { most = 2, wings: color, first = FIRST, second = SECOND, away = AWAY }: Visits = {}): () => void {
+  const home = garden.parentElement!;
   const taken = new Map<number, SVGGElement>();
   const all = Array.from({ length: most }, (_, i) => visitor(i));
   let mouse: { x: number; y: number } | undefined;
@@ -90,7 +90,7 @@ export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, f
     };
     /** The upper side of a flower, relative to the garden. */
     const perch = (flower: SVGGElement): Step => {
-      const m = svg.getScreenCTM()!, box = home.getBoundingClientRect(), [, , hx, hy] = flower.dataset['sway']!.split(' ').map(Number) as [number, number, number, number];
+      const m = unitsOf(garden)!, box = home.getBoundingClientRect(), [, , hx, hy] = standOf(flower);
       const p = new DOMPoint(hx, hy).matrixTransform(m), r = Number(flower.dataset['perch']) * m.a;
       return { x: p.x - box.left + side * r * 0.35, y: p.y - box.top - r * 0.45, turn: side * 28 };
     };
@@ -106,7 +106,7 @@ export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, f
       later(fold, between(3000, 6000));
     };
     const visit = () => {
-      const flowers = [...svg.querySelectorAll<SVGGElement>('[data-perch]')].filter((f) => ![...taken.values()].includes(f));
+      const flowers = [...garden.querySelectorAll<SVGGElement>('[data-perch]')].filter((f) => ![...taken.values()].includes(f));
       const again = () => later(visit, AGAIN);
       // The second butterfly comes only to a garden with room for both.
       if (!seen() || flowers.length < (i ? 3 : 1)) return again();
@@ -149,9 +149,13 @@ export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, f
         if (calm() || !flower || (state !== 'in' && state !== 'rest')) return;
         const box = home.getBoundingClientRect(), at = now(), px = x - box.left, py = y - box.top;
         // The same reach as the breeze, so it leaves whenever its flower is about to sway.
-        const m = svg.getScreenCTM()!, p = new DOMPoint(x, y).matrixTransform(m.inverse());
-        const sways = nearness([p.x, p.y], flower.dataset['sway']!.split(' ').map(Number) as [number, number, number, number], Math.max(48, svg.viewBox.baseVal.width * 0.13)) > 0;
+        const p = new DOMPoint(x, y).matrixTransform(unitsOf(garden)!.inverse()), sways = nearness([p.x, p.y], standOf(flower), reachOf(garden)) > 0;
         if (Math.hypot(px - at.x, py - at.y) < REACH || (state === 'rest' && sways)) flee(px);
+      },
+      /** The garden itself starts to move, and its flowers with it. */
+      stirred() {
+        if (state !== 'in' && state !== 'rest') return;
+        if (calm()) leave(); else flee(now().x - 1);
       },
       /** The garden changed size, so its flowers have moved. */
       moved() { if (state === 'rest') settle(); },
@@ -160,8 +164,8 @@ export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, f
   }
 
   function seen() {
-    const box = svg.getBoundingClientRect();
-    return !document.hidden && box.bottom > 80 && box.top < innerHeight - 80;
+    const box = garden.getBoundingClientRect();
+    return !document.hidden && garden.dataset['moving'] === undefined && box.bottom > 80 && box.top < innerHeight - 80;
   }
   const watch = new ResizeObserver(() => requestAnimationFrame(() => all.forEach((b) => b.moved())));
   watch.observe(home);
@@ -169,9 +173,11 @@ export function startButterflies(svg: SVGSVGElement, { most = 2, wings: color, f
     mouse = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY } : undefined;
     all.forEach((b) => b.near(e.clientX, e.clientY));
   };
+  const stirred = () => all.forEach((b) => b.stirred());
   addEventListener('pointermove', move, { passive: true });
   addEventListener('pointerdown', move, { passive: true });
-  return () => { watch.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerdown', move); all.forEach((b) => b.end()); };
+  garden.addEventListener('stir', stirred);
+  return () => { watch.disconnect(); garden.removeEventListener('stir', stirred); removeEventListener('pointermove', move); removeEventListener('pointerdown', move); all.forEach((b) => b.end()); };
 }
 
 /** Every line of text in the garden's part of the page. */

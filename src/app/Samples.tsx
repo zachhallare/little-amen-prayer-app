@@ -11,7 +11,11 @@ const WHEN: Record<string, [name: string, fits: (date: Date) => boolean]> = {
   today: ['On today', () => true],
   sunday: ['On a Sunday', (d) => d.getDay() === 0],
   first: ['On the 1st', (d) => d.getDate() === 1],
+  // With every day written and today finished, these show a garden of 6, 11 and 18 flowers, and the last one 31.
+  sixth: ['On the 6th', (d) => d.getDate() === 6],
+  eleventh: ['On the 11th', (d) => d.getDate() === 11],
   middle: ['On the 15th', (d) => d.getDate() === 15],
+  eighteenth: ['On the 18th', (d) => d.getDate() === 18],
   last: ['On the 31st', (d) => d.getDate() === 31],
 };
 

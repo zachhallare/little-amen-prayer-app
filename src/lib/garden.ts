@@ -216,70 +216,46 @@ export function growGrass(seed: string, from: number, to: number, ground: number
 /** Grass stays short on any screen. */
 export const grassHeight = (height: number) => Math.max(10, Math.min(24, height * 0.05));
 
-/** Where the month's flowers may stand. The left side is lower, because the words sit there. */
+/** Where the month's flowers may stand. */
 export interface Plot {
   w: number;
   ground: number;
-  topLeft: number;
-  topRight: number;
-  /** The words in the top left corner, as they really came out. No flower reaches them. */
-  words?: { right: number; bottom: number } | undefined;
+  /** As high as a flower may reach. */
+  top: number;
+  /** Where the words above them end, as they really came out. Any flower can pass under the words, so all of them stay below. */
+  words?: number | undefined;
 }
 export type DayPlant = Plant & { root: number };
+/** The month's garden, with the 1st at the left. A wide one is a loop, `length` pixels around, and comes to rest `rest` pixels along. */
+export interface Bed { plants: DayPlant[]; wide: boolean; length: number; rest: number; /** How far a leaning plant reaches from where it stands. */ reach: number }
 
-/** Steps of 9 across and 20 down through 31 columns and rows. Of all steps, these spread any run of days best, tried on every size. */
-const SPOTS_IN_MONTH = 31, ACROSS = 9, DOWN = 20, GAP = 8;
+/** Heights go down in steps of this part of the room, around and around, so tall always stands next to short but never in two plain rows. */
+const STEP = 0.44, BEGIN = 0.25;
+const GAP = 8, APART = 37 / 29, TALLEST = 8;
+const LEAN_SIN = Math.sin(Math.PI / 18);
 
-/** The largest a flower gets, when it is the first of its month. */
-const largest = ({ w, ground, topRight }: Plot) => Math.min(w * 0.42, (ground - topRight) * 0.8) * 0.24;
-/** The highest point at `x` that a flower may touch. It stays on its own side of the words however large it is. */
-function topAt(plot: Plot, x: number): number {
-  const { w, topLeft, topRight, words } = plot, top = topLeft + (topRight - topLeft) * (x / w);
-  return words && x - largest(plot) < words.right + GAP ? Math.max(top, words.bottom + GAP) : top;
-}
-/** How high and how low the middle of a flower of this size may stand at `x`. */
-function reach(plot: Plot, x: number, size: number): [high: number, low: number] {
-  const high = topAt(plot, x) + size;
-  return [high, Math.max(high, plot.ground - Math.max(size * 1.15, 14))];
-}
-/** How large the flowers are when this many share the room. */
-function sizeFor(count: number, plot: Plot): number {
-  const columns = 12, high = Array.from({ length: columns }, (_, i) => Math.max(20, plot.ground - topAt(plot, ((i + 0.5) / columns) * plot.w)));
-  return Math.min(largest(plot), 0.5 * Math.sqrt((plot.w * 0.84 * high.reduce((a, b) => a + b) / columns) / Math.max(1, count)));
-}
-
-/**
- * A spot for every date a month can have: how far across in pixels, and how far down between its highest and lowest (0 to 1).
- * They settle apart in the room there really is. Which days are finished plays no part, so a spot never changes hands.
- */
-function spotsOf(plot: Plot): { x: number; down: number }[] {
-  const { w } = plot, size = sizeFor(SPOTS_IN_MONTH, plot), edge = Math.max(w * 0.08, size * 1.2), apart = size * 2.3;
-  const spots = Array.from({ length: SPOTS_IN_MONTH }, (_, i) => {
-    const x = edge + (((i * ACROSS + 15) % SPOTS_IN_MONTH) + 0.5) / SPOTS_IN_MONTH * (w - edge * 2), [high, low] = reach(plot, x, size);
-    return { x, y: high + (low - high) * (((i * DOWN + 20) % SPOTS_IN_MONTH) + 0.5) / SPOTS_IN_MONTH };
+/** One plant for each day, in the order given. The first flowers are large. Once about 11 stand side by side, the garden grows wider instead. */
+export function plantMonth(days: string[], plot: Plot): Bed {
+  const { w, ground, words } = plot, top = Math.max(plot.top, words ? words + GAP : 0), room = ground - top, count = days.length;
+  const full = Math.min(w * 0.0745, room * 0.21, 48), largest = Math.min(full * 1.35, room * 0.3);
+  const fit = Math.round(w / (full * APART)), wide = count > fit;
+  const size = wide ? full : full + Math.max(0, largest - full) * (1 - Math.max(0, count - 1) / (fit - 1));
+  const edge = size * (wide ? 1.3 : 1.15), gap = wide ? size * APART : Math.min((w - edge * 2) / Math.max(1, count - 1), size * 2.6);
+  const from = wide ? edge : (w - gap * (count - 1)) / 2;
+  const high = Math.max(top, ground - size * TALLEST) + size, low = Math.max(high, ground - Math.max(size * 1.15, 14));
+  // Petals may touch a neighbour, but never hide it. All have the same room, so a new flower changes no older one.
+  const most = Math.hypot(gap, (low - high) * STEP) * 0.6, reach = size * 1.1 + (ground - high) * LEAN_SIN;
+  const plants = days.map((day, i) => {
+    const rand = seeded(day), x = from + i * gap, y = high + (low - high) * ((BEGIN + i * STEP) % 1), r = Math.min(size * (0.92 + rand() * 0.08), most), root = x + (rand() - 0.5) * size;
+    return { ...growPlant(rand, 'line', [root, ground], x, y, r, Math.max(70, size * 4)), root };
   });
-  for (let round = 0; round < 80; round++) {
-    for (const [i, a] of spots.entries()) for (const b of spots.slice(i + 1)) {
-      const dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 0.1, push = (apart - far) / far / 4;
-      if (push > 0) { a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
-    }
-    for (const p of spots) {
-      p.x = Math.max(edge, Math.min(w - edge, p.x));
-      const [high, low] = reach(plot, p.x, size);
-      p.y = Math.max(high, Math.min(low, p.y));
-    }
-  }
-  return spots.map(({ x, y }) => { const [high, low] = reach(plot, x, size); return { x, down: low > high ? (y - high) / (low - high) : 0 }; });
+  // Between the newest flower and the 1st is room enough that only one of them is in sight at the end, and that none shows on both sides.
+  const length = wide ? gap * (count - 1) + Math.max(size * 2.6, w + reach * 2 - gap * (count - 1)) : w;
+  return { plants, wide, length, rest: wide ? from + gap * (count - 1) - (w - edge) : 0, reach };
 }
 
-/** One plant for each day of a month. The flowers start large, and make room for each other as the month fills. */
-export function plantMonth(days: string[], plot: Plot): DayPlant[] {
-  const all = spotsOf(plot), size = sizeFor(days.length, plot);
-  const spots = days.map((day) => { const { x, down } = all[Number(day.slice(8)) - 1]!, [high, low] = reach(plot, x, size); return { x, y: high + (low - high) * down }; });
-  return days.map((day, k) => {
-    const { x, y } = spots[k]!, rand = seeded(day);
-    const near = Math.min(...spots.map((q, j) => (j === k ? Infinity : Math.hypot(q.x - x, q.y - y))));
-    const r = Math.min(size * (0.9 + rand() * 0.1), near * 0.56, (x - 1) / 1.1, (plot.w - x - 1) / 1.1), root = x + (rand() - 0.5) * size;
-    return { ...growPlant(rand, 'line', [root, plot.ground], x, y, r, Math.max(70, size * 4)), root };
-  });
+/** Grass for a garden that moves: the same stretch again and again, so it can go around without a seam. */
+export function loopGrass(seed: string, w: number, ground: number, tall: number): { tufts: Tuft[]; period: number } {
+  const gap = tall * 1.3, count = Math.ceil(w / gap / 2), period = count * gap;
+  return { period, tufts: Array.from({ length: Math.ceil((w + gap) / period) + 1 }, (_, i) => growGrass(seed, i * period - gap, i * period - gap + (count - 1.5) * gap, ground, tall)).flat() };
 }

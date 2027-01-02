@@ -28,7 +28,7 @@ export function YourWeek({ today, entries, feelings, onOpen }: Props) {
       <header className="hero">
         <Heading>Your week</Heading>
         <p className="rubric">{weekSpan(today)}</p>
-        <Meadow days={days} feelings={feelings} top={[0.5, 0.43]} butterflies />
+        <Meadow days={days} feelings={feelings} top={0.43} butterflies />
       </header>
       <div className="body">
         <ol className="lines">

@@ -4,9 +4,9 @@ import type { FeelingId } from '../lib/content';
 import { FLOWER_OF, growGrass, plantMonth, swayOf } from '../lib/garden';
 interface Props { days: FeelingId[]; seed: string; width?: number; height?: number; align?: string }
 const { days, seed, width = 480, height = 300, align = 'xMidYMax slice' } = Astro.props;
-const ground = height - 26, plot = { w: width, ground, topLeft: height * 0.24, topRight: height * 0.2 };
-// Made-up dates, because the place of a flower comes from its date. The tallest stand at the back.
-const plants = plantMonth(days.map((_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`), plot).map((p, i) => ({ feeling: days[i]!, p })).sort((a, b) => a.p.y - b.p.y);
+const ground = height - 26, plot = { w: width, ground, top: height * 0.2 };
+// Made-up dates, because the shape of a plant comes from its date. The tallest stand at the back.
+const plants = plantMonth(days.map((_, i) => `2027-01-${String(i + 1).padStart(2, '0')}`), plot).plants.map((p, i) => ({ feeling: days[i]!, p })).sort((a, b) => a.p.y - b.p.y);
 const grass = growGrass(seed, align.endsWith('slice') ? 0 : -width * 1.6, width, ground, 16);
 ---
 <svg class="garden meadow" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={align} aria-hidden="true">
