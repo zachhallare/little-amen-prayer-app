@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import type { Choice } from '../lib/backgrounds';
+import type { FlowerKind } from '../lib/garden';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { Ask } from './Ask';
+import { BackgroundPicker } from './Background';
 import { DriveControls } from './DriveCard';
 import { Icon } from './Icon';
 import { Heading } from './Journal';
@@ -9,6 +12,10 @@ import { ReminderForm, useReminder } from './Reminder';
 import type { Drive } from './useDrive';
 
 interface Props {
+  choice: Choice;
+  onChoose: (id: Choice) => void;
+  /** The one in the small pictures of the backgrounds. */
+  flower: FlowerKind;
   /** How many finished pages there are, and how many deleted ones. */
   pages: number;
   deleted: number;
@@ -18,7 +25,7 @@ interface Props {
   onToday: () => void;
 }
 
-export function Settings({ pages, deleted, drive, onTrash, onErase, onToday }: Props) {
+export function Settings({ choice, onChoose, flower, pages, deleted, drive, onTrash, onErase, onToday }: Props) {
   const reminder = useReminder();
   return (
     <main className="sheet lookback low settings">
@@ -28,6 +35,7 @@ export function Settings({ pages, deleted, drive, onTrash, onErase, onToday }: P
       </header>
       <div className="body">
         <DarkMode />
+        <div className="keep"><BackgroundPicker choice={choice} flower={flower} onChoose={onChoose} /></div>
         <section className="keep stack" aria-label="Daily reminder">
           <h2>Daily reminder</h2>
           {/* Its place is kept until the time is known, so nothing below jumps. */}

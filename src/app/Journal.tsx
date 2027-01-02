@@ -6,12 +6,13 @@ import { FLOWER_OF } from '../lib/garden';
 import { LINE_MAX, changeLine, clearOldTrash, db, getEntry, getJournal, prayerFor, putDraft, putEntry, restoreEntry, trashEntry, type Entry } from '../lib/db';
 import { gust } from '../lib/breeze';
 import { pastDay } from '../lib/past';
-import { sceneOf, type SceneId, type Scenes } from '../lib/scenes';
+import type { Background, Choice } from '../lib/backgrounds';
 import { canFillIn, gardenLine, gardenOn, type GardenState } from '../lib/streak';
 import { opened, prayersOf } from '../lib/order';
 import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { setTheme } from '../lib/theme';
+import { BackgroundPicker, lookUpChoice, useBackground, useBar } from './Background';
 import { FlowerIcon, Garden } from './Garden';
 import { DayCard, usePrayer, type Card } from './DayCard';
 import { DriveCard, DriveReturn } from './DriveCard';
@@ -20,7 +21,6 @@ import { Icon } from './Icon';
 import { GardenLine, Meadow } from './Meadow';
 import { Month } from './Month';
 import { Reminder } from './Reminder';
-import { ScenePicker, lookUpScenes, useScenes } from './Scene';
 import { Erased, Settings, type Leftover } from './Settings';
 import { Trash } from './Trash';
 import { Week } from './Week';
@@ -57,22 +57,22 @@ export function Journal() {
 
   const kept = useMemo(() => new Map(entries.filter((e) => e.status === 'saved').map((e) => [e.entry_date, e.feeling_id])), [entries]);
   const pages = useMemo(() => new Map(entries.filter((e) => e.status === 'saved').map((e) => [e.entry_date, e])), [entries]);
-  const { scenes, setScenes, choose } = useScenes(kept.size, !['loading', 'blocked', 'install'].includes(step));
+  const { choice, background, setChoice, choose } = useBackground();
+  useBar(step === 'write' || step === 'done' ? background : undefined);
 
   const openDay = useCallback(async (next: string) => {
     const today = toDay(new Date());
-    const [found, journal] = await Promise.all([getEntry(next), getJournal(today)]);
-    // Known before the page shows, so it never opens green and then changes.
-    const looks = await lookUpScenes(journal.entries.filter((e) => e.status === 'saved').length);
+    // The background is known before the page shows, so it never opens with one and then changes.
+    const [found, journal, chosen] = await Promise.all([getEntry(next), getJournal(today), lookUpChoice()]);
     openedOn.current = today;
-    setScenes(looks);
+    setChoice(chosen);
     setDay(next);
     setEntry(found);
     setEntries(journal.entries);
     setTrash(journal.trash);
     setCard(undefined);
     setStep(found?.status === 'saved' ? 'done' : 'write');
-  }, [setScenes]);
+  }, [setChoice]);
 
   useEffect(() => {
     void startOffline(() => calm.current());
@@ -234,18 +234,18 @@ export function Journal() {
       {step === 'loading' && <main className="sheet plain" aria-busy="true"><p className="small">Opening your journal</p></main>}
       {step === 'blocked' && <Blocked />}
       {step === 'install' && <Install onSkip={() => void openDay(day).catch(() => setStep('blocked'))} />}
-      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} about={kept.size ? gardenLine(garden, today) : undefined} missed={day === today && canFillIn(today, kept.keys())} feelings={feelings} onOpen={open} onPick={pick} day={day} entry={entry} deleted={trash.some((e) => e.entry_date === day)} onRestore={() => restore(day)} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
+      {step === 'write' && <Write key={day} background={background} drive={kept.size ? undefined : drive} week={strip} garden={garden} about={kept.size ? gardenLine(garden, today) : undefined} missed={day === today && canFillIn(today, kept.keys())} feelings={feelings} onOpen={open} onPick={pick} day={day} entry={entry} deleted={trash.some((e) => e.entry_date === day)} onRestore={() => restore(day)} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
       {step === 'pray' && entry && <Pray entry={entry} onBack={() => setStep('write')} onAmen={amen} />}
       {step === 'grow' && entry && <Growing entry={entry} today={today} garden={garden} first={kept.size === 1} feelings={feelings} next={showsWeek ? 'See your week' : "See today's page"} onNext={() => setStep(showsWeek ? 'week' : 'done')} />}
       {step === 'done' && entry && (
-        <Done key={entry.id} scenes={scenes} days={kept.size} onScene={choose} drive={drive} week={strip} entry={entry} past={entry.entry_date === today ? past : undefined} garden={garden} feelings={feelings}
+        <Done key={entry.id} background={background} choice={choice} onChoose={choose} drive={drive} week={strip} entry={entry} past={entry.entry_date === today ? past : undefined} garden={garden} feelings={feelings}
           missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onPick={pick} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
       )}
       {step === 'month' && <Month month={month} today={today} feelings={kept} marked={card?.day} onMonth={setMonth} onPick={pick} onOpen={open} onTrash={trash.length ? openTrash : undefined} />}
       {step === 'week' && <YourWeek today={today} entries={entries} feelings={kept} onOpen={open} />}
       {step === 'trash' && <Trash today={today} pages={trash} writing={new Set(entries.filter((e) => e.status === 'draft' && e.line_text.trim()).map((e) => e.entry_date))}
         month={kept.size ? month : undefined} flower={worn(-1)} onRestore={restore} onMonth={() => setStep('month')} onOpen={open} />}
-      {step === 'settings' && <Settings pages={kept.size} deleted={trash.length} drive={drive} onTrash={openTrash} onErase={erase} onToday={() => open(toDay(new Date()))} />}
+      {step === 'settings' && <Settings choice={choice} onChoose={choose} flower={worn(-1)} pages={kept.size} deleted={trash.length} drive={drive} onTrash={openTrash} onErase={erase} onToday={() => open(toDay(new Date()))} />}
       {card && pages.has(card.day) && (step === 'month' || step === 'write' || step === 'done') && (
         <DayCard key={step} card={card} today={today} pages={pages} month={step === 'month'} onTurn={(d) => { setCard({ day: d }); if (step === 'month') setMonth(monthOf(d)); }} onOpen={openFromCard} onClosed={() => setCard(undefined)} />
       )}
@@ -288,7 +288,7 @@ function Install({ onSkip }: { onSkip: () => void }) {
 
 type Feelings = Map<string, FeelingId | null>;
 
-function Write({ drive, day, week, garden, about, missed, feelings, entry, deleted, onPray, onOpen, onPick, onRestore }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; about: string | undefined; missed: boolean; feelings: Feelings; onOpen: (day: string) => void; onPick: (day: string) => void; entry: Entry | undefined; deleted: boolean; onPray: (e: Entry) => void; onRestore: () => Promise<void> }) {
+function Write({ background, drive, day, week, garden, about, missed, feelings, entry, deleted, onPray, onOpen, onPick, onRestore }: { background: Background; drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; about: string | undefined; missed: boolean; feelings: Feelings; onOpen: (day: string) => void; onPick: (day: string) => void; entry: Entry | undefined; deleted: boolean; onPray: (e: Entry) => void; onRestore: () => Promise<void> }) {
   const [feeling, setFeeling] = useState<FeelingId | null>(entry?.feeling_id ?? null);
   const [line, setLine] = useState(entry?.line_text ?? '');
   const [asked, setAsked] = useState(false);
@@ -339,10 +339,10 @@ function Write({ drive, day, week, garden, about, missed, feelings, entry, delet
 
   return (
     <main className="sheet writing" data-new={!garden.days.length}>
-      <header className="hero">
+      <header className="hero" data-sky={background}>
         <Heading>{longDay(day).replace(/ (\d+)$/, '\u00a0$1')}</Heading>
         {about && <p className="rubric"><GardenLine>{about}</GardenLine></p>}
-        <Meadow days={garden.days} feelings={feelings} sprout={{ day, feeling, grown }} glide="page" butterflies onPick={onPick} />
+        <Meadow days={garden.days} feelings={feelings} sprout={{ day, feeling, grown }} glide="page" butterflies onPick={onPick} background={background} />
       </header>
       <div className="body">
       {week}
@@ -486,11 +486,9 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
   );
 }
 
-function Done({ scenes, days, onScene, drive, entry, past, week, garden, feelings, missedYesterday, onOpen, onPick, onChanged, onEditing, onDelete }: { scenes: Scenes; days: number; onScene: (id: SceneId) => void; drive: Drive; entry: Entry; past: { when: string; entry: Entry } | undefined; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onPick: (day: string) => void; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void; onDelete: () => Promise<void> }) {
+function Done({ background, choice, onChoose, drive, entry, past, week, garden, feelings, missedYesterday, onOpen, onPick, onChanged, onEditing, onDelete }: { background: Background; choice: Choice; onChoose: (id: Choice) => void; drive: Drive; entry: Entry; past: { when: string; entry: Entry } | undefined; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onPick: (day: string) => void; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void; onDelete: () => Promise<void> }) {
   const today = toDay(new Date());
   const yesterday = shiftDay(today, -1);
-  const scene = scenes.chosen;
-  useEffect(() => (sceneOf(scene).painted ? tintBar() : undefined), [scene]);
   const words = useRef<HTMLDivElement>(null), edit = useRef<HTMLButtonElement>(null);
   const [mode, setMode] = useState<'read' | 'edit' | 'saved'>('read');
   const [failed, setFailed] = useState(false);
@@ -498,9 +496,9 @@ function Done({ scenes, days, onScene, drive, entry, past, week, garden, feeling
   const close = (next: 'read' | 'saved') => { flushSync(() => setMode(next)); edit.current?.focus(); };
   return (
     <main className="sheet finished" data-old={entry.entry_date <= shiftDay(today, -7)}>
-      <header className="hero" data-scene={scene}>
+      <header className="hero" data-sky={background}>
         <Heading>{fullDay(entry.entry_date, today)}</Heading>
-        <Garden seed={entry.entry_date} feeling={entry.feeling_id} grown={1} open={() => true} words={words} scene={scene} />
+        <Garden seed={entry.entry_date} feeling={entry.feeling_id} grown={1} open={() => true} words={words} background={background} />
         <div ref={words} className="words">
           {mode === 'edit' ? <EditLine entry={entry} onSaved={(e) => { onChanged(e); close('saved'); }} onClose={() => close('read')} /> : (
             <>
@@ -515,12 +513,12 @@ function Done({ scenes, days, onScene, drive, entry, past, week, garden, feeling
       {week}
       {past && <Past when={past.when} entry={past.entry} onOpen={onOpen} />}
       {entry.entry_date === today && (
-        <section className="scenes" aria-label="Your garden">
-          <figure className="plot" data-scene={scene}>
-            <div><Meadow days={garden.days} feelings={feelings} top={0.12} glide="card" scene={scene} onPick={onPick} /></div>
+        <section className="yours" aria-label="Your garden">
+          <figure className="plot" data-sky={background}>
+            <div><Meadow days={garden.days} feelings={feelings} top={0.12} glide="card" background={background} onPick={onPick} /></div>
             <figcaption><GardenLine>{gardenLine(garden, today)}</GardenLine></figcaption>
           </figure>
-          <ScenePicker scenes={scenes} days={days} flower={FLOWER_OF[entry.feeling_id!]} onChoose={onScene} />
+          <BackgroundPicker choice={choice} flower={FLOWER_OF[entry.feeling_id!]} onChoose={onChoose} />
         </section>
       )}
       <Prayed id={entry.prayer_id} />
@@ -545,14 +543,6 @@ function Prayed({ id }: { id: string | null }) {
       <p className="small">{prayer.source}</p>
     </section>
   );
-}
-
-/** The bar above an installed app takes the color of the sky, and gets its own color back afterwards. */
-function tintBar() {
-  const sky = getComputedStyle(document.querySelector('.hero')!).getPropertyValue('--green').trim();
-  const bars = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((bar) => [bar, bar.content] as const);
-  for (const [bar] of bars) bar.content = sky;
-  return () => { for (const [bar, was] of bars) bar.content = was; };
 }
 
 /** One line to look back on, on the page of today. */

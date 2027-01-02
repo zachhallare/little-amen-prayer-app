@@ -43,7 +43,11 @@ test('dark mode follows the device until the person chooses, and is remembered o
   await dark(page).getByRole('radio', { name: 'On' }).check();
   expect([await paper(page), await bar(page)]).toEqual([DARK, ['#183328']]);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
-  for (const path of ['/', '/talk/', '/privacy/', '/app/']) { await page.goto(path); expect([path, await paper(page), await bar(page)]).toEqual([path, DARK, ['#183328']]); }
+  for (const path of ['/', '/talk/', '/privacy/']) { await page.goto(path); expect([path, await paper(page), await bar(page)]).toEqual([path, DARK, ['#183328']]); }
+  // In the journal, the bar has the color of the sky above the garden. Settings is green.
+  await page.goto('/app/');
+  await expect.poll(() => bar(page)).toEqual(['#23384b']);
+  expect(await paper(page)).toBe(DARK);
   await settings(page);
   await expect(dark(page).getByRole('radio', { name: 'On' })).toBeChecked();
   await dark(page).getByRole('radio', { name: 'Same as device' }).check();

@@ -1,6 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "little-amen", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview"], "port": 4173 }
+    { "name": "little-amen", "runtimeExecutable": "npm", "runtimeArgs": ["run", "preview"], "port": 4173 },
+    { "name": "samples", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev"], "port": 4321 }
   ]
 }

@@ -1,9 +1,9 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { BUD, FLOWER_OF, LEAF, LEAF_VEIN, SEPAL, flower, grassHeight, growGrass, plantGarden, type FlowerKind, swayOf, type Plant, type Role } from '../lib/garden';
-import { flock, startButterflies } from '../lib/butterfly';
+import { startButterflies, textIn, type Area } from '../lib/butterfly';
 import type { FeelingId } from '../lib/content';
-import type { SceneId } from '../lib/scenes';
-import { Backdrop } from './Scene';
+import type { Background } from '../lib/backgrounds';
+import { Backdrop } from './Background';
 
 export const Flower = memo(function Flower({ kind }: { kind: FlowerKind }) {
   return <g className={`flower f-${kind}`}>{flower(kind).map((s, i) => <path key={i} d={s.d} className={s.c} />)}</g>;
@@ -71,12 +71,12 @@ interface Props {
   /** When given, the garden stands above this text, so no stem reaches the words. */
   words?: RefObject<HTMLElement | null>;
   /** Only a finished page has one. */
-  scene?: SceneId;
+  background?: Background;
 }
 
-interface Size { w: number; h: number; top: number; ground: number }
+interface Size { w: number; h: number; top: number; ground: number; lines: Area[] }
 
-export function Garden({ seed, feeling, grown, open, label, words, scene }: Props) {
+export function Garden({ seed, feeling, grown, open, label, words, background }: Props) {
   const ref = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState<Size>();
 
@@ -91,7 +91,7 @@ export function Garden({ seed, feeling, grown, open, label, words, scene }: Prop
       const heading = hero.querySelector('h1')?.getBoundingClientRect();
       const text = words?.current;
       const ground = text ? text.getBoundingClientRect().top - box.top + parseFloat(getComputedStyle(text).paddingTop) - 14 : box.height - groundLift(svg);
-      setSize({ w: box.width, h: box.height, top: text && heading ? heading.bottom - box.top : 0, ground });
+      setSize({ w: box.width, h: box.height, top: text && heading ? heading.bottom - box.top : 0, ground, lines: textIn(hero, box) });
     };
     const watch = new ResizeObserver(measure);
     measure();
@@ -121,13 +121,12 @@ export function Garden({ seed, feeling, grown, open, label, words, scene }: Prop
   }, [plants.length]);
   // Butterflies come only to a finished page, never while someone prays.
   const finished = Boolean(words) && plants.length > 0;
-  const wings = scene === 'blue' || scene === 'white' ? scene : undefined;
-  useEffect(() => (finished ? startButterflies(ref.current!, wings && flock(wings)) : undefined), [finished, wings]);
+  useEffect(() => (finished ? startButterflies(ref.current!) : undefined), [finished]);
   const up = ready ? grown : 0;
 
   return (
     <>
-    {scene && size && <Backdrop scene={scene} w={size.w} h={size.h} ground={size.ground} words={size.top} />}
+    {background && size && <Backdrop background={background} w={size.w} h={size.h} ground={size.ground} words={size.lines} />}
     <svg ref={ref} className="garden" {...(size && { viewBox: `0 0 ${size.w} ${size.h}` })} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}>
       {plants.map((p, i) => <g key={i} className={`wait-${i}`} data-sway={swayOf(p)}><Stem plant={p} up={up} /></g>)}
       {size && <Grass seed={seed} w={size.w} h={size.h} ground={size.ground} />}

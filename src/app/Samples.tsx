@@ -1,4 +1,5 @@
 /** Development only: shows made-up journals, kept apart from the real one. Open /app/?data=demo and use the lists at the top. */
+import { byClock, type Background } from '../lib/backgrounds';
 import { loadPrayers } from '../lib/content';
 import { toDay } from '../lib/dates';
 import { db } from '../lib/db';
@@ -19,16 +20,32 @@ const WHEN: Record<string, [name: string, fits: (date: Date) => boolean]> = {
   eighteenth: ['On the 18th', (d) => d.getDate() === 18],
   last: ['On the 31st', (d) => d.getDate() === 31],
 };
+/** The hour, and the background that "Time of day" must then bring. Snow and northern lights wait for a day that has them. */
+const HOUR: Record<string, [name: string, hour?: number, brings?: Background]> = {
+  now: ['Now'],
+  dawn: ['Morning', 7, 'dawn'],
+  sunny: ['Day', 12, 'sunny'],
+  dusk: ['Evening', 18, 'dusk'],
+  night: ['Night', 21, 'night'],
+  lights: ['Night with northern lights', 21, 'lights'],
+  snow: ['Day at Christmas', 12, 'snow'],
+};
 
 export async function showSamples(): Promise<void> {
   if (db.name !== 'little-amen-samples') throw new Error('Samples never go into the real journal');
   const query = new URLSearchParams(location.search);
   const pick = <T extends string>(name: string, from: readonly T[]) => from.find((v) => v === query.get(name)) ?? from[0]!;
-  const data = pick('data', SAMPLES), on = pick('on', Object.keys(WHEN)), page = pick('page', ['open', 'finished']);
+  const data = pick('data', SAMPLES), on = pick('on', Object.keys(WHEN)), page = pick('page', ['open', 'finished']), at = pick('at', Object.keys(HOUR));
 
-  // The clock moves ahead to the next day that fits, at the same hour.
-  const Real = Date, then = new Real();
-  while (!WHEN[on]![1](then)) then.setDate(then.getDate() + 1);
+  // The clock moves ahead to the next day that fits both lists. A day without snow or northern lights for years shows what it has.
+  const Real = Date, [, hour, brings] = HOUR[at]!;
+  const find = (fits: (date: Date) => boolean) => {
+    const date = new Real();
+    if (hour !== undefined) date.setHours(hour, 0, 0, 0);
+    for (let n = 0; n < 4000; n++, date.setDate(date.getDate() + 1)) if (WHEN[on]![1](date) && fits(date)) return date;
+    return undefined;
+  };
+  const then = find((date) => !brings || byClock(date) === brings) ?? find(() => true)!;
   const ahead = then.getTime() - Real.now();
   globalThis.Date = class extends Real {
     constructor(...when: []) { if (when.length) super(...when); else super(Real.now() + ahead); }
@@ -45,7 +62,7 @@ export async function showSamples(): Promise<void> {
 
   const bar = document.createElement('nav');
   bar.setAttribute('aria-label', 'Sample data');
-  bar.style.cssText = 'display:flex;justify-content:center;gap:4px;padding:4px;background:#ddd';
+  bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px;background:#ddd';
   const list = (name: string, now: string, all: [value: string, text: string][]) => {
     const el = document.createElement('select');
     el.setAttribute('aria-label', name);
@@ -57,5 +74,6 @@ export async function showSamples(): Promise<void> {
   list('data', data, SAMPLES.map((s) => [s, PAGES[s]]));
   list('on', on, Object.entries(WHEN).map(([id, [text]]) => [id, text]));
   list('page', page, [['open', 'Today is open'], ['finished', 'Today is finished']]);
+  list('at', at, Object.entries(HOUR).map(([id, [text]]) => [id, text]));
   document.body.prepend(bar);
 }

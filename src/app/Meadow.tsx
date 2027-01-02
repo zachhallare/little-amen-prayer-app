@@ -1,11 +1,11 @@
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { flock, startButterflies, textIn } from '../lib/butterfly';
+import { startButterflies, textIn, type Area } from '../lib/butterfly';
 import type { FeelingId } from '../lib/content';
 import { FLOWER_OF, grassHeight, growGrass, loopGrass, plantMonth, type Bed, type DayPlant, type Plot, type Tuft } from '../lib/garden';
 import { startGlide, type Glide } from '../lib/glide';
-import type { SceneId } from '../lib/scenes';
+import type { Background } from '../lib/backgrounds';
 import { Head, Stem, groundLift } from './Garden';
-import { Backdrop } from './Scene';
+import { Backdrop } from './Background';
 
 interface Props {
   /** The finished days that stand here, from one month or one week. */
@@ -23,12 +23,12 @@ interface Props {
   butterflies?: boolean;
   /** Someone tapped the flower of this finished day. */
   onPick?: (day: string) => void;
-  /** Only the garden card has one. A scene about butterflies brings them along. */
-  scene?: SceneId;
+  /** What stands still behind the garden while it moves. Left out, the page is plain green. */
+  background?: Background;
   /** Something drawn in front of the flowers, where they really stand. */
   children?: (bed: Bed, plot: Plot, h: number) => ReactNode;
 }
-interface Size { w: number; h: number; lift: number; words: number | undefined }
+interface Size { w: number; h: number; lift: number; words: number | undefined; lines: Area[] }
 
 const NO_DAYS: string[] = [];
 
@@ -36,7 +36,7 @@ const NO_DAYS: string[] = [];
  * The garden of days: one plant for each finished day, by date. Each plant is a drawing of its own, so the garden can move
  * without being drawn again. A month that does not fit is wider than the screen, and then it can be dragged.
  */
-export function Meadow({ days, feelings, sprout, className = '', ground, top = 0.4, glide, butterflies = false, onPick, scene, children }: Props) {
+export function Meadow({ days, feelings, sprout, className = '', ground, top = 0.4, glide, butterflies = false, onPick, background, children }: Props) {
   const ref = useRef<HTMLDivElement>(null), motion = useRef<Glide>(null), picked = useRef(onPick);
   useEffect(() => { picked.current = onPick; });
   const [size, setSize] = useState<Size>();
@@ -48,7 +48,7 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
       if (!b.width) return;
       // As the words really came out, so no flower covers one, in any size of text.
       const lines = textIn(home, b);
-      const now: Size = { w: b.width, h: b.height, lift: groundLift(garden), words: lines.length ? Math.max(...lines.map((l) => l.bottom)) : undefined };
+      const now: Size = { w: b.width, h: b.height, lift: groundLift(garden), words: lines.length ? Math.max(...lines.map((l) => l.bottom)) : undefined, lines };
       setSize((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now));
     };
     measure();
@@ -58,9 +58,8 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
     return () => watch.disconnect();
   }, [count]);
 
-  const wings = scene === 'blue' || scene === 'white' ? scene : undefined;
-  const visited = (butterflies || Boolean(wings)) && days.some((d) => d !== sprout?.day);
-  useEffect(() => (visited ? startButterflies(ref.current!, wings && flock(wings)) : undefined), [visited, wings]);
+  const visited = butterflies && days.some((d) => d !== sprout?.day);
+  useEffect(() => (visited ? startButterflies(ref.current!) : undefined), [visited]);
 
   const fresh = sprout?.day;
   const plot = useMemo<Plot | undefined>(() => size && { w: size.w, ground: ground ? size.h * ground : size.h - size.lift, top: size.h * top, words: size.words }, [size, ground, top]);
@@ -81,7 +80,7 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
 
   return (
     <>
-    {scene && size && plot && <Backdrop scene={scene} w={size.w} h={size.h} ground={plot.ground} />}
+    {background && size && plot && <Backdrop background={background} w={size.w} h={size.h} ground={plot.ground} words={size.lines} />}
     <div ref={ref} className={`garden meadow ${className}`} aria-hidden="true" data-wide={wide || undefined} data-pick={Boolean(onPick) || undefined}>
       {bed && plot && plants.map(({ day, plant }) => (day === fresh
         ? <Day key={day} day={day} plant={plant} reach={bed.reach} ground={plot.ground} feeling={sprout!.feeling} grown={sprout!.grown} open={sprout!.open ?? false} fresh />

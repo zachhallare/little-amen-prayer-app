@@ -222,9 +222,9 @@ summary::-webkit-details-marker { display: none; }
 .f-chamomile { --a: #fffaf0; --b: #eee5d0; --c: #eab03c; --l: #cfc3a6; }
 .f-marigold { --a: #f6b23c; --b: #e58a22; --c: #a8530f; --l: #a8530f; }
 .f-poppy { --a: #f0643c; --b: #d64a27; --c: #1b1512; --l: #8e2711; }
-.f-iris { --a: #7f9cf5; --b: #4f6fdd; --c: #f7cf5e; --l: #2b429c; }
-.f-forgetmenot { --a: #9cc3ee; --b: #7eabdf; --c: #f4cf5a; --l: #4f79ad; }
-.f-violet { --a: #b9a2ea; --b: #8f76c9; --c: #f4cf5a; --l: #4d3a80; }
+.f-iris { --a: #cb8ffa; --b: #8d4ce2; --c: #f7cf5e; --l: #43208c; }
+.f-forgetmenot { --a: #e4f0fd; --b: #cfe2fa; --c: #f4cf5a; --l: #4f79ad; }
+.f-violet { --a: #f0dffc; --b: #dca4f0; --c: #f4cf5a; --l: #6a3a9a; }
 .f-daffodil { --a: #fde68a; --b: #f5d454; --c: #ee8a2a; --l: #b45f17; }
 .f-tulip { --a: #fadae0; --b: #f0b6c3; --c: #dc90a4; --l: #c9798f; }
 .f-thistle { --a: #e07fbc; --b: #b8478f; --c: #86ad78; --l: #3f6647; }
@@ -238,8 +238,6 @@ summary::-webkit-details-marker { display: none; }
 .butterfly .wing { fill: #fff4da; } .butterfly .tip { fill: #ee8a2a; }
 .butterfly .vein { fill: none; stroke: #b89b6c; stroke-width: 0.9; stroke-linecap: round; }
 .butterfly .torso path { fill: #4a3526; } .butterfly .torso .feeler { fill: none; stroke: #d9c9a8; stroke-width: 0.9; stroke-linecap: round; }
-.butterfly.blue .wing { fill: #6aa5f2; } .butterfly.blue .tip { fill: #1f4fa3; } .butterfly.blue .vein { stroke: #2f66bd; }
-.butterfly.white .wing { fill: #fffdf6; } .butterfly.white .tip { fill: #b9c4b4; } .butterfly.white .vein { stroke: #c9cdbd; }
 .kind-1 .wing { fill: #b7dcf2; } .kind-1 .tip { fill: #3f79b5; } .kind-1 .vein { stroke: #6fa0c6; }
 
 /* The garden of days: one flower for each finished day of the month. Each is a drawing of its own, so a wide garden moves without being drawn again. */
@@ -254,32 +252,48 @@ summary::-webkit-details-marker { display: none; }
 .meadow .fresh .bloom { transition-delay: 700ms; }
 .meadow .grass path { transition: fill 1100ms var(--out); }
 .aside { display: grid; gap: 0.25rem; }
-/* Garden scenes. Each paints its own sky, hills and grass, the same in light and dark mode. The flowers stand in front of --green to
-   --sky-4, so those stay dark enough for every petal. --sky-5 and --sky-6 are a thin glow, lower than any flower. A test checks it. */
-[data-scene='dawn'] { --green: #1f3c46; --sky-2: #29454c; --sky-3: #3b4346; --sky-4: #573b38; --sky-5: #b9704f; --sky-6: #e3a878; --far-hill: #3a5f58; --near-hill: #2f5249; --grass: #2c5846; --grass-far: #45745a; --green-low: #234a3b; }
-[data-scene='dusk'] { --green: #18273f; --sky-2: #22304a; --sky-3: #3b3040; --sky-4: #5c2f2f; --sky-5: #b04c2c; --sky-6: #e58b3a; --far-hill: #243c3c; --near-hill: #1c3233; --grass: #214339; --grass-far: #345c4b; --green-low: #1a372f; }
-[data-scene='rain'] { --green: #22353b; --sky-2: #293e44; --sky-3: #30474d; --sky-4: #32484e; --sky-5: #466168; --sky-6: #557278; --far-hill: #34534f; --near-hill: #2a4843; --grass: #275243; --grass-far: #3c6c58; --green-low: #1f4437; }
-[data-scene='night'] { --green: #0f1b32; --sky-2: #14233d; --sky-3: #1a2c49; --sky-4: #203654; --sky-5: #294462; --sky-6: #34526e; --far-hill: #1b3541; --near-hill: #152c35; --grass: #1a3b39; --grass-far: #2a5350; --green-low: #14302f; }
+/* Backgrounds. Each paints its own sky, hills and grass, the same in light and dark mode. The flowers stand in front of --green to
+   --sky-4, and of the clouds and the northern lights, so all of those stay dark enough for every petal. --sky-5, --sky-6 and the
+   hills can be bright, because they are lower than any flower. A test checks it.
+   Sunny is the one light sky. Its words are whiter, and its leaves deeper. */
+[data-sky='dawn'] { --green: #1f3c46; --sky-2: #29454c; --sky-3: #3b4346; --sky-4: #573b38; --sky-5: #b9704f; --sky-6: #e3a878; --far-hill: #3a5f58; --near-hill: #2f5249; --grass: #2c5846; --grass-far: #45745a; --green-low: #234a3b; }
+[data-sky='sunny'] { --green: #266daf; --sky-2: #2a73b2; --sky-3: #2d78b6; --sky-4: #4d96d0; --sky-5: #f0c283; --sky-6: #fde2a0; --far-hill: #6aa866; --near-hill: #4f8f57; --grass: #29573b; --grass-far: #5fa264; --green-low: #204932; --cloud: #4f97d3; --cloud-low: #73b3e2; --on-green: #fffdf6; --on-green-soft: #fffdf6; }
+[data-sky='dusk'] { --green: #18273f; --sky-2: #22304a; --sky-3: #3b3040; --sky-4: #5c2f2f; --sky-5: #b04c2c; --sky-6: #e58b3a; --far-hill: #243c3c; --near-hill: #1c3233; --grass: #214339; --grass-far: #345c4b; --green-low: #1a372f; }
+[data-sky='snow'] { --green: #23384b; --sky-2: #283e52; --sky-3: #2c4357; --sky-4: #30465a; --sky-5: #6d8494; --sky-6: #a7b9c4; --far-hill: #cfdbe1; --near-hill: #e9f0f2; --grass: #25484a; --grass-far: #a9c3c6; --green-low: #1e3c3f; }
+[data-sky='night'] { --green: #0f1b32; --sky-2: #14233d; --sky-3: #1a2c49; --sky-4: #203654; --sky-5: #294462; --sky-6: #34526e; --far-hill: #1b3541; --near-hill: #152c35; --grass: #1a3b39; --grass-far: #2a5350; --green-low: #14302f; }
+[data-sky='lights'] { --green: #0c182c; --sky-2: #0f1f35; --sky-3: #12263d; --sky-4: #163047; --sky-5: #1d4553; --sky-6: #286061; --far-hill: #163039; --near-hill: #11262e; --grass: #183a37; --grass-far: #28534c; --green-low: #122e2b; --veil: #174c44; --rim: #4fae8d; }
+:is([data-sky='sunny'] .garden, .view[data-sky='sunny']) { --stem: #2b6440; --leaf: #2d6a42; } [data-sky='sunny'] .vein { stroke: #17452b; }
 .sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 500ms var(--out); }
 @starting-style { .sky { opacity: 0; } }
 .hero > .sky { position: absolute; z-index: 0; }
 .s2 { fill: var(--sky-2); } .s3 { fill: var(--sky-3); } .s4 { fill: var(--sky-4); } .s5 { fill: var(--sky-5); } .s6 { fill: var(--sky-6); }
-.far-hill { fill: var(--far-hill); } .near-hill { fill: var(--near-hill); } .lawn { fill: var(--grass); }
+.far-hill { fill: var(--far-hill); } .near-hill { fill: var(--near-hill); } .lawn { fill: var(--grass); } .air { fill: var(--green); }
 .stars { fill: #f2ead6; }
 .glimmer-0 { animation: glimmer 5s ease-in-out infinite alternate; } .glimmer-1 { animation: glimmer 7s -3s ease-in-out infinite alternate; } .glimmer-2 { animation: glimmer 9s -6s ease-in-out infinite alternate; }
 @keyframes glimmer { to { opacity: 0.35; } }
-/* It starts one step higher and falls by one step, where the drawing is the same again. The step is RAIN_STEP in scenes.ts. */
-.rain path { fill: none; stroke: #a9c4ca; stroke-linecap: round; }
-.rain.far path { stroke-width: 1; opacity: 0.4; } .rain.near path { stroke-width: 1.5; opacity: 0.55; }
-svg.rain { inset: -320px 0 auto; height: auto; will-change: transform; animation: rain 1000ms linear infinite; }
-svg.rain.far { animation-duration: 1600ms; }
-@keyframes rain { to { transform: translateY(320px); } }
+/* Each row starts one period to the left and drifts right by one, where the drawing is the same again. */
+.clouds path, .cloud { fill: var(--cloud); } .clouds.low path, .cloud.low { fill: var(--cloud-low); }
+svg.clouds { inset: auto; left: 0; max-width: none; animation: drift linear infinite; }
+@keyframes drift { from { transform: translateX(var(--by)); } }
+/* Snow starts one step higher and falls by one. The step is SNOW_STEP in backgrounds.ts. The wind moves the whole layer. */
+.snow path, .flakes { fill: none; stroke: #eef3f4; stroke-linecap: round; }
+.snow { position: absolute; left: 0; max-width: none; animation: snow 14s linear infinite; }
+.wind-0 { opacity: 0.5; animation: wind 9s ease-in-out infinite alternate; } .wind-1 { opacity: 0.75; animation: wind 6.5s -3s ease-in-out infinite alternate; }
+.wind-0 .snow { animation-duration: 24s; }
+@keyframes snow { to { transform: translateY(320px); } }
+@keyframes wind { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+/* Northern lights: two curtains that sway slowly and brighten in turn. */
+.fold { fill: var(--veil); opacity: 0.42; } .rim { fill: none; stroke: var(--rim); stroke-width: 1.5; stroke-linejoin: round; opacity: 0.7; }
+svg[class*='veil'] { inset: 0 auto auto; max-width: none; transform-origin: 50% 90%; animation: veil 17s ease-in-out infinite alternate; }
+svg.veil-0 { animation-duration: 23s; animation-delay: -9s; }
+@keyframes veil { from { transform: translateX(-2.5%) skewX(-1.5deg) scaleY(0.95); opacity: 0.65; } to { transform: translateX(2.5%) skewX(1.5deg) scaleY(1.04); } }
 .plot { margin: 0; border-radius: 1.25rem; overflow: hidden; background: var(--green); color: var(--on-green); }
 .plot > div { position: relative; height: 13rem; overflow: hidden; }
-.plot figcaption { padding: 0.875rem 1.25rem 1rem; background: var(--green-low); font: 400 1.25rem/1.2 var(--display); }
+/* One pixel over the grass, so the sky never shows between them. */
+.plot figcaption { position: relative; margin-top: -1px; padding: 0.875rem 1.25rem 1rem; background: var(--green-low); font: 400 1.25rem/1.2 var(--display); }
 
-/* Choosing a scene: small pictures of it, and a closed bud for the one to come */
-.scenes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+/* Choosing a background: small pictures of each */
+.yours { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 .views { min-width: 0; margin: 0; padding: 0; border: 0; }
 .views legend { padding: 0; margin-bottom: 0.875rem; font: 400 1.5rem/1.2 var(--display); }
 .views div { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(4.5rem, 100%), 1fr)); gap: 1rem 0.625rem; }
@@ -291,9 +305,6 @@ svg.rain.far { animation-duration: 1600ms; }
 .views input:checked ~ .view { outline-color: var(--rose); }
 .views input:checked ~ span { font-weight: 700; color: var(--rose); }
 .views input:focus-visible ~ span { outline: 2px solid var(--rose); outline-offset: 3px; border-radius: 0.125rem; }
-.views em { display: block; color: var(--soft); font: 500 0.8125rem/1.3 var(--sans); }
-.coming { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem; color: var(--soft); font: 400 0.9375rem/1.5 var(--sans); }
-.coming .flower-icon { width: 2rem; height: 2rem; padding: 0.25rem; border-radius: 50%; background: var(--green); }
 
 /* On phones the garden needs room under the date. */
 @media (max-width: 59.99rem) { .writing .hero { min-height: 25rem; padding-bottom: 12rem; } .writing[data-new='true'] .hero { min-height: 20rem; } }
