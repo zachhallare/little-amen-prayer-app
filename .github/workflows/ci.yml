@@ -17,11 +17,27 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run check
       - run: npm test
+  # Each row is a job of its own, so one that fails never keeps the others from running.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: chrome, run: npm run test:e2e -- --project=chrome }
+          - { name: webkit, run: npm run test:e2e -- --project=webkit }
+          # On its own, because it measures time and the other tests keep every core busy.
+          - { name: speed, run: npm run test:speed }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium webkit
-      # On its own, because it measures time and the other tests keep every core busy.
-      - run: npm run test:speed
-      - run: npm run test:e2e
+      - run: ${{ matrix.run }}
   secrets:
     runs-on: ubuntu-latest
     steps:
