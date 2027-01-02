@@ -35,8 +35,8 @@ As of January 2, 2027, the app is online for testing. It has not launched.
 - **Online since January 2, 2027:** the monthly garden, where a missed day removes no flower.
 - **Online since January 2, 2027, too:** the wide garden, on the opening page, after "Amen" and on the garden card, then the card for each day and the prayer on finished pages.
 - **Online since January 2, 2027, as well:** the Our Father in every day's prayers.
-- **Online since January 2, 2027, and the newest:** the six backgrounds and "Time of day". They replace the garden scenes that unlocked by days of prayer. Dawn, Dusk or Starry night stays for anyone who had chosen it, and every other choice becomes "Time of day".
-- **Built on January 2, 2027:** rain, the rainbow, bees and the count of visitors. They are not online until they are pushed.
+- **Also online since January 2, 2027:** the six backgrounds and "Time of day". They replace the garden scenes that unlocked by days of prayer. Dawn, Dusk or Starry night stays for anyone who had chosen it, and every other choice becomes "Time of day".
+- **Online since January 2, 2027, and the newest:** rain, the rainbow, bees and the count of visitors.
 - **Speed test:** it failed on GitHub until January 2, 2027, because it counted the first drawing of the opening page as the month's. It now waits for that and passes there: the month opens in 86 ms in Safari's engine, and the limit is 500.
 - **Next, in this order:** sharing the month as a video or picture, final checks, and tests on an Android phone. The iPhone checks must be done before a public launch.
 - **Checked by hand:** signing in and saving with a real Google account on a computer, then bringing the journal back on an Android phone. The automatic tests use a stand-in for Google.
