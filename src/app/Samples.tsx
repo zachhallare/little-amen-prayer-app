@@ -1,4 +1,5 @@
 /** Development only: shows made-up journals, kept apart from the real one. Open /app/?data=demo and use the lists at the top. */
+import { loadPrayers } from '../lib/content';
 import { toDay } from '../lib/dates';
 import { db } from '../lib/db';
 import { SAMPLES, sample, type Sample } from '../../tests/samples';
@@ -35,7 +36,12 @@ export async function showSamples(): Promise<void> {
   } as DateConstructor;
 
   await db.entries.clear();
-  await db.entries.bulkPut(sample(data, toDay(new Date()), page === 'finished'));
+  // Each page gets a prayer for its feeling. Every seventh has none, like a page from before prayers were kept.
+  const prayers = await loadPrayers();
+  await db.entries.bulkPut(sample(data, toDay(new Date()), page === 'finished').map((e, n) => {
+    const fits = prayers.filter((p) => p.feeling_id === e.feeling_id);
+    return { ...e, prayer_id: n % 7 === 6 ? null : fits[(n * 7) % fits.length]!.id };
+  }));
 
   const bar = document.createElement('nav');
   bar.setAttribute('aria-label', 'Sample data');

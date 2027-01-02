@@ -21,6 +21,8 @@ interface Props {
   /** The name of the place, for a garden that glides to the newest flower when it is first seen. Without it, it is there at once. */
   glide?: string;
   butterflies?: boolean;
+  /** Someone tapped the flower of this finished day. */
+  onPick?: (day: string) => void;
   /** Only the garden card has one. A scene about butterflies brings them along. */
   scene?: SceneId;
   /** Something drawn in front of the flowers, where they really stand. */
@@ -34,8 +36,9 @@ const NO_DAYS: string[] = [];
  * The garden of days: one plant for each finished day, by date. Each plant is a drawing of its own, so the garden can move
  * without being drawn again. A month that does not fit is wider than the screen, and then it can be dragged.
  */
-export function Meadow({ days, feelings, sprout, className = '', ground, top = 0.4, glide, butterflies = false, scene, children }: Props) {
-  const ref = useRef<HTMLDivElement>(null), motion = useRef<Glide>(null);
+export function Meadow({ days, feelings, sprout, className = '', ground, top = 0.4, glide, butterflies = false, onPick, scene, children }: Props) {
+  const ref = useRef<HTMLDivElement>(null), motion = useRef<Glide>(null), picked = useRef(onPick);
+  useEffect(() => { picked.current = onPick; });
   const [size, setSize] = useState<Size>();
   const count = days.length;
   useLayoutEffect(() => {
@@ -71,7 +74,7 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
   const grass = useMemo(() => plot && (wide ? loopGrass('meadow', plot.w, plot.ground, tall) : { tufts: growGrass('meadow', 0, plot.w, plot.ground, tall), period: 0 }), [plot, tall, wide]);
 
   useLayoutEffect(() => {
-    motion.current = startGlide(ref.current!, glide);
+    motion.current = startGlide(ref.current!, glide, (day) => picked.current?.(day));
     return () => motion.current?.end();
   }, [glide]);
   useLayoutEffect(() => { if (bed && plot) motion.current?.lay(bed, plot.w, grass?.period || 1); }, [bed, plot, grass, glide]);
@@ -79,7 +82,7 @@ export function Meadow({ days, feelings, sprout, className = '', ground, top = 0
   return (
     <>
     {scene && size && plot && <Backdrop scene={scene} w={size.w} h={size.h} ground={plot.ground} />}
-    <div ref={ref} className={`garden meadow ${className}`} aria-hidden="true" data-wide={wide || undefined}>
+    <div ref={ref} className={`garden meadow ${className}`} aria-hidden="true" data-wide={wide || undefined} data-pick={Boolean(onPick) || undefined}>
       {bed && plot && plants.map(({ day, plant }) => (day === fresh
         ? <Day key={day} day={day} plant={plant} reach={bed.reach} ground={plot.ground} feeling={sprout!.feeling} grown={sprout!.grown} open={sprout!.open ?? false} fresh />
         : <Day key={day} day={day} plant={plant} reach={bed.reach} ground={plot.ground} feeling={feelings.get(day) ?? null} grown={1} open />))}

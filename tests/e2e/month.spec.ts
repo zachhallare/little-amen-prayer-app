@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { HARD_LINES, sample } from '../samples';
-import { open, stored } from './fill';
+import { open, openDay, stored } from './fill';
 
 test.beforeEach(({ page }) => { page.on('pageerror', (e) => { throw e; }); });
 
@@ -19,7 +19,7 @@ test('shows a flower for each finished day, opens it, and comes back to the same
   await page.getByRole('button', { name: 'Earlier month' }).click();
   await expect(month(page)).toHaveText('November 2026');
   await expect(flowers(page)).toHaveCount(pages.filter((e) => e.entry_date.startsWith('2026-11')).length);
-  await page.getByRole('button', { name: /^Thursday, November 5, / }).click();
+  await openDay(page, /^Thursday, November 5, /);
   await expect(page.getByRole('heading', { name: 'Thursday, November 5' })).toBeVisible();
   await expect(page.locator('.kept')).toHaveText(pages.find((e) => e.entry_date === '2026-11-05')!.line_text);
   await expect(page.locator('.week')).toHaveCount(0);
@@ -48,10 +48,21 @@ test('holds together with text at twice its size', async ({ page }) => {
   expect(await twice()).toBeLessThanOrEqual(0);
   const name = (await month(page).boundingBox())!, arrow = (await page.getByRole('button', { name: 'Earlier month' }).boundingBox())!;
   expect(arrow.y >= name.y + name.height || arrow.x >= name.x + name.width, 'the arrows are clear of the month').toBe(true);
-  await page.getByRole('button', { name: /^Wednesday, December 23, / }).click();
+  await openDay(page, /^Wednesday, December 23, /);
   await page.getByRole('button', { name: 'Edit' }).click();
   const card = (await page.locator('.edit .line').boundingBox())!;
   expect(card.x + card.width).toBeLessThanOrEqual(390);
+});
+
+test('the day numbers stay apart with text at twice its size on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, sample('demo', TODAY));
+  await seeMonth(page);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const gaps = await page.locator('.bloomed strong').evaluateAll((all) => all.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); })
+    .flatMap((box, i, boxes) => { const next = boxes[i + 1]; return next && Math.abs(next.top - box.top) < 2 ? [next.left - box.right] : []; }));
+  expect(gaps.length).toBeGreaterThan(20);
+  expect(Math.min(...gaps)).toBeGreaterThan(4);
 });
 
 test('a half-written page is not a flower yet', async ({ page }) => {
@@ -95,6 +106,8 @@ test('jumps between years, and says the year on an older page', async ({ page })
   await expect(month(page)).toHaveText('December 2020');
   while (await flowers(page).count() === 0) await page.getByRole('button', { name: 'Earlier month' }).click();
   await page.locator('.month li button').click();
+  await expect(page.locator('#card-day')).toHaveText(/, 2020$/);
+  await page.getByRole('button', { name: 'Open this page' }).click();
   await expect(page.locator('h1')).toHaveText(/, 2020$/);
   await page.getByRole('button', { name: "Open today's page" }).click();
   await expect(page.locator('h1')).toHaveText(/^Thursday, December\s31$/);
@@ -103,7 +116,7 @@ test('jumps between years, and says the year on an older page', async ({ page })
 test('changes a line and nothing else, and it stays changed', async ({ page }) => {
   await open(page, sample('demo', TODAY));
   await seeMonth(page);
-  await page.getByRole('button', { name: /^Wednesday, December 23, / }).click();
+  await openDay(page, /^Wednesday, December 23, /);
   const before = await stored(page);
   await page.getByRole('button', { name: 'Edit' }).click();
   const box = page.getByLabel('Change your line');
@@ -174,14 +187,14 @@ test('looking back works offline, and nothing is sent', async ({ page, context, 
   const sent: string[] = [];
   page.on('request', (r) => sent.push(`${r.method()} ${r.url()} ${r.postData() ?? ''}`));
   await seeMonth(page);
-  await page.getByRole('button', { name: /^Wednesday, December 23, / }).click();
+  await openDay(page, /^Wednesday, December 23, /);
   await page.getByRole('button', { name: 'Edit' }).click();
   await page.getByLabel('Change your line').fill('Written on a plane');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('.kept')).toHaveText('Written on a plane');
   if (canReload) await page.reload();
   await seeMonth(page);
-  await page.getByRole('button', { name: /^Wednesday, December 23, / }).click();
+  await openDay(page, /^Wednesday, December 23, /);
   await expect(page.locator('.kept')).toHaveText('Written on a plane');
   expect(sent.filter((r) => !r.startsWith('GET http://localhost') || r.includes('plane'))).toEqual([]);
 });
@@ -207,6 +220,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Later month' }).click();
       for (let n = 0; n < HARD_LINES.length; n++) {
         await page.locator('.month li button[aria-label*="December"]').nth(HARD_LINES.length - 1 - n).click();
+        await expect(page.locator('.pane[data-at="0"] .wrote')).toHaveText(HARD_LINES[n]!);
+        await page.getByRole('button', { name: 'Open this page' }).click();
         await expect(page.locator('.kept')).toHaveText(HARD_LINES[n]!);
         await page.getByRole('button', { name: 'Edit' }).click();
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

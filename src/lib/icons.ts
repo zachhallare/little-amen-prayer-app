@@ -17,5 +17,7 @@ export const LINES = {
   dots: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
   mail: 'M6 5.5h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM4.5 7l7.5 6l7.5-6',
   back: 'M14.5 5.5L8 12l6.5 6.5',
+  next: 'M9.5 5.5L16 12l-6.5 6.5',
+  close: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
 };
 export type IconName = keyof typeof LINES;

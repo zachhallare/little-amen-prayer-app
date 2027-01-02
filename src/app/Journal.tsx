@@ -12,6 +12,7 @@ import { hasWeek } from '../lib/week';
 import { askToKeepStorage, isIos, isStandalone } from '../lib/device';
 import { setTheme } from '../lib/theme';
 import { FlowerIcon, Garden } from './Garden';
+import { DayCard, usePrayer, type Card } from './DayCard';
 import { DriveCard, DriveReturn } from './DriveCard';
 import { Growing } from './Growing';
 import { Icon } from './Icon';
@@ -27,6 +28,9 @@ import { report } from './errors';
 import { startOffline } from './offline';
 import { useDrive, type Drive } from './useDrive';
 
+/** What the browser remembers about a page, so its Back button and the phone's lead to the card that the page was opened from. */
+interface Spot { card?: { day: string; on: string; month: string | undefined }; page?: string; month?: boolean }
+
 type Step = 'loading' | 'blocked' | 'install' | 'write' | 'pray' | 'grow' | 'done' | 'month' | 'week' | 'trash' | 'settings' | 'erased';
 
 // Read once at the start, because the address is tidied straight after signing in.
@@ -39,6 +43,7 @@ export function Journal() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [trash, setTrash] = useState<Entry[]>([]);
   const [month, setMonth] = useState(() => monthOf(day));
+  const [card, setCard] = useState<Card>();
   /** Whether someone is changing the line of the open page. */
   const [editing, setEditing] = useState(false);
   /** The date when this page was opened. */
@@ -47,9 +52,10 @@ export function Journal() {
   const tabs = useRef<BroadcastChannel>(undefined);
   /** Whether the page could start over without anyone noticing: today's page is finished, and nothing on it is open. */
   const calm = useRef<() => boolean>(() => false);
-  useEffect(() => { calm.current = () => step === 'done' && !editing && day === toDay(new Date()) && !document.querySelector('details[open]'); }, [step, editing, day]);
+  useEffect(() => { calm.current = () => step === 'done' && !editing && !card && day === toDay(new Date()) && !document.querySelector('details[open]'); }, [step, editing, card, day]);
 
   const kept = useMemo(() => new Map(entries.filter((e) => e.status === 'saved').map((e) => [e.entry_date, e.feeling_id])), [entries]);
+  const pages = useMemo(() => new Map(entries.filter((e) => e.status === 'saved').map((e) => [e.entry_date, e])), [entries]);
   const { scenes, setScenes, choose } = useScenes(kept.size, !['loading', 'blocked', 'install'].includes(step));
 
   const openDay = useCallback(async (next: string) => {
@@ -63,6 +69,7 @@ export function Journal() {
     setEntry(found);
     setEntries(journal.entries);
     setTrash(journal.trash);
+    setCard(undefined);
     setStep(found?.status === 'saved' ? 'done' : 'write');
   }, [setScenes]);
 
@@ -122,6 +129,37 @@ export function Journal() {
   const garden = useMemo(() => gardenOn(today, kept.keys(), monthOf(day)), [today, kept, day]);
   const feelings = useMemo(() => new Map(entries.map((e) => [e.entry_date, e.feeling_id])), [entries]);
   const open = useCallback((d: string) => void openDay(d).catch(() => setStep('blocked')), [openDay]);
+  const pick = useCallback((d: string) => setCard({ day: d }), []);
+  /** Opens the page of the card, and remembers the way back to it. */
+  function openFromCard(d: string) {
+    if (step === 'done' && d === day) { setCard(undefined); window.scrollTo(0, 0); document.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }); return; }
+    history.replaceState({ card: { day: d, on: day, month: step === 'month' ? monthOf(d) : undefined } } satisfies Spot, '');
+    history.pushState({ page: d, month: step === 'month' } satisfies Spot, '');
+    open(d);
+  }
+  useEffect(() => {
+    const moved = (e: PopStateEvent) => {
+      if (['loading', 'blocked', 'install', 'erased'].includes(step)) return;
+      const { card: spot, page } = (e.state ?? {}) as Spot;
+      // A line that is being changed stays on the screen.
+      if (editing) { if (spot) history.forward(); return; }
+      if (page) return open(page);
+      if (!spot) return;
+      if (spot.month) { openedOn.current = toDay(new Date()); setMonth(spot.month); setStep('month'); setCard({ day: spot.day, still: true }); }
+      else void openDay(spot.on).then(() => setCard({ day: spot.day, still: true })).catch(() => setStep('blocked'));
+    };
+    addEventListener('popstate', moved);
+    return () => removeEventListener('popstate', moved);
+  }, [step, editing, open, openDay]);
+  /** From a page that was opened in the month view, this leads back to where it was. */
+  const seeMonth = () => {
+    const spot = (history.state ?? {}) as Spot;
+    if (spot.month && spot.page === day) return history.back();
+    openedOn.current = today;
+    setCard(undefined);
+    setMonth(monthOf(day));
+    setStep('month');
+  };
   const past = useMemo(() => { const found = pastDay(today, kept); return found && { when: found.when, entry: entries.find((e) => e.entry_date === found.day)! }; }, [today, kept, entries]);
 
   // The open page was deleted on another phone.
@@ -138,7 +176,7 @@ export function Journal() {
       {thisWeek && <Week entries={entries} day={day} onOpen={open} />}
       <div className="ways">
         {sunday && thisWeek && <button className="soft" type="button" onClick={() => { openedOn.current = today; setStep('week'); }}><FlowerIcon kind={worn(-2)} edged />See your week</button>}
-        {kept.size > 0 && <button className="soft" type="button" onClick={() => { openedOn.current = today; setMonth(monthOf(day)); setStep('month'); }}><FlowerIcon kind={worn(-1)} edged />See all of {monthName(monthOf(day))}</button>}
+        {kept.size > 0 && <button className="soft" type="button" onClick={seeMonth}><FlowerIcon kind={worn(-1)} edged />See all of {monthName(monthOf(day))}</button>}
         <button className="soft" type="button" onClick={() => setStep('settings')}><Icon name="settings" />Settings</button>
       </div>
     </div>
@@ -195,18 +233,21 @@ export function Journal() {
       {step === 'loading' && <main className="sheet plain" aria-busy="true"><p className="small">Opening your journal</p></main>}
       {step === 'blocked' && <Blocked />}
       {step === 'install' && <Install onSkip={() => void openDay(day).catch(() => setStep('blocked'))} />}
-      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} about={kept.size ? gardenLine(garden, today) : undefined} missed={day === today && canFillIn(today, kept.keys())} feelings={feelings} onOpen={open} day={day} entry={entry} deleted={trash.some((e) => e.entry_date === day)} onRestore={() => restore(day)} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
+      {step === 'write' && <Write key={day} drive={kept.size ? undefined : drive} week={strip} garden={garden} about={kept.size ? gardenLine(garden, today) : undefined} missed={day === today && canFillIn(today, kept.keys())} feelings={feelings} onOpen={open} onPick={pick} day={day} entry={entry} deleted={trash.some((e) => e.entry_date === day)} onRestore={() => restore(day)} onPray={(e) => { setEntry(e); setStep('pray'); }} />}
       {step === 'pray' && entry && <Pray entry={entry} onBack={() => setStep('write')} onAmen={amen} />}
       {step === 'grow' && entry && <Growing entry={entry} today={today} garden={garden} first={kept.size === 1} feelings={feelings} next={showsWeek ? 'See your week' : "See today's page"} onNext={() => setStep(showsWeek ? 'week' : 'done')} />}
       {step === 'done' && entry && (
         <Done key={entry.id} scenes={scenes} days={kept.size} onScene={choose} drive={drive} week={strip} entry={entry} past={entry.entry_date === today ? past : undefined} garden={garden} feelings={feelings}
-          missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
+          missedYesterday={!kept.has(shiftDay(today, -1))} onOpen={open} onPick={pick} onChanged={changed} onEditing={setEditing} onDelete={() => remove(entry.entry_date)} />
       )}
-      {step === 'month' && <Month month={month} today={today} feelings={kept} onMonth={setMonth} onOpen={open} onTrash={trash.length ? openTrash : undefined} />}
+      {step === 'month' && <Month month={month} today={today} feelings={kept} marked={card?.day} onMonth={setMonth} onPick={pick} onOpen={open} onTrash={trash.length ? openTrash : undefined} />}
       {step === 'week' && <YourWeek today={today} entries={entries} feelings={kept} onOpen={open} />}
       {step === 'trash' && <Trash today={today} pages={trash} writing={new Set(entries.filter((e) => e.status === 'draft' && e.line_text.trim()).map((e) => e.entry_date))}
         month={kept.size ? month : undefined} flower={worn(-1)} onRestore={restore} onMonth={() => setStep('month')} onOpen={open} />}
       {step === 'settings' && <Settings pages={kept.size} deleted={trash.length} drive={drive} onTrash={openTrash} onErase={erase} onToday={() => open(toDay(new Date()))} />}
+      {card && pages.has(card.day) && (step === 'month' || step === 'write' || step === 'done') && (
+        <DayCard key={step} card={card} today={today} pages={pages} month={step === 'month'} onTurn={(d) => { setCard({ day: d }); if (step === 'month') setMonth(monthOf(d)); }} onOpen={openFromCard} onClosed={() => setCard(undefined)} />
+      )}
       {step === 'erased' && <Erased left={left} onStart={() => open(toDay(new Date()))} />}
     </div>
   );
@@ -246,7 +287,7 @@ function Install({ onSkip }: { onSkip: () => void }) {
 
 type Feelings = Map<string, FeelingId | null>;
 
-function Write({ drive, day, week, garden, about, missed, feelings, entry, deleted, onPray, onOpen, onRestore }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; about: string | undefined; missed: boolean; feelings: Feelings; onOpen: (day: string) => void; entry: Entry | undefined; deleted: boolean; onPray: (e: Entry) => void; onRestore: () => Promise<void> }) {
+function Write({ drive, day, week, garden, about, missed, feelings, entry, deleted, onPray, onOpen, onPick, onRestore }: { drive: Drive | undefined; day: string; week: ReactNode; garden: GardenState; about: string | undefined; missed: boolean; feelings: Feelings; onOpen: (day: string) => void; onPick: (day: string) => void; entry: Entry | undefined; deleted: boolean; onPray: (e: Entry) => void; onRestore: () => Promise<void> }) {
   const [feeling, setFeeling] = useState<FeelingId | null>(entry?.feeling_id ?? null);
   const [line, setLine] = useState(entry?.line_text ?? '');
   const [asked, setAsked] = useState(false);
@@ -301,7 +342,7 @@ function Write({ drive, day, week, garden, about, missed, feelings, entry, delet
       <header className="hero">
         <Heading>{longDay(day).replace(/ (\d+)$/, '\u00a0$1')}</Heading>
         {about && <p className="rubric"><GardenLine>{about}</GardenLine></p>}
-        <Meadow days={garden.days} feelings={feelings} sprout={{ day, feeling, grown }} glide="page" butterflies />
+        <Meadow days={garden.days} feelings={feelings} sprout={{ day, feeling, grown }} glide="page" butterflies onPick={onPick} />
       </header>
       <div className="body">
       {week}
@@ -446,7 +487,7 @@ function Pray({ entry, onBack, onAmen }: { entry: Entry; onBack: () => void; onA
   );
 }
 
-function Done({ scenes, days, onScene, drive, entry, past, week, garden, feelings, missedYesterday, onOpen, onChanged, onEditing, onDelete }: { scenes: Scenes; days: number; onScene: (id: SceneId) => void; drive: Drive; entry: Entry; past: { when: string; entry: Entry } | undefined; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void; onDelete: () => Promise<void> }) {
+function Done({ scenes, days, onScene, drive, entry, past, week, garden, feelings, missedYesterday, onOpen, onPick, onChanged, onEditing, onDelete }: { scenes: Scenes; days: number; onScene: (id: SceneId) => void; drive: Drive; entry: Entry; past: { when: string; entry: Entry } | undefined; week: ReactNode; garden: GardenState; feelings: Feelings; missedYesterday: boolean; onOpen: (day: string) => void; onPick: (day: string) => void; onChanged: (e: Entry) => void; onEditing: (on: boolean) => void; onDelete: () => Promise<void> }) {
   const today = toDay(new Date());
   const yesterday = shiftDay(today, -1);
   const scene = scenes.chosen;
@@ -477,12 +518,13 @@ function Done({ scenes, days, onScene, drive, entry, past, week, garden, feeling
       {entry.entry_date === today && (
         <section className="scenes" aria-label="Your garden">
           <figure className="plot" data-scene={scene}>
-            <div><Meadow days={garden.days} feelings={feelings} top={0.12} glide="card" scene={scene} /></div>
+            <div><Meadow days={garden.days} feelings={feelings} top={0.12} glide="card" scene={scene} onPick={onPick} /></div>
             <figcaption><GardenLine>{gardenLine(garden, today)}</GardenLine></figcaption>
           </figure>
           <ScenePicker scenes={scenes} days={days} flower={FLOWER_OF[entry.feeling_id!]} onChoose={onScene} />
         </section>
       )}
+      <Prayed id={entry.prayer_id} />
       <div className="stack push next">
         {entry.entry_date !== today && <button className="button" type="button" onClick={() => onOpen(today)}>Open today's page</button>}
         {entry.entry_date === today && missedYesterday && <button className="soft" type="button" onClick={() => onOpen(yesterday)}><Icon name="edit" />Fill in yesterday</button>}
@@ -491,6 +533,18 @@ function Done({ scenes, days, onScene, drive, entry, past, week, garden, feeling
       <DriveCard drive={drive} />
       </div>
     </main>
+  );
+}
+
+/** The prayer of that day. A page without one leaves it out. */
+function Prayed({ id }: { id: string | null }) {
+  const prayer = usePrayer(id);
+  return prayer && (
+    <section className="prayed" aria-labelledby="prayed">
+      <h2 id="prayed">{prayer.title}</h2>
+      <div className="prayer">{prayer.body.map((p) => <p key={p}>{p}</p>)}</div>
+      <p className="small">{prayer.source}</p>
+    </section>
   );
 }
 

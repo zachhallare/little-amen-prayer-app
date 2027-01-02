@@ -2,7 +2,7 @@
  * Moves a garden that is wider than the screen: one glide to the newest flower when it opens, and then only the hand that drags it.
  * Each plant is a layer of its own, so nothing is drawn again while they move.
  */
-import { calm, lean, part, shift } from './breeze';
+import { calm, lean, nearness, part, shift, standOf } from './breeze';
 import { seeded, type Bed } from './garden';
 
 /** Seconds: how long the glide takes, and how far a flick carries, as the time it would take at full speed. */
@@ -29,6 +29,14 @@ export function placeOf(x: number, offset: number, length: number, w: number): n
   return ((((x - offset + spare) % length) + length) % length) - spare;
 }
 
+/** Where one flower stands in its garden, in pixels: the middle of its head, how large that is, and the foot of its stem. */
+export interface Stand { day: string; x: number; y: number; r: number; root: number; ground: number }
+/** The flower someone touched: the nearest head, or else the nearest stem. Nothing when it was the sky or the grass. */
+export function touched(stands: Stand[], at: { x: number; y: number }): string | undefined {
+  const nearest = (far: (s: Stand) => number) => stands.reduce<[number, string | undefined]>((best, s) => { const d = far(s); return d < best[0] ? [d, s.day] : best; }, [1, undefined])[1];
+  return nearest((s) => Math.hypot(at.x - s.x, at.y - s.y) / Math.max(24, s.r * 1.1)) ?? nearest((s) => 1 - nearness([at.x, at.y], [s.root, s.ground, s.x, s.y], 16));
+}
+
 /** `give`: how far this plant leans, as a part of the whole. Under 0.87, because it swings a little past that before it settles, and never comes to the limit that all plants share. */
 interface Layer { el: SVGSVGElement; x: number; seen: boolean; give: number; rate: number }
 interface Hand { id: number; x: number; y: number; now: number; dragging: boolean; /** It stopped a garden that was moving, so it is no tap. */ caught: boolean; gliding: boolean; grab: number; from: number; trail: [at: number, x: number][] }
@@ -36,13 +44,16 @@ interface Hand { id: number; x: number; y: number; now: number; dragging: boolea
 type State = 'wait' | 'glide' | 'rest' | 'drag' | 'coast' | 'free';
 export interface Glide { lay: (bed: Bed, w: number, period: number) => void; end: () => void }
 
-/** A hand has to move this far, in pixels, before it drags. Less than that is a tap. */
-const SLOP = 5;
+/** A hand has to move this far, in pixels, before it drags. Less than that is a tap. A finger is never as still as a mouse. */
+const slop = (e: PointerEvent) => (e.pointerType === 'mouse' ? 5 : 9);
 /** The gardens that have had their glide since the app was opened. */
 const glided = new Set<string>();
 
-/** Starts moving one garden. In a named `place` it glides, once a day until the app is opened again. Without one it is at rest from the start. */
-export function startGlide(garden: HTMLElement, place?: string): Glide {
+/**
+ * Starts moving one garden. In a named `place` it glides, once a day until the app is opened again. Without one it is at rest from the start.
+ * In a garden with data-pick, `onPick` gets the day of a flower that is tapped. A tap beside the flowers sends a `beside` event.
+ */
+export function startGlide(garden: HTMLElement, place?: string, onPick?: (day: string) => void): Glide {
   const name = place && `${place} ${new Date().toDateString()}`;
   let bed: Bed | undefined, w = 0, period = 1, plants: Layer[] = [], turf: SVGSVGElement | null = null;
   let state: State = name && !glided.has(name) && !calm() ? 'wait' : 'rest';
@@ -111,8 +122,19 @@ export function startGlide(garden: HTMLElement, place?: string): Glide {
   }, { threshold: [0, 0.2, 0.4, 0.6] });
   watch.observe(garden);
 
+  const pick = (e: PointerEvent) => {
+    if (garden.dataset['pick'] === undefined) return;
+    const box = garden.getBoundingClientRect();
+    const stands = plants.filter((p) => p.seen && !p.el.classList.contains('fresh')).map(({ el }): Stand => {
+      const [root, ground, x, y] = standOf(el);
+      return { day: el.dataset['day']!, x, y, r: Number(el.dataset['perch'] ?? 0), root, ground };
+    });
+    const day = touched(stands, { x: e.clientX - box.left, y: e.clientY - box.top });
+    if (day) onPick?.(day); else garden.dispatchEvent(new Event('beside', { bubbles: true }));
+  };
+
   const press = (e: PointerEvent) => {
-    if (!bed?.wide || !e.isPrimary || e.button) return;
+    if ((!bed?.wide && garden.dataset['pick'] === undefined) || !e.isPrimary || e.button) return;
     const caught = garden.dataset['moving'] !== undefined;
     const gliding = state === 'glide';
     if (caught) stop('free'); // Held, it stops at once.
@@ -123,7 +145,8 @@ export function startGlide(garden: HTMLElement, place?: string): Glide {
     hand.now = e.clientX;
     if (!hand.dragging) {
       const across = Math.abs(e.clientX - hand.x);
-      if (across < SLOP || across < Math.abs(e.clientY - hand.y)) return;
+      if (!bed?.wide) { if (Math.hypot(across, e.clientY - hand.y) > slop(e)) hand = undefined; return; } // No tap, and nothing to drag.
+      if (across < slop(e) || across < Math.abs(e.clientY - hand.y)) return;
       // A finger has already moved a little by the time the browser is sure it does not scroll, so the garden starts from there.
       Object.assign(hand, { dragging: true, grab: e.pointerType === 'mouse' ? hand.x : e.clientX, from: offset });
       garden.setPointerCapture(e.pointerId);
@@ -133,10 +156,13 @@ export function startGlide(garden: HTMLElement, place?: string): Glide {
   };
   const release = (e: PointerEvent) => {
     if (hand?.id !== e.pointerId) return;
-    const { dragging, caught, gliding, trail, from, grab } = hand;
+    const { dragging, caught, gliding, trail, from, grab, y } = hand;
     hand = undefined;
     if (!dragging) {
-      if (e.type === 'pointerup' && !caught) part({ x: e.clientX, y: e.clientY });
+      if (e.type === 'pointerup' && !caught && Math.abs(e.clientY - y) < 16) {
+        if (bed?.wide) part({ x: e.clientX, y: e.clientY }); // In a garden that stands still, they have moved already.
+        pick(e);
+      }
       // The finger only scrolled the page, so the glide goes on.
       if (e.type === 'pointercancel' && gliding) glide(); else begin();
       return;
@@ -163,7 +189,7 @@ export function startGlide(garden: HTMLElement, place?: string): Glide {
         const rand = seeded(el.dataset['day']!);
         return { el, x: Number(el.dataset['x']), seen: el.style.visibility !== 'hidden', give: 0.62 + rand() * 0.24, rate: 6.6 + rand() * 2 };
       });
-      if (!bed.wide) { hand = undefined; if (state !== 'wait') stop('rest'); offset = 0; }
+      if (!bed.wide) { if (hand?.dragging) hand = undefined; if (state !== 'wait') stop('rest'); offset = 0; }
       else if (state === 'rest') offset = bed.rest;
       else if (state !== 'wait' && state !== 'glide' && before?.wide && before.length !== bed.length) {
         offset *= bed.length / before.length;

@@ -24,6 +24,16 @@ export function fullDay(day: string, today: string): string {
   return day.slice(0, 4) === today.slice(0, 4) ? longDay(day) : `${longDay(day)}, ${Number(day.slice(0, 4))}`;
 }
 
+/** The nearest of these days before and after a day, however far away they are. */
+export function besides(days: Iterable<string>, day: string): [before?: string, after?: string] {
+  let before: string | undefined, after: string | undefined;
+  for (const d of days) {
+    if (d < day && (!before || d > before)) before = d;
+    if (d > day && (!after || d < after)) after = d;
+  }
+  return [before, after];
+}
+
 /** Months are plain text too (2026-12), so they sort and compare like days. */
 export const monthOf = (day: string) => day.slice(0, 7);
 export const monthName = (month: string) => fromDay(`${month}-01`).toLocaleDateString('en', { month: 'long' });

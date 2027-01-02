@@ -11,7 +11,11 @@ interface Props {
   today: string;
   /** Finished days and their feelings. */
   feelings: Map<string, FeelingId | null>;
+  /** The day whose card is open. */
+  marked: string | undefined;
   onMonth: (month: string) => void;
+  /** A finished day was tapped. */
+  onPick: (day: string) => void;
   onOpen: (day: string) => void;
   /** Only when the trash holds something. */
   onTrash: (() => void) | undefined;
@@ -19,8 +23,8 @@ interface Props {
 
 const SUNDAY_FIRST = ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'].map((d) => fromDay(d).toLocaleDateString('en', { weekday: 'short' }));
 
-/** One month of the journal. A finished day shows its flower and opens. A missed day looks the same as a day still to come. */
-export function Month({ month, today, feelings, onMonth, onOpen, onTrash }: Props) {
+/** One month of the journal. A finished day shows its flower and opens its card. A missed day looks the same as a day still to come. */
+export function Month({ month, today, feelings, marked, onMonth, onPick, onOpen, onTrash }: Props) {
   const heading = useRef<HTMLHeadingElement>(null), earlier = useRef<HTMLButtonElement>(null), later = useRef<HTMLButtonElement>(null);
   const last = monthOf(today);
   const first = useMemo(() => { let d = today; for (const key of feelings.keys()) if (key < d) d = key; return monthOf(d); }, [feelings, today]);
@@ -74,7 +78,8 @@ export function Month({ month, today, feelings, onMonth, onOpen, onTrash }: Prop
             return (
               <li key={d} style={i === 0 ? { gridColumnStart: fromDay(d).getDay() + 1 } : undefined}>
                 {feeling || open
-                  ? <button type="button" aria-current={now ? 'date' : undefined} aria-label={`${fullDay(d, today)}, ${feeling ? feelingLabel(feeling) : 'not written yet'}`} onClick={() => onOpen(d)}>{inside}</button>
+                  ? <button type="button" data-day={d} aria-current={now ? 'date' : undefined} {...(feeling && { 'aria-haspopup': 'dialog', 'aria-expanded': d === marked })}
+                      aria-label={`${fullDay(d, today)}, ${feeling ? feelingLabel(feeling) : 'not written yet'}`} onClick={() => (feeling ? onPick(d) : onOpen(d))}>{inside}</button>
                   : <span>{inside}</span>}
               </li>
             );

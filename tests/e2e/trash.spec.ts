@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { shiftDay } from '../../src/lib/dates';
 import type { Entry } from '../../src/lib/db';
 import { HARD_LINES } from '../samples';
-import { open, stored } from './fill';
+import { open, openDay, stored } from './fill';
 
 test.use({ serviceWorkers: 'block', contextOptions: { reducedMotion: 'reduce' } });
 const TODAY = '2026-12-31', NOW = new Date(`${TODAY}T10:00:00`).getTime(), DAY = 86_400_000;
@@ -71,7 +71,7 @@ test('there is no way to an empty trash', async ({ page }) => {
 test('the trash can still be reached when every page is in it', async ({ page }) => {
   await open(page, [page_(5, 'The only one')]);
   await button(page, 'See all of December').click();
-  await button(page, /December 26, Sad/).click();
+  await openDay(page, /December 26, Sad/);
   await button(page, 'Delete').click();
   await expect(button(page, /See all of/)).toHaveCount(0);
   await button(page, "Open today's page").click();

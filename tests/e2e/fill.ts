@@ -34,6 +34,11 @@ async function fill(page: Page, entries: Entry[]) {
     worker.postMessage(list);
   }), entries);
 }
+/** In the month view, a day with a flower shows its card first. */
+export async function openDay(page: Page, name: string | RegExp) {
+  await page.locator('.month').getByRole('button', { name }).click();
+  await page.getByRole('button', { name: 'Open this page' }).click();
+}
 export const stored = (page: Page) => page.evaluate(() => new Promise<Entry[]>((done) => {
   const req = indexedDB.open('little-amen');
   req.onsuccess = () => { const all = req.result.transaction('entries').objectStore('entries').getAll(); all.onsuccess = () => { req.result.close(); done(all.result as Entry[]); }; };
